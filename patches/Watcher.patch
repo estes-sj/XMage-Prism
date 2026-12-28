@@ -1,0 +1,70 @@
+diff --git a/Mage/src/main/java/mage/watchers/Watcher.java b/Mage/src/main/java/mage/watchers/Watcher.java
+index 490e7b3..ab80f64 100644
+--- a/Mage/src/main/java/mage/watchers/Watcher.java
++++ b/Mage/src/main/java/mage/watchers/Watcher.java
+@@ -19,6 +19,26 @@ public abstract class Watcher implements Serializable {
+ 
+     private static final Logger logger = Logger.getLogger(Watcher.class);
+ 
++    // fork: looked up once for each class, every copy of a game copies dozens of watchers
++    private static final ClassValue<Constructor<?>[]> CONSTRUCTORS = new ClassValue<Constructor<?>[]>() {
++        @Override
++        protected Constructor<?>[] computeValue(Class<?> type) {
++            Constructor<?>[] constructors = type.getDeclaredConstructors();
++            constructors[0].setAccessible(true);
++            return constructors;
++        }
++    };
++    private static final ClassValue<List<Field>> FIELDS = new ClassValue<List<Field>>() {
++        @Override
++        protected List<Field> computeValue(Class<?> type) {
++            List<Field> fields = new ArrayList<>(Arrays.asList(type.getDeclaredFields()));
++            fields.addAll(Arrays.asList(type.getSuperclass().getDeclaredFields()));
++            fields.removeIf(field -> Modifier.isStatic(field.getModifiers()));
++            fields.forEach(field -> field.setAccessible(true));
++            return fields;
++        }
++    };
++
+     protected UUID controllerId;
+     protected UUID sourceId;
+     protected boolean condition;
+@@ -81,16 +101,15 @@ public abstract class Watcher implements Serializable {
+     public <T extends Watcher> T copy() {
+         try {
+             //use getDeclaredConstructors to allow for package-private constructors (i.e. omit public)
+-            List<?> constructors = Arrays.asList(this.getClass().getDeclaredConstructors());
+-            if (constructors.size() > 1) {
++            Constructor<?>[] constructors = CONSTRUCTORS.get(getClass());
++            if (constructors.length > 1) {
+                 logger.error(getClass().getSimpleName() + " has multiple constructors");
+                 return null;
+             }
+ 
+-            Constructor<? extends Watcher> constructor = (Constructor<? extends Watcher>) constructors.get(0);
++            Constructor<? extends Watcher> constructor = (Constructor<? extends Watcher>) constructors[0];
+ 
+             // collect all fields
+-            constructor.setAccessible(true);
+             Object[] args = new Object[constructor.getParameterCount()];
+             for (int index = 0; index < constructor.getParameterTypes().length; index++) {
+                 Class<?> parameterType = constructor.getParameterTypes()[index];
+@@ -104,16 +123,10 @@ public abstract class Watcher implements Serializable {
+ 
+             }
+             T watcher = (T) constructor.newInstance(args);
+-            List<Field> allFields = new ArrayList<>();
+-            allFields.addAll(Arrays.asList(getClass().getDeclaredFields()));
+-            allFields.addAll(Arrays.asList(getClass().getSuperclass().getDeclaredFields()));
+ 
+             // copy field's values
+-            for (Field field : allFields) {
+-                if (!Modifier.isStatic(field.getModifiers())) {
+-                    field.setAccessible(true);
+-                    field.set(watcher, CardUtil.deepCopyObject(field.get(this)));
+-                }
++            for (Field field : FIELDS.get(getClass())) {
++                field.set(watcher, CardUtil.deepCopyObject(field.get(this)));
+             }
+             return watcher;
+         } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {

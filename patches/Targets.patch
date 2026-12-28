@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/target/Targets.java b/Mage/src/main/java/mage/target/Targets.java
+index 10e6cba..59e1d1c 100644
+--- a/Mage/src/main/java/mage/target/Targets.java
++++ b/Mage/src/main/java/mage/target/Targets.java
+@@ -29,7 +29,7 @@ public class Targets extends ArrayList<Target> implements Copyable<Targets> {
+     }
+ 
+     protected Targets(final Targets targets) {
+-        this.ensureCapacity(targets.size());
++        super(targets.size()); // the exact size: ensureCapacity below 10 leaves room for 10
+         for (Target target : targets) {
+             this.add(target.copy());
+         }

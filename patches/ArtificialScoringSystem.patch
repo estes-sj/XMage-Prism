@@ -1,0 +1,50 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java
+index 4cef32c..8f5c59f 100644
+--- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java
++++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java
+@@ -10,7 +10,10 @@ import mage.counters.CounterType;
+ import mage.game.Game;
+ import mage.game.permanent.Permanent;
+ 
++import java.util.Map;
+ import java.util.UUID;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.regex.Pattern;
+ 
+ /**
+  * @author ubeefx, nantuko
+@@ -25,6 +28,8 @@ public final class ArtificialScoringSystem {
+     private static final int UNKNOWN_CARD_SCORE = 300;
+     private static final int PERMANENT_SCORE = 300;
+     private static final int LIFE_ABOVE_MULTIPLIER = 100;
++    private static final Pattern TWO_MANA = Pattern.compile("^\\{T}: Add (\\{[WUBRGC]}){2,}\\.");
++    private static final Map<String, Boolean> TWO_MANA_LANDS = new ConcurrentHashMap<>(); // by name, a rule text is slow to make
+ 
+     public static int getCardDefinitionScore(final Game game, final Card card) {
+         int value = 3; //TODO: add new rating system card value
+@@ -36,10 +41,16 @@ public final class ArtificialScoringSystem {
+              score += 50;
+              }*/
+             score += card.getMana().size() * 50;
++            // Izzet Boilerworks: two lands in one, it stayed in hand because another land goes back for it
++            if (TWO_MANA_LANDS.computeIfAbsent(card.getName(), name -> card.getAbilities(game).stream()
++                    .anyMatch(ability -> TWO_MANA.matcher(ability.getRule()).find()))) {
++                score += PERMANENT_SCORE + 150;
++            }
+             return score;
+         }
+ 
+-        final int score = value * 100 - card.getManaCost().manaValue() * 20;
++        // upstream took points off for a high cost: the cheapest artifact was the best one to destroy
++        final int score = value * 100 + card.getManaCost().manaValue() * (card.isCreature(game) ? 10 : 30);
+         if (card.getCardType(game).contains(CardType.CREATURE)) {
+             return score + (card.getPower().getValue() + card.getToughness().getValue()) * 10;
+         } else {
+@@ -67,6 +78,7 @@ public final class ArtificialScoringSystem {
+ 
+         int score = permanent.getCounters(game).getCount(CounterType.CHARGE) * 30;
+         score += permanent.getCounters(game).getCount(CounterType.LEVEL) * 30;
++        score += permanent.getCounters(game).getCount(CounterType.LOYALTY) * 60;
+         score -= permanent.getDamage() * 2;
+         if (permanent.getCardType(game).contains(CardType.CREATURE)) {
+             final int power = permanent.getPower().getValue();

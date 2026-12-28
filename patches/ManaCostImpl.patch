@@ -1,0 +1,21 @@
+diff --git a/Mage/src/main/java/mage/abilities/costs/mana/ManaCostImpl.java b/Mage/src/main/java/mage/abilities/costs/mana/ManaCostImpl.java
+index d62558a..46f8f89 100644
+--- a/Mage/src/main/java/mage/abilities/costs/mana/ManaCostImpl.java
++++ b/Mage/src/main/java/mage/abilities/costs/mana/ManaCostImpl.java
+@@ -38,7 +38,7 @@ public abstract class ManaCostImpl extends CostImpl implements ManaCost {
+         this.payment = manaCost.payment.copy();
+         this.usedManaToPay = manaCost.usedManaToPay.copy();
+         this.cost = manaCost.cost.copy();
+-        this.options = manaCost.options.copy();
++        this.options = manaCost.options; // shared: only read once the cost is made, see setPhyrexian
+         if (manaCost.sourceFilter != null) {
+             this.sourceFilter = manaCost.sourceFilter.copy();
+         }
+@@ -333,6 +333,7 @@ public abstract class ManaCostImpl extends CostImpl implements ManaCost {
+     @Override
+     public void setPhyrexian(boolean phyrexian) {
+         if (phyrexian) {
++            this.options = this.options.copy();
+             this.options.add(Mana.GenericMana(0));
+         }
+         this.phyrexian = phyrexian;

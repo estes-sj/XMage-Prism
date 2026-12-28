@@ -1,0 +1,73 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/TriggerSideAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/TriggerSideAITest.java
+new file mode 100644
+index 0000000..328b8b5
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/TriggerSideAITest.java
+@@ -0,0 +1,67 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: cards the computer never cast, because their trigger hit its own best permanent, or for a wrong label on an effect.
++ */
++public class TriggerSideAITest extends CardTestPlayerBaseAI {
++
++    private void play(String card, String land, int lands) {
++        addCard(Zone.HAND, playerA, card);
++        addCard(Zone.BATTLEFIELD, playerA, land, lands);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    @Test
++    public void test_Flickerwisp() {
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant");
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        play("Flickerwisp", "Plains", 3); // enters: exile another target permanent until the end step
++        assertPermanentCount(playerA, "Flickerwisp", 1);
++        assertPermanentCount(playerA, "Hill Giant", 1);
++    }
++
++    @Test
++    public void test_AerialExtortionist() {
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant");
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        play("Aerial Extortionist", "Plains", 5); // enters: exile up to one target nonland permanent, its owner may cast it
++        assertPermanentCount(playerA, "Aerial Extortionist", 1);
++        assertPermanentCount(playerA, "Hill Giant", 1);
++        assertExileCount(playerB, "Craw Wurm", 1);
++    }
++
++    @Test
++    public void test_UtopiaSprawl() {
++        play("Utopia Sprawl", "Forest", 2); // enchant Forest; one more mana of a chosen color
++        assertPermanentCount(playerA, "Utopia Sprawl", 1);
++    }
++
++    @Test
++    public void test_PacifismNeverOnTheOwnCreature() {
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant");
++        play("Pacifism", "Plains", 2);
++        assertHandCount(playerA, "Pacifism", 1);
++    }
++
++    @Test
++    public void test_NightsWhisper() {
++        setLife(playerA, 40);
++        play("Night's Whisper", "Swamp", 2); // two cards and 2 life less
++        assertGraveyardCount(playerA, "Night's Whisper", 1);
++    }
++
++    @Test
++    public void test_BontuKeepsTheLands() {
++        play("God-Eternal Bontu", "Swamp", 5); // enters: sacrifice any number of other permanents, draw that many cards
++        assertPermanentCount(playerA, "God-Eternal Bontu", 1);
++        Assert.assertEquals(5, currentGame.getBattlefield().countAll(mage.filter.StaticFilters.FILTER_LAND, playerA.getId(), currentGame));
++    }
++}

@@ -1,9 +1,9 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/UntilEndOfTurnAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/UntilEndOfTurnAITest.java
 new file mode 100644
-index 0000000..d4af853
+index 0000000..3b55b34
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/UntilEndOfTurnAITest.java
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,114 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
@@ -75,5 +75,46 @@ index 0000000..d4af853
 +        play(PhaseStep.END_TURN);
 +        assertGraveyardCount(playerA, "Overrun", 1);
 +        assertLife(playerB, 0);
++    }
++
++    @Test
++    public void test_LandStaysALandWhenItWouldNotAttack() {
++        addCard(Zone.BATTLEFIELD, playerA, "Treetop Village"); // {1}{G}: 3/3 trample until end of turn
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Grizzly Bears");
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm", 2); // 6/4
++        play(PhaseStep.END_TURN);
++        assertTappedCount("Forest", true, 0);
++    }
++
++    @Test
++    public void test_LandBecomesACreatureOnceAndAttacks() {
++        addCard(Zone.BATTLEFIELD, playerA, "Creeping Tar Pit"); // {1}{U}{B}: 3/2 unblockable until end of turn
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 4);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm", 2);
++        play(PhaseStep.END_TURN);
++        assertLife(playerB, 20 - 3);
++        assertTapped("Creeping Tar Pit", true);
++        org.junit.Assert.assertEquals(3, currentGame.getBattlefield().getAllActivePermanents(playerA.getId()).stream()
++                .filter(p -> p.isTapped() && !p.getName().equals("Creeping Tar Pit")).count());
++    }
++
++    @Test
++    public void test_StealsTheOnlyBlockerAndAttacks() {
++        addCard(Zone.HAND, playerA, "Threaten"); // {2}{R}: untap target creature, gain control and haste until end of turn
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 3);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        play(PhaseStep.END_TURN);
++        assertLife(playerB, 20 - 6);
++    }
++
++    @Test
++    public void test_ShroudWaitsForAReason() {
++        addCard(Zone.BATTLEFIELD, playerA, "Sighted-Caste Sorcerer"); // {U}: shroud until end of turn
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        play(PhaseStep.END_TURN);
++        assertTappedCount("Island", true, 0);
 +    }
 +}

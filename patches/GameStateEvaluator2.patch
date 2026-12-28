@@ -1,18 +1,31 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java
-index 9c96a61..45772aa 100644
+index 9c96a61..cc38c67 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java
-@@ -5,7 +5,9 @@ import mage.game.permanent.Permanent;
+@@ -1,19 +1,30 @@
+ package mage.player.ai.score;
+ 
++import mage.constants.CommanderCardType;
++import mage.counters.CounterType;
+ import mage.game.Game;
++import mage.game.GameCommanderImpl;
+ import mage.game.permanent.Permanent;
  import mage.players.Player;
++import mage.watchers.common.CommanderInfoWatcher;
  import org.apache.log4j.Logger;
  
 +import java.util.List;
  import java.util.UUID;
 +import java.util.stream.Collectors;
  import mage.abilities.Ability;
++import mage.abilities.ActivatedAbility;
++import mage.abilities.SpellAbility;
++import mage.abilities.costs.common.SacrificeSourceCost;
++import mage.abilities.mana.ManaAbility;
  import mage.abilities.effects.Effect;
++import mage.abilities.effects.common.AttachEffect;
  import mage.constants.Outcome;
-@@ -13,7 +15,7 @@ import mage.constants.Outcome;
+ 
  /**
   * @author nantuko
   * <p>
@@ -21,7 +34,18 @@ index 9c96a61..45772aa 100644
   */
  public final class GameStateEvaluator2 {
  
-@@ -29,34 +31,34 @@ public final class GameStateEvaluator2 {
+@@ -22,41 +33,44 @@ public final class GameStateEvaluator2 {
+     public static final int WIN_GAME_SCORE = 100000000;
+     public static final int LOSE_GAME_SCORE = -WIN_GAME_SCORE;
+ 
+-    public static final int HAND_CARD_SCORE = 5;
++    /** more than the penalty for a pass, or nothing is gained by drawing cards; at 200 it keeps cards it should cast */
++    public static final int HAND_CARD_SCORE = 50;
++    /** cards above the hand size are discarded at the end of the turn */
++    public static final int USEFUL_HAND = 7;
+ 
+     public static PlayerEvaluateScore evaluate(UUID playerId, Game game) {
+         return evaluate(playerId, game, true);
      }
  
      public static PlayerEvaluateScore evaluate(UUID playerId, Game game, boolean useCombatPermanentScore) {
@@ -60,13 +84,14 @@ index 9c96a61..45772aa 100644
 +        } else if (opponents.stream().allMatch(opponent -> opponent.getLife() <= 0)) {
              playerLifeScore = ArtificialScoringSystem.WIN_GAME_SCORE;
          } else {
-             playerLifeScore = ArtificialScoringSystem.getLifeScore(player.getLife());
+-            playerLifeScore = ArtificialScoringSystem.getLifeScore(player.getLife());
 -            opponentLifeScore = ArtificialScoringSystem.getLifeScore(opponent.getLife()); // TODO: minus
-+            opponentLifeScore = opponents.stream().mapToInt(opponent -> ArtificialScoringSystem.getLifeScore(opponent.getLife())).sum();
++            playerLifeScore = ArtificialScoringSystem.getLifeScore(lifeLeft(player, game));
++            opponentLifeScore = opponents.stream().mapToInt(opponent -> ArtificialScoringSystem.getLifeScore(lifeLeft(opponent, game))).sum();
          }
  
          int playerPermanentsScore = 0;
-@@ -79,12 +81,14 @@ public final class GameStateEvaluator2 {
+@@ -79,12 +93,14 @@ public final class GameStateEvaluator2 {
                  logger.debug(sbPlayer);
              }
  
@@ -87,12 +112,82 @@ index 9c96a61..45772aa 100644
                  }
              }
              if (logger.isDebugEnabled()) {
-@@ -110,7 +114,7 @@ public final class GameStateEvaluator2 {
+@@ -109,8 +125,8 @@ public final class GameStateEvaluator2 {
+         // - additional improve: use revealed data to score opponent's hand:
          //   * known card by card evaluator;
          //   * unknown card by max value (so AI will use reveal to make opponent's total score lower -- is it helps???)
-         int playerHandScore = player.getHand().size() * HAND_CARD_SCORE;
+-        int playerHandScore = player.getHand().size() * HAND_CARD_SCORE;
 -        int opponentHandScore = opponent.getHand().size() * HAND_CARD_SCORE;
-+        int opponentHandScore = opponents.stream().mapToInt(opponent -> opponent.getHand().size()).sum() * HAND_CARD_SCORE;
++        int playerHandScore = Math.min(USEFUL_HAND, player.getHand().size()) * HAND_CARD_SCORE;
++        int opponentHandScore = opponents.stream().mapToInt(opponent -> Math.min(USEFUL_HAND, opponent.getHand().size())).sum() * HAND_CARD_SCORE;
  
          int score = (playerLifeScore - opponentLifeScore)
                  + (playerPermanentsScore - opponentPermanentsScore)
+@@ -125,16 +141,65 @@ public final class GameStateEvaluator2 {
+                 opponentLifeScore, opponentHandScore, opponentPermanentsScore);
+     }
+ 
++    /**
++     * Life, or less when ten poison counters or 21 damage from one commander are nearer
++     */
++    private static int lifeLeft(Player player, Game game) {
++        int life = player.getLife();
++        int poison = player.getCountersCount(CounterType.POISON);
++        if (poison > 0) {
++            life = Math.min(life, 2 * Math.max(0, 10 - poison));
++        }
++        if (game instanceof GameCommanderImpl && ((GameCommanderImpl) game).isCheckCommanderDamage()) {
++            for (UUID opponentId : game.getOpponents(player.getId(), true)) {
++                for (UUID commanderId : game.getCommandersIds(game.getPlayer(opponentId), CommanderCardType.COMMANDER_OR_OATHBREAKER, false)) {
++                    CommanderInfoWatcher watcher = game.getState().getWatcher(CommanderInfoWatcher.class, commanderId);
++                    int damage = watcher == null ? 0 : watcher.getDamageToPlayer().getOrDefault(player.getId(), 0);
++                    life = damage == 0 ? life : Math.min(life, 2 * Math.max(0, 21 - damage));
++                }
++            }
++        }
++        return life;
++    }
++
++    /**
++     * Clue, Armillary Sphere, Wayfarer's Bauble: all it does is to be sacrificed, so it is worth about the card it gives.
++     * Counted like other permanents (about 600) it was never used.
++     */
++    private static boolean isConsumable(Permanent permanent, Game game) {
++        if (permanent.isCreature(game) || permanent.isLand(game)) {
++            return false;
++        }
++        boolean used = false;
++        for (Ability ability : permanent.getAbilities(game)) {
++            if (ability instanceof SpellAbility) {
++                continue;
++            }
++            if (!(ability instanceof ActivatedAbility) || ability instanceof ManaAbility
++                    || ability.getCosts().stream().noneMatch(SacrificeSourceCost.class::isInstance)) {
++                return false;
++            }
++            used = true;
++        }
++        return used;
++    }
++
+     public static int evaluatePermanent(Permanent permanent, Game game, boolean useCombatPermanentScore) {
++        if (isConsumable(permanent, game)) {
++            return HAND_CARD_SCORE + 4; // cast it rather than keep it, use it rather than pass (5)
++        }
+         // prevent AI from attaching bad auras to its own permanents ex: Brainwash and Demonic Torment (no immediate penalty on the battlefield)
+         int value = 0;
+         if (!permanent.getAttachments().isEmpty()) {
+             for (UUID attachmentId : permanent.getAttachments()) {
+                 Permanent attachment = game.getPermanent(attachmentId);
++                if (!attachment.isControlledBy(permanent.getControllerId())) {
++                    continue;
++                }
+                 for (Ability a : attachment.getAbilities(game)) {
+                     for (Effect e : a.getEffects()) {
+-                        if (e.getOutcome().equals(Outcome.Detriment)
+-                                && attachment.getControllerId().equals(permanent.getControllerId())) {
++                        // what it attaches for, not any effect: the color choice of Utopia Sprawl is a "detriment" too
++                        if (e instanceof AttachEffect && !e.getOutcome().isGood()) {
+                             value -= 1000;  // seems to work well ; -300 is not effective enough
+                         }
+                     }

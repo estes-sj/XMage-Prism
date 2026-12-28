@@ -1,0 +1,72 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/MayAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/MayAITest.java
+new file mode 100644
+index 0000000..1207c06
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/MayAITest.java
+@@ -0,0 +1,66 @@
++package org.mage.test.AI.basic;
++
++import mage.abilities.common.SimpleStaticAbility;
++import mage.abilities.effects.common.InfoEffect;
++import mage.constants.Outcome;
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: the computer said yes to every "you may".
++ */
++public class MayAITest extends CardTestPlayerBaseAI {
++
++    private void play() {
++        // 6/6 flying, combat damage to a player: you may pay {2}{W}, if you do it deals 3 damage to each nonwhite creature
++        addCard(Zone.BATTLEFIELD, playerA, "Oros, the Avenger");
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 3);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerB, 20 - 6);
++    }
++
++    @Test
++    public void test_NoWhenItHitsTheOwnSide() {
++        addCard(Zone.BATTLEFIELD, playerA, "Wall of Wood", 2); // 0/3
++        play();
++        assertPermanentCount(playerA, "Wall of Wood", 2);
++    }
++
++    @Test
++    public void test_YesWhenItHitsTheOthers() {
++        addCard(Zone.BATTLEFIELD, playerB, "Wall of Wood", 2);
++        play();
++        assertGraveyardCount(playerB, "Wall of Wood", 2);
++    }
++
++    @Test
++    public void test_YesAlsoWhereTheCardAdvisesAgainst() {
++        addCard(Zone.BATTLEFIELD, playerA, "Duelist's Heritage"); // when a creature attacks, you may give one of the attackers double strike
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerB, 20 - 6);
++    }
++
++    @Test
++    public void test_QuestionWithoutASource() {
++        // "Move the commander to the command zone?" while an ability resolves: that rule belongs to no card, and the game broke off
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
++        addCard(Zone.HAND, playerA, "Grizzly Bears");
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Grizzly Bears");
++        runCode("ask with a spell on the stack", 1, PhaseStep.PRECOMBAT_MAIN, playerA, (info, player, game) -> {
++            Assert.assertFalse(game.getStack().isEmpty());
++            Assert.assertTrue(playerA.getComputerPlayer().chooseUse(Outcome.Benefit, "Move it?",
++                    new SimpleStaticAbility(new InfoEffect("rule")), game));
++        });
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.PRECOMBAT_MAIN);
++        execute();
++    }
++}

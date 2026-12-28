@@ -1,0 +1,69 @@
+diff --git a/Mage/src/main/java/mage/target/TargetAmount.java b/Mage/src/main/java/mage/target/TargetAmount.java
+index 0145c96..8b3af88 100644
+--- a/Mage/src/main/java/mage/target/TargetAmount.java
++++ b/Mage/src/main/java/mage/target/TargetAmount.java
+@@ -19,6 +19,8 @@ import java.util.stream.Collectors;
+  */
+ public abstract class TargetAmount extends TargetImpl {
+ 
++    private static final int MAX_OPTIONS = 1000;
++
+     boolean amountWasSet = false;
+     DynamicValue amount;
+     int remainingAmount; // before any change to it - make sure you call prepareAmount
+@@ -210,8 +212,13 @@ public abstract class TargetAmount extends TargetImpl {
+         // - Blessings of Nature
+         // - Distribute four +1/+1 counters among any number of target creatures.
+         // on low targets threshold AI can put 1/1 to opponent's creature instead own, see TargetAmountAITest.test_AI_SimulateTargets
+-        int maxPossibleTargetsToSimulate = CardUtil.overflowMultiply(this.remainingAmount, 2);
++        int maxPossibleTargetsToSimulate = Math.min(possibleTargets.size(), CardUtil.overflowMultiply(this.remainingAmount, 2));
++        // ten counters on twenty creatures: twenty million ways, and gigabytes of memory for one move
++        while (maxPossibleTargetsToSimulate > 1 && waysToSplit(this.remainingAmount, maxPossibleTargetsToSimulate) > MAX_OPTIONS) {
++            maxPossibleTargetsToSimulate--;
++        }
+         TargetOptimization.optimizePossibleTargets(source, game, possibleTargets, maxPossibleTargetsToSimulate);
++        keepBiggest(possibleTargets, maxPossibleTargetsToSimulate, abilityControllerId, game);
+         TargetOptimization.printTargetsVariationsForTargetAmount("target amount - after optimize", game, possibleTargets, options, false);
+ 
+         // calc possible amount variations
+@@ -221,11 +228,39 @@ public abstract class TargetAmount extends TargetImpl {
+         return options;
+     }
+ 
++    /** The optimization above keeps one target of each kind, however many kinds there are: the strongest of both sides stay, in turn. */
++    private static void keepBiggest(Set<UUID> possibleTargets, int max, UUID playerId, Game game) {
++        if (possibleTargets.size() <= max) {
++            return;
++        }
++        Map<Boolean, List<UUID>> sides = possibleTargets.stream()
++                .sorted(Comparator.comparingInt(id -> game.getPermanent(id) == null ? Integer.MIN_VALUE : -game.getPermanent(id).getPower().getValue()))
++                .collect(Collectors.partitioningBy(id -> playerId.equals(game.getControllerId(id))));
++        possibleTargets.clear();
++        for (int i = 0; possibleTargets.size() < max; i++) {
++            for (List<UUID> side : sides.values()) {
++                if (i < side.size() && possibleTargets.size() < max) {
++                    possibleTargets.add(side.get(i));
++                }
++            }
++        }
++    }
++
++    /** In how many ways an amount can be split among some or all of the targets. Stops counting above MAX_OPTIONS. */
++    static double waysToSplit(int amount, int targets) {
++        double ways = 1;
++        for (int i = 1; i <= amount && ways <= MAX_OPTIONS && targets > 1; i++) {
++            ways = ways * (targets - 1 + i) / i;
++        }
++        return ways;
++    }
++
+     final protected void addTargets(TargetAmount target, Set<UUID> possibleTargets, List<TargetAmount> options, Ability source, Game game) {
+         Set<UUID> usedTargets = new HashSet<>();
+         for (UUID targetId : possibleTargets) {
+             usedTargets.add(targetId);
+-            for (int n = 1; n <= target.remainingAmount; n++) {
++            // the last target gets all that is left
++            for (int n = usedTargets.size() == possibleTargets.size() ? target.remainingAmount : 1; n <= target.remainingAmount; n++) {
+                 TargetAmount t = target.copy();
+                 t.addTarget(targetId, n, source, game, true);
+                 if (t.remainingAmount > 0) {
