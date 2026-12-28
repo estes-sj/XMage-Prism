@@ -1,8 +1,17 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java
-index 09af732..659f2c5 100644
+index 09af732..c0345d0 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java
-@@ -104,6 +104,7 @@ public class ComputerPlayer7 extends ComputerPlayer6 {
+@@ -18,6 +18,8 @@ public class ComputerPlayer7 extends ComputerPlayer6 {
+ 
+     private static final Logger logger = Logger.getLogger(ComputerPlayer7.class);
+ 
++    private static final int MAX_USES_PER_TURN = 40;
++
+     private boolean allowBadMoves;
+ 
+     public ComputerPlayer7(String name, RangeOfInfluence range, int skill) {
+@@ -104,6 +106,7 @@ public class ComputerPlayer7 extends ComputerPlayer6 {
              case END_TURN:
              case CLEANUP:
                  actionCache.clear();
@@ -10,7 +19,7 @@ index 09af732..659f2c5 100644
                  pass(game);
                  return false;
          }
-@@ -114,19 +115,20 @@ public class ComputerPlayer7 extends ComputerPlayer6 {
+@@ -114,32 +117,34 @@ public class ComputerPlayer7 extends ComputerPlayer6 {
          if (!getNextAction(game)) {
              currentScore = GameStateEvaluator2.evaluate(playerId, game).getTotalScore();
              Game sim = createSimulation(game);
@@ -30,7 +39,25 @@ index 09af732..659f2c5 100644
 +                        // a {T}-only ability counts as free: two "{T}: Untap target creature" sources can untap each other forever
                          if (ability.getManaCosts().manaValue() == 0
 -                                && ability.getCosts().isEmpty()) {
+-                            if (actionCache.contains(ability.getRule() + '_' + ability.getSourceId())) {
 +                                && ability.getCosts().stream().allMatch(c -> c instanceof mage.abilities.costs.common.TapSourceCost)) {
-                             if (actionCache.contains(ability.getRule() + '_' + ability.getSourceId())) {
++                            if (actionCache.containsKey(actionKey(ability))) {
                                  doThis = false; // don't do it again
                              }
+                         }
++                        // shortcut: an endless combo stops here, raise it if mad should win with one that needs more
++                        if (actionCache.getOrDefault(actionKey(ability), 0) >= MAX_USES_PER_TURN) {
++                            doThis = false;
++                        }
+                     }
+                 }
+ 
+                 if (doThis) {
+                     actions = new LinkedList<>(root.abilities);
+                     combat = root.combat; // TODO: must use copy?!
+-                    for (Ability ability : actions) {
+-                        actionCache.add(ability.getRule() + '_' + ability.getSourceId());
+-                    }
+                 }
+             } else {
+                 // nothing to choose or freeze/infinite game

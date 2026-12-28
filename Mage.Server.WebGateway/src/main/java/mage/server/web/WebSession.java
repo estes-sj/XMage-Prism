@@ -344,8 +344,11 @@ final class WebSession {
         return safeMessage(e.getMessage(), "That request has a value the server does not know");
     }
 
-    private static String safeMessage(String message, String fallback) {
-        return message == null || message.isEmpty() || JAVA_TEXT.matcher(message).find() ? fallback : message;
+    static String safeMessage(String message, String fallback) {
+        String text = message == null ? "" : message;
+        // the address of a server a player picked, like mage.example.org, is no class
+        for (RemoteServers.Server listed : RemoteServers.listed()) text = text.replace(listed.host(), "");
+        return text.isEmpty() || JAVA_TEXT.matcher(text).find() ? fallback : message;
     }
 
     private volatile long lastMove = System.nanoTime();

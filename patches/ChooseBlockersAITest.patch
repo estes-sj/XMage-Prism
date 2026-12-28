@@ -1,0 +1,49 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/ChooseBlockersAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ChooseBlockersAITest.java
+new file mode 100644
+index 0000000..b78a608
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ChooseBlockersAITest.java
+@@ -0,0 +1,43 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a computer that chose how creatures block asked the same question again inside its answer, until the stack of
++ * the thread was full and the game ended.
++ */
++public class ChooseBlockersAITest extends CardTestPlayerBaseAI {
++
++    private void masterWarcraft(int turn) {
++        addCard(Zone.HAND, playerA, "Master Warcraft");
++        addCard(Zone.BATTLEFIELD, playerA, "Plateau", 4);
++        castSpell(turn, PhaseStep.UPKEEP, playerA, "Master Warcraft");
++        setStrictChooseMode(false);
++        setStopAt(turn, PhaseStep.POSTCOMBAT_MAIN);
++    }
++
++    @Test
++    public void test_OwnAttackIsNotBlocked() {
++        addCard(Zone.BATTLEFIELD, playerA, "Vastwood Gorger"); // 5/6
++        addCard(Zone.BATTLEFIELD, playerB, "Balduvian Bears"); // 2/2
++        masterWarcraft(1);
++        execute();
++        assertGraveyardCount(playerA, "Master Warcraft", 1);
++        assertLife(playerB, 20 - 5);
++        assertPermanentCount(playerB, "Balduvian Bears", 1);
++    }
++
++    @Test
++    public void test_BlocksAsTheDefender() {
++        addCard(Zone.BATTLEFIELD, playerA, "Wall of Wood"); // 0/3, so it is untapped on turn 2
++        addCard(Zone.BATTLEFIELD, playerB, "Balduvian Bears"); // 2/2
++        masterWarcraft(2);
++        attack(2, playerB, "Balduvian Bears");
++        execute();
++        assertGraveyardCount(playerA, "Master Warcraft", 1);
++        assertLife(playerA, 20);
++    }
++}

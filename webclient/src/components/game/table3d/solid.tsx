@@ -411,7 +411,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
 // what is much nearer to the camera than the table would only hide it, so it is left out; its edge thins out over the samples of a pixel
 // (the floor never does)
 // a small thing goes as a whole, or a jar would stand there cut open; of a wall or a pillar only the near part goes
-const CLEAR_VIEW = 'float there = whole > -.5 || at.y > .6 ? clamp(((whole > -.5 ? whole : far) / max(reach, .001) - .5) / .05 + (fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(.0671, .00584)))) - .5) * .25, 0., 1.) : 1.; if (there < .06) discard;'
+const CLEAR_VIEW = 'vec3 lie = cross(dFdx(at), dFdy(at)); float there = whole > -.5 || at.y > .6 || lie.y * lie.y < .1 * dot(lie, lie) ? clamp(((whole > -.5 ? whole : far) / max(reach, .001) - .5) / .05 + (fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(.0671, .00584)))) - .5) * .25, 0., 1.) : 1.; if (there < .06) discard;'
 export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, pose[6], rig[8]; uniform vec3 table; in vec4 piece, swayA, swayB, turnA, turnB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
 #ifdef RICH
 uniform mat4 modelMatrix; uniform vec3 cameraPosition; out vec3 eye;

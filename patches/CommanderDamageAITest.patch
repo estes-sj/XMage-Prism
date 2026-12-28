@@ -1,0 +1,48 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/CommanderDamageAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CommanderDamageAITest.java
+new file mode 100644
+index 0000000..44f4c1a
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CommanderDamageAITest.java
+@@ -0,0 +1,42 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import mage.watchers.common.CommanderInfoWatcher;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestCommander4PlayersWithAIHelps;
++
++/**
++ * Fork: a computer looked only at its life when a commander attacked, not at the 21 damage that kill at any life.
++ */
++public class CommanderDamageAITest extends CardTestCommander4PlayersWithAIHelps {
++
++    private void attackAfter(int damage, int blocks) {
++        addCard(Zone.COMMAND, playerA, "Craw Wurm"); // 6/4
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 6);
++        addCard(Zone.BATTLEFIELD, playerB, "Wall of Wood"); // 0/3
++        playerB.setAIPlayer(true);
++
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Craw Wurm");
++        runCode("damage before", 5, PhaseStep.UPKEEP, playerA, (info, player, game) -> {
++            java.util.UUID commander = game.getCommandersIds(player, mage.constants.CommanderCardType.COMMANDER_OR_OATHBREAKER, false).iterator().next();
++            game.getState().getWatcher(CommanderInfoWatcher.class, commander).getDamageToPlayer().put(playerB.getId(), damage);
++        });
++        attack(5, playerA, "Craw Wurm", playerB);
++
++        setStopAt(5, PhaseStep.POSTCOMBAT_MAIN);
++        setStrictChooseMode(false);
++        execute();
++        assertGraveyardCount(playerB, "Wall of Wood", blocks);
++    }
++
++    @Test
++    public void test_BlocksTheLastCommanderDamage() {
++        attackAfter(15, 1);
++    }
++
++    @Test
++    public void test_NoCreatureIsThrownAwayBefore() {
++        attackAfter(0, 0);
++    }
++}

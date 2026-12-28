@@ -11,14 +11,14 @@ import java.util.Locale;
  * player types would let anyone use this server to reach machines behind it: only the listed servers are allowed, and
  * when REMOTE_CUSTOM allows other hosts, never one on a loopback, private or link-local address.
  *
- * REMOTE_SERVERS lists them as "Name=host:port,Name=host:port"; unset or empty, it is the public beta server and XDHS.
+ * REMOTE_SERVERS lists them as "Name=host:port,Name=host:port"; unset or empty, it is the public beta server.
  */
 final class RemoteServers {
 
     record Server(String name, String host, int port) {
     }
 
-    static final String DEFAULTS = "XMage beta=beta.xmage.today:17171,XDHS=mage.xdhs.net:17171";
+    static final String DEFAULTS = "XMage beta=beta.xmage.today:17171";
 
     private RemoteServers() {
     }
@@ -27,6 +27,27 @@ final class RemoteServers {
         // compose passes an unset variable as empty
         String text = System.getenv("REMOTE_SERVERS");
         return parse(text == null || text.isBlank() ? DEFAULTS : text);
+    }
+
+    /** A listed server as the sign-in page gets it; `otherVersion` is its XMage version when that is not ours, so no sign-in works there. */
+    record Offer(String name, String host, int port, String otherVersion) {
+    }
+
+    /** by host: the version it had when last asked, only while it is not ours */
+    private static final java.util.Map<String, String> OTHER = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static List<Offer> offers() {
+        return listed().stream().map(s -> new Offer(s.name(), s.host(), s.port(), OTHER.get(s.host()))).toList();
+    }
+
+    /** Notes the version a server has, null when it did not say. True when it is another one than ours and that is news. */
+    static boolean seen(String host, String version, String ours) {
+        if (version == null) return false;
+        if (version.equals(ours)) {
+            OTHER.remove(host);
+            return false;
+        }
+        return !version.equals(OTHER.put(host, version));
     }
 
     static boolean customAllowed() {

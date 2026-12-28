@@ -127,12 +127,98 @@ final class RemoteLink {
         if (!ok) {
             session.connectStop(false, false);
             String why = problem.toString().trim();
-            throw new IllegalArgumentException(why.isEmpty() ? host + " refused the sign-in." : why);
+            throw new IllegalArgumentException(why.isEmpty() ? host + " refused the sign-in." : wrongVersion(host, why, ours()));
         }
         RemoteLink link = new RemoteLink(session, serverOf(session), host);
         self[0] = link;
         logger.info("web player " + user + " signed in on " + host + ":" + port);
         return link;
+    }
+
+    /** The engine's refusal of another version starts with its class name, which would hide the whole text from the player. */
+    static String wrongVersion(String host, String why, String ours) {
+        if (!why.contains("MageVersionException")) return why;
+        // older engines word it as "expecting version"
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:Server version: |expecting version )(\\d[\\w.-]*\\w)").matcher(why);
+        String theirs = m.find() ? m.group(1) : null;
+        RemoteServers.seen(host, theirs, ours);
+        return host + " runs another version of XMage (" + (theirs == null ? "" : theirs + ", ") + "here it is " + ours
+                + "). Signing in there works again once both run the same version. Until then you can play on this server.";
+    }
+
+    static String ours() {
+        return mage.server.Main.getVersion().toString(false);
+    }
+
+    /** The XMage version a server runs, asked without signing in; null when it does not answer. */
+    static String versionOf(String host, int port) {
+        SessionImpl session = new SessionImpl(new Quiet());
+        try {
+            Connection connection = new Connection();
+            connection.setHost(RemoteServers.check(host, port));
+            connection.setPort(port);
+            connection.setProxyType(Connection.ProxyType.NONE);
+            // the part of connectStart before the sign-in, which SessionImpl keeps to itself
+            java.lang.reflect.Method open = SessionImpl.class.getDeclaredMethod("doRemoteConnection", Connection.class);
+            open.setAccessible(true);
+            return CompletableFuture.supplyAsync(() -> {
+                try {
+                    return (Boolean) open.invoke(session, connection) ? serverOf(session).getServerState().getVersion().toString(false) : null;
+                } catch (Exception e) {
+                    logger.debug("no version from " + host, e);
+                    return null;
+                }
+            }, CONNECTING).get(CONNECT_SECONDS, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            logger.debug("no version from " + host, e);
+            return null;
+        } finally {
+            CompletableFuture.runAsync(() -> session.connectStop(false, false));
+        }
+    }
+
+    /** Asks every listed server for its version. ALERT_WEBHOOK hears of a new one, as no player can sign in there until this server follows. */
+    static void watchVersions() {
+        for (RemoteServers.Server s : RemoteServers.listed()) {
+            String theirs = versionOf(s.host(), s.port());
+            if (RemoteServers.seen(s.host(), theirs, ours())) {
+                logger.warn(s.host() + " runs XMage " + theirs + ", this server " + ours() + ": nobody can sign in there from here");
+                ServerLimits.alert("version " + s.host(), s.name() + " moved to XMage " + theirs, "This server runs " + ours()
+                        + ", so nobody can sign in there from here until it is updated.");
+            }
+        }
+    }
+
+    /** The client of a session that only asks: nobody hears its messages. */
+    private static final class Quiet implements MageClient {
+        @Override
+        public MageVersion getVersion() {
+            return mage.server.Main.getVersion();
+        }
+
+        @Override
+        public void connected(String message) {
+        }
+
+        @Override
+        public void disconnected(boolean askToReconnect, boolean keepMySessionActive) {
+        }
+
+        @Override
+        public void showMessage(String message) {
+        }
+
+        @Override
+        public void showError(String message) {
+        }
+
+        @Override
+        public void onNewConnection() {
+        }
+
+        @Override
+        public void onCallback(ClientCallback callback) {
+        }
     }
 
     /**

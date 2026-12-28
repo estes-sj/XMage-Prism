@@ -1,0 +1,78 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/mad/optimizers/impl/WasteOptimizer.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/mad/optimizers/impl/WasteOptimizer.java
+new file mode 100644
+index 0000000..fc0fba1
+--- /dev/null
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/mad/optimizers/impl/WasteOptimizer.java
+@@ -0,0 +1,72 @@
++package mage.player.ai.mad.optimizers.impl;
++
++import mage.MageObject;
++import mage.abilities.Ability;
++import mage.abilities.SpellAbility;
++import mage.abilities.effects.common.CounterTargetEffect;
++import mage.constants.Outcome;
++import mage.game.Game;
++import mage.game.stack.Spell;
++import mage.game.stack.StackObject;
++
++import java.util.List;
++import java.util.Objects;
++import java.util.UUID;
++import java.util.stream.Collectors;
++import java.util.stream.Stream;
++
++/**
++ * AI: removes spells that the search takes for good, but that waste a card
++ */
++public class WasteOptimizer extends BaseTreeOptimizer {
++
++    /** a spell that costs this much is worth any counterspell */
++    private static final int WORTH_A_COUNTER = 3;
++
++    @Override
++    public void filter(Game game, List<Ability> actions, List<Ability> actionsToRemove) {
++        for (Ability ability : actions) {
++            if (ability instanceof SpellAbility && (countersLittle(ability, game) || gamblesWithOwn(ability, game))) {
++                actionsToRemove.add(ability);
++            }
++        }
++    }
++
++    /**
++     * Two or three mana for a spell that costs less, and that does nothing to the computer's own side
++     */
++    private static boolean countersLittle(Ability ability, Game game) {
++        MageObject card = ability.getSourceObject(game);
++        if (card == null || ability.getEffects().size() != 1 || !(ability.getEffects().get(0) instanceof CounterTargetEffect)) {
++            return false;
++        }
++        StackObject object = game.getStack().getStackObject(ability.getFirstTarget());
++        if (!(object instanceof Spell)) {
++            return false;
++        }
++        Spell spell = (Spell) object;
++        // overload and kicker cost more than the card says
++        int cost = Math.max(spell.getManaValue(), spell.getSpellAbility().getManaCostsToPay().manaValue());
++        return cost < Math.min(WORTH_A_COUNTER, card.getManaValue())
++                && targets(spell.getSpellAbility()).noneMatch(id -> isOwn(id, ability, game));
++    }
++
++    /**
++     * Chaos Warp on an own land: the search looks at one random card from the library, and that is often better than the land
++     */
++    private static boolean gamblesWithOwn(Ability ability, Game game) {
++        List<Outcome> outcomes = ability.getEffects().stream().map(effect -> effect.getOutcome()).collect(Collectors.toList());
++        return outcomes.contains(Outcome.Detriment) && outcomes.contains(Outcome.PutCardInPlay)
++                && targets(ability).anyMatch(id -> isOwn(id, ability, game));
++    }
++
++    private static Stream<UUID> targets(Ability ability) {
++        return ability.getTargets().stream().flatMap(target -> target.getTargets().stream()).filter(Objects::nonNull);
++    }
++
++    private static boolean isOwn(UUID id, Ability ability, Game game) {
++        StackObject object = game.getStack().getStackObject(id);
++        return id.equals(ability.getControllerId())
++                || ability.getControllerId().equals(object != null ? object.getControllerId() : game.getControllerId(id));
++    }
++}

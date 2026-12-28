@@ -1,0 +1,72 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/OpeningHandAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/OpeningHandAITest.java
+new file mode 100644
+index 0000000..b4a22b3
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/OpeningHandAITest.java
+@@ -0,0 +1,66 @@
++package org.mage.test.AI.basic;
++
++import mage.cards.decks.Deck;
++import mage.constants.MultiplayerAttackOption;
++import mage.constants.RangeOfInfluence;
++import mage.filter.common.FilterLandCard;
++import mage.game.Game;
++import mage.game.GameOptions;
++import mage.game.TwoPlayerDuel;
++import mage.game.mulligan.MulliganType;
++import mage.player.ai.ComputerPlayer;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.mulligan.MulliganTestBase;
++
++import java.util.UUID;
++
++/**
++ * Fork: a computer looked at the size of its hand to stop taking mulligans, but that is always seven when it is asked.
++ * It could go down to one card, and put its lands on the bottom.
++ */
++public class OpeningHandAITest {
++
++    private static void check(int freeMulligans) {
++        int cards = 0;
++        int badLands = 0;
++        int games = 200;
++        for (int i = 0; i < games; i++) {
++            Game game = new TwoPlayerDuel(MultiplayerAttackOption.LEFT, RangeOfInfluence.ONE,
++                    MulliganType.LONDON.getMulligan(freeMulligans), 60, 20, 7) {
++                @Override
++                protected void play(UUID nextPlayerId) {
++                }
++            };
++            game.setGameOptions(new GameOptions());
++            ComputerPlayer[] players = {new ComputerPlayer("a", RangeOfInfluence.ONE), new ComputerPlayer("b", RangeOfInfluence.ONE)};
++            for (ComputerPlayer player : players) {
++                Deck deck = MulliganTestBase.generateDeck(player.getId(), 60);
++                game.loadCards(deck.getCards(), player.getId());
++                game.addPlayer(player, deck);
++            }
++            game.start(players[0].getId());
++            for (ComputerPlayer player : players) {
++                int hand = player.getHand().size();
++                int lands = player.getHand().count(new FilterLandCard(), game);
++                cards += hand;
++                Assert.assertTrue("a handful of cards is kept, not " + hand, hand >= 4);
++                if (lands < 2 || lands > 5) {
++                    badLands++;
++                }
++            }
++        }
++        Assert.assertTrue("most hands stay large: " + cards / (2.0 * games), cards >= 2 * games * 6.5);
++        Assert.assertTrue("hands without a useful number of lands: " + badLands, badLands <= games * 2 / 50);
++    }
++
++    @Test
++    public void test_KeepsEnoughCardsAndLands() {
++        check(0);
++    }
++
++    @Test
++    public void test_FreeMulligan() {
++        check(1);
++    }
++}

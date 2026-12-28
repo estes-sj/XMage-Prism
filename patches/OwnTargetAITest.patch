@@ -1,0 +1,52 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/OwnTargetAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/OwnTargetAITest.java
+new file mode 100644
+index 0000000..be4878f
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/OwnTargetAITest.java
+@@ -0,0 +1,46 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: "you may destroy target artifact" is answered with no when only the computer's own cards are there.
++ */
++public class OwnTargetAITest extends CardTestPlayerBaseAI {
++
++    private void play() {
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    @Test
++    public void test_DuplicantStays() {
++        addCard(Zone.HAND, playerA, "Duplicant"); // you may exile target nontoken creature
++        addCard(Zone.BATTLEFIELD, playerA, "Wastes", 6);
++        play();
++        assertPermanentCount(playerA, "Duplicant", 1);
++    }
++
++    @Test
++    public void test_DuplicantExilesTheOther() {
++        addCard(Zone.HAND, playerA, "Duplicant");
++        addCard(Zone.BATTLEFIELD, playerA, "Wastes", 6);
++        addCard(Zone.BATTLEFIELD, playerB, "Serra Angel");
++        play();
++        assertPermanentCount(playerA, "Duplicant", 1);
++        assertExileCount(playerB, "Serra Angel", 1);
++    }
++
++    @Test
++    public void test_ReclamationSageLeavesOwnArtifact() {
++        addCard(Zone.HAND, playerA, "Reclamation Sage"); // you may destroy target artifact or enchantment
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 3);
++        addCard(Zone.BATTLEFIELD, playerA, "Sol Ring");
++        play();
++        assertPermanentCount(playerA, "Reclamation Sage", 1);
++        assertPermanentCount(playerA, "Sol Ring", 1);
++    }
++}

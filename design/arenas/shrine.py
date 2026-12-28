@@ -384,6 +384,7 @@ lamp((-6, 15, 13), 2.2, MOON, 'steady', 0.03, 'SUN', to=(0, 0, 0)); lamp((0, -2.
 lamp((-6.4, 5.4, 1.0), 40, (1, 0.62, 0.62), 'steady', 1, 'AREA', to=(-6.2, 7, 4)); lamp((6.2, 5.8, 1.0), 40, (1, 0.62, 0.62), 'steady', 1, 'AREA', to=(6, 7.4, 4))
 mark('shaft', (-9, 3, 0), (0, 3, 0), (-3, 8, 7), (-12, 8, 7), color=[0.05, 0.075, 0.14])
 mark('petals', (-9.8, 1.5, 0), (9.8, 1.5, 0), (9.8, 6.5, 5.6), (-9.8, 6.5, 5.6), speed=1)
+water['aged'] = True  # the pond is one thin sheet: age() would take all of it for an edge
 age(0.4, 0.5, (0.26, 0.27, 0.28))
 sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('japanese_cedar_planks', 0.3)
 save('shrine', '/w/rooms')

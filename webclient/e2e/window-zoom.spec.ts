@@ -107,3 +107,18 @@ test('with the log folded, a shown card floats and the side column stays small',
   await page.getByTestId('log-fold').click()
   await expect(page.locator('.log-panel').getByTestId('info-window')).toBeVisible()
 })
+
+test('in 3D the open log lies over the table, which keeps its size, and clears the hand', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'library', view: '3d', roomLogFolded: true }, engine: {} })))
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`)
+  const table = page.locator('.table3d-wrap')
+  const log = page.getByTestId('log-panel')
+  await expect(log).toHaveClass(/folded/)
+  const before = await table.boundingBox()
+  await page.getByTestId('log-fold').click()
+  await expect(log).not.toHaveClass(/folded/)
+  expect(await table.boundingBox()).toEqual(before)
+  // its upper part of the column stays free for the stack
+  const [box, view] = [(await log.boundingBox())!, page.viewportSize()!]
+  expect(box.y).toBeGreaterThan(view.height * 0.4)
+})

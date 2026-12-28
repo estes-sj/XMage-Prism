@@ -1,0 +1,54 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/AllOpponentsAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AllOpponentsAITest.java
+new file mode 100644
+index 0000000..85c5e2f
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AllOpponentsAITest.java
+@@ -0,0 +1,48 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.player.TestPlayer;
++import org.mage.test.serverside.base.CardTestCommander4PlayersWithAIHelps;
++
++/**
++ * Fork: the board was scored against one opponent only, even one who had left the game. At a table of four the computer kept
++ * its removal spell in hand while two of three opponents had the creatures.
++ */
++public class AllOpponentsAITest extends CardTestCommander4PlayersWithAIHelps {
++
++    private void kill(TestPlayer owner) {
++        addCard(Zone.HAND, playerA, "Murder");
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 3);
++        addCard(Zone.BATTLEFIELD, owner, "Serra Angel");
++        playerA.setAIPlayer(true);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertGraveyardCount(playerA, "Murder", 1);
++        assertPermanentCount(owner, "Serra Angel", 0);
++    }
++
++    @Test
++    public void test_B() {
++        kill(playerB);
++    }
++
++    @Test
++    public void test_C() {
++        kill(playerC);
++    }
++
++    @Test
++    public void test_D() {
++        kill(playerD);
++    }
++
++    @Test
++    public void test_AfterOthersLeft() {
++        concede(1, PhaseStep.UPKEEP, playerB);
++        concede(1, PhaseStep.UPKEEP, playerD);
++        kill(playerC);
++    }
++}

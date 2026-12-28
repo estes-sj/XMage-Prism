@@ -21,7 +21,7 @@ describe('synthesizeSound', () => {
       expect(Number.isFinite(v)).toBe(true)
       peak = Math.max(peak, Math.abs(v))
     }
-    expect(peak).toBeGreaterThan(0.05)
+    expect(peak).toBeGreaterThan(0.04) // a pile that opens is the quietest, on purpose
     expect(peak).toBeLessThanOrEqual(1.2)
   })
 })

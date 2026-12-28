@@ -350,7 +350,8 @@ export function PromptBar() {
       </div>
       <div className="prompt-buttons">
         {/* auto-pass, then the answers, then Undo, side by side */}
-        {!opening && autoPassBox}
+        {/* before the first turn the question needs the room */}
+        {active && !opening && autoPassBox}
         <RepeatChip />
         {shown.type === 'GAME_SELECT' && (
           <>
@@ -367,7 +368,7 @@ export function PromptBar() {
                 false for both, a true was left over and passed priority */}
             {e.flag === false && right && primary(stopLabel(shown), 'done', () => void answerBoolean(false), '↵ ␣')}
             {e.flag === false && !right && secondary('Cancel', () => void answerBoolean(false), 'done', 'Esc')}
-            {repeatable(shown, state?.stack) ? <RepeatBox /> : e.flag !== false && <span className="prompt-hint">Click a highlighted card or player</span>}
+            {repeatable(shown, state?.stack) ? <RepeatBox /> : e.flag !== false && <span className="prompt-hint">{active ? 'Click a highlighted card or player' : 'Click a card'}</span>}
             {e.flag === false && /attacker to block/i.test(e.message ?? '') && (e.targets ?? []).length === 0 && (
               <span className="prompt-hint" data-testid="cannot-block">
                 No attacker can be blocked by this creature. Press {stopLabel(shown)} and pick another blocker.

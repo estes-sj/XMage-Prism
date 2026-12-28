@@ -1,0 +1,55 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/XCostAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/XCostAITest.java
+new file mode 100644
+index 0000000..1d6df43
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/XCostAITest.java
+@@ -0,0 +1,49 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: an X that is not mana (pay X life, sacrifice X, remove X counters) was a random number, up to the whole life total.
++ */
++public class XCostAITest extends CardTestPlayerBaseAI {
++
++    private void play() {
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    @Test
++    public void test_PaysTheLifeThatClearsTheBoard() {
++        addCard(Zone.HAND, playerA, "Toxic Deluge"); // pay X life, all creatures get -X/-X
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 3);
++        addCard(Zone.BATTLEFIELD, playerB, "Hill Giant", 4); // 3/3
++        play();
++        assertGraveyardCount(playerB, "Hill Giant", 4);
++        assertLife(playerA, 20 - 3);
++    }
++
++    @Test
++    public void test_DoesNotPayItsLastLife() {
++        setLife(playerA, 3);
++        addCard(Zone.HAND, playerA, "Toxic Deluge");
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 3);
++        addCard(Zone.BATTLEFIELD, playerB, "Hill Giant", 4); // 3/3
++        play();
++        Assert.assertTrue("still alive", playerA.getLife() > 0);
++    }
++
++    @Test
++    public void test_LoyaltyX() {
++        // -X: exile each permanent with mana value X or less that is one or more colors
++        addCard(Zone.BATTLEFIELD, playerA, "Ugin, the Spirit Dragon"); // 7
++        addCard(Zone.BATTLEFIELD, playerB, "Hill Giant", 6); // mana value 4
++        play();
++        assertPermanentCount(playerB, "Hill Giant", 0);
++        assertPermanentCount(playerA, "Ugin, the Spirit Dragon", 1);
++    }
++}

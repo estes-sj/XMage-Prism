@@ -9,11 +9,12 @@ export interface FanSlot {
   w: number
 }
 
-/** Card i of n in a hand fan at the bottom of a view that reaches hw to each side and hh up and down. */
-export function fanSlot(i: number, n: number, hw: number, hh: number): FanSlot {
+/** Card i of n in a hand fan at the bottom of a view that reaches hw to each side and hh up and down; `free` is how far it may go to each side. */
+export function fanSlot(i: number, n: number, hw: number, hh: number, free = hw): FanSlot {
+  const wide = 2 * Math.min(hw * 0.75, free)
   // a third of the view high at most, and narrower when a big hand would not fit with half of each card showing
-  const w = Math.min((hh * 0.68) / 1.4, (hw * 1.5) / (0.5 * (n - 1) + 1))
-  const step = n > 1 ? Math.min(w * 0.86, (hw * 1.5 - w) / (n - 1)) : 0
+  const w = Math.min((hh * 0.68) / 1.4, wide / (0.5 * (n - 1) + 1))
+  const step = n > 1 ? Math.min(w * 0.86, (wide - w) / (n - 1)) : 0
   const off = i - (n - 1) / 2
   // the outer cards turn away and sit lower, never by more than a small arc
   const bend = n > 1 ? off / ((n - 1) / 2) : 0

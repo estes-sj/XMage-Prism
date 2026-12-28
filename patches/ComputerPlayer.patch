@@ -1,0 +1,206 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
+index 1aa2865..3800a78 100644
+--- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
++++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
+@@ -12,6 +12,7 @@ import mage.cards.decks.Deck;
+ import mage.cards.decks.DeckValidator;
+ import mage.cards.decks.DeckValidatorFactory;
+ import mage.choices.Choice;
++import mage.choices.ChoiceColor;
+ import mage.constants.*;
+ import mage.filter.common.FilterLandCard;
+ import mage.game.Game;
+@@ -35,6 +36,8 @@ import java.io.Serializable;
+ import java.util.*;
+ import java.util.Map.Entry;
+ import java.util.function.Consumer;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
+ import java.util.stream.Collectors;
+ 
+ /**
+@@ -49,6 +52,8 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     private static final Logger logger = Logger.getLogger(ComputerPlayer.class);
+ 
++    private static final Pattern LIFE_PRICE = Pattern.compile("(?i)\\b(?:pay|you lose) (\\d{1,6}) life");
++
+     protected static final int PASSIVITY_PENALTY = 5; // Penalty value for doing nothing if some actions are available
+ 
+     // debug only: set TRUE to debug simulation's code/games (on false sim thread will be stopped after few secs by timeout)
+@@ -109,15 +114,41 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     @Override
+     public boolean chooseMulligan(Game game) {
+-        if (hand.size() < 6
+-                || isTestMode() // ignore mulligan in tests
++        if (isTestMode() // ignore mulligan in tests
+                 || game.getClass().getName().contains("Momir") // ignore mulligan in Momir games
+         ) {
+             return false;
+         }
+-        Set<Card> lands = hand.getCards(new FilterLandCard(), game);
+-        return lands.size() < 2
+-                || lands.size() > hand.size() - 2;
++        return isBadHand(hand.getCards(game), game.mulliganDownTo(playerId), game);
++    }
++
++    /**
++     * The hand is always drawn in full (London mulligan), so not its size but the size of the next one tells how much another try costs
++     */
++    static boolean isBadHand(Collection<Card> cards, int nextSize, Game game) {
++        long lands = cards.stream().filter(card -> card.isLand(game)).count();
++        long cheap = cards.stream().filter(card -> !card.isLand(game) && card.getManaValue() <= 3).count();
++        if (nextSize <= 4) {
++            return lands == 0;
++        }
++        if (nextSize == 5) {
++            return lands < 2 || lands > 6;
++        }
++        // two lands are enough with cheap cards, but not when the next try is free
++        return lands > 5 || lands < 2 || lands == 2 && (nextSize >= 7 || cheap < 2);
++    }
++
++    /**
++     * After a mulligan: a land too many goes to the bottom of the library, or else the most expensive card
++     */
++    static Card worstOfOpeningHand(Collection<Card> cards, Game game) {
++        List<Card> lands = cards.stream().filter(card -> card.isLand(game)).collect(Collectors.toList());
++        if (lands.size() > (cards.size() > 6 ? 4 : 3) || lands.size() == cards.size()) {
++            // the land the hand has most copies of
++            return lands.stream().max(Comparator.comparingLong(card -> lands.stream()
++                    .filter(other -> other.getName().equals(card.getName())).count())).orElse(null);
++        }
++        return cards.stream().filter(card -> !card.isLand(game)).max(Comparator.comparingInt(Card::getManaValue)).orElse(null);
+     }
+ 
+     @Override
+@@ -240,6 +271,14 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     @Override
+     public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
++        // LondonMulligan asks without a source
++        if (source == null && target.getMessage(game).contains("to put on the bottom of your library")) {
++            Card worst = worstOfOpeningHand(hand.getCards(game), game);
++            if (worst != null) {
++                target.add(worst.getId(), game);
++                return true;
++            }
++        }
+         return makeChoice(outcome, target, source, game, null);
+     }
+ 
+@@ -807,6 +846,25 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     @Override
+     public boolean chooseUse(Outcome outcome, String message, String secondMessage, String trueText, String falseText, Ability source, Game game) {
++        if (outcome == Outcome.Untap && source != null) {
++            Permanent permanent = game.getPermanent(source.getSourceId());
++            // Mana Vault: {4} each upkeep, for three mana or for nothing when it was not tapped
++            if (permanent != null && message != null && message.startsWith("Pay ")
++                    && (!permanent.isTapped() || getLife() > 5 && !permanent.getAbilities(game).getActivatedManaAbilities(Zone.BATTLEFIELD).isEmpty())) {
++                return false;
++            }
++        }
++
++        // Sylvan Library asks for 4 life twice in each turn: the more life it costs, the more must be left
++        // "Discard a card (otherwise you lose 5 life)": there a no costs the life
++        Matcher price = LIFE_PRICE.matcher(message == null ? "" : message.split("(?i)otherwise|unless", 2)[0]);
++        if (price.find()) {
++            int life = Integer.parseInt(price.group(1));
++            if (getLife() - life < Math.max(10, 4 * life)) {
++                return false;
++            }
++        }
++
+         // Be proactive! Always use abilities, the evaluation function will decide if it's good or not
+         // Otherwise some abilities won't be used by AI like LoseTargetEffect that has "bad" outcome
+         // but still is good when targets opponent
+@@ -857,6 +915,10 @@ public class ComputerPlayer extends PlayerImpl {
+             }
+         }
+ 
++        if (!choice.isChosen() && choice instanceof ChoiceColor) {
++            chooseColor(outcome, choice, game);
++        }
++
+         // choose by random
+         if (!choice.isChosen()) {
+             choice.setRandomChoice();
+@@ -865,6 +927,52 @@ public class ComputerPlayer extends PlayerImpl {
+         return true;
+     }
+ 
++    /**
++     * Fork: it was a random color. For harm and protection the color of the opponents' permanents, else the color its own
++     * cards need most for each source of it on the battlefield (Thriving Heath, Coldsteel Heart).
++     */
++    private void chooseColor(Outcome outcome, Choice choice, Game game) {
++        boolean protection = outcome == Outcome.Protect || outcome == Outcome.PreventDamage;
++        boolean harm = !outcome.isGood() && outcome != Outcome.Neutral;
++        List<Card> own = new ArrayList<>(getHand().getCards(game));
++        own.addAll(getLibrary().getCards(game));
++        double most = 0;
++        for (String name : choice.getChoices()) {
++            ObjectColor color = ChoiceColor.getColorFromString(name);
++            ManaType mana = color == null || color.isColorless() ? null : ManaType.findByName(name);
++            if (mana == null) {
++                continue;
++            }
++            double value = 0;
++            if (protection || harm) {
++                for (Permanent permanent : game.getBattlefield().getAllActivePermanents()) {
++                    if (permanent.isLand(game) || !permanent.getColor(game).shares(color)) {
++                        continue;
++                    }
++                    if (game.getOpponents(playerId, true).contains(permanent.getControllerId())) {
++                        value += 1 + permanent.getManaValue();
++                    } else if (harm && permanent.isControlledBy(playerId)) {
++                        value -= 1 + permanent.getManaValue();
++                    }
++                }
++            } else {
++                String symbol = color.toString();
++                for (Card card : own) {
++                    value += card.getManaCost().getText().split(symbol, -1).length - 1;
++                }
++                value /= 1 + game.getBattlefield().getAllActivePermanents(playerId).stream()
++                        .filter(permanent -> permanent.getAbilities(game).stream()
++                                .filter(ActivatedManaAbilityImpl.class::isInstance)
++                                .anyMatch(ability -> ((ActivatedManaAbilityImpl) ability).getProducableManaTypes(game).contains(mana)))
++                        .count();
++            }
++            if (value > most) {
++                most = value;
++                choice.setChoice(name);
++            }
++        }
++    }
++
+     protected boolean chooseCreatureType(Outcome outcome, Choice choice, Game game) {
+         if (outcome == Outcome.Detriment) {
+             // choose a creature type of opponent on battlefield or graveyard
+@@ -993,6 +1101,23 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     @Override
+     public int getAmount(int min, int max, String message, Ability source, Game game) {
++        // shortcut: the question is known by its words, all other numbers are still random
++        String question = message == null ? "" : message.toLowerCase(Locale.ENGLISH);
++        if (max > min) {
++            if (question.contains("life") || question.contains("damage to deliver to you")) {
++                // it could pay all of its life
++                return Math.max(min, Math.min(max, (getLife() - 10) / 2));
++            }
++            if (question.startsWith("discard how many")) {
++                return min;
++            }
++            if (question.contains("draw")) {
++                return Math.max(min, Math.min(max, getLibrary().size() - 1));
++            }
++            if (question.contains("{e}") || question.contains("energy") || question.contains("counters to put on")) {
++                return max;
++            }
++        }
+         return makeChoiceAmount(min, max, game, source, false);
+     }
+ 

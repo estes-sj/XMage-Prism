@@ -6,6 +6,7 @@ import { useHover } from '../../../lib/hover'
 import { motionOn } from '../../../lib/fx/useFx'
 import { useStore } from '../../../state/store'
 import { useHandView } from '../Hand'
+import { useSettings } from '../../../lib/useSettings'
 import { useDropHint } from '../handDrop'
 import { cardInteraction } from '../interaction'
 import type { Highlight } from '../../CardTile'
@@ -19,6 +20,9 @@ const DEPTH = 2
 const PLAY_ABOVE = -0.45
 
 /** Your hand, held in front of the camera: it stays at the bottom of the view however the camera moves. */
+/** the open log's column at its widest, in pixels (--sidebar-w in room.css) */
+const LOG_WIDE = 338
+
 export function HandFan({ cards, prompt, step, colors }: { cards: Card[]; prompt: Prompt | null; step: string | null; colors: Record<NonNullable<Highlight>, string> }) {
   const ref = useRef<Group>(null)
   const size = useView()
@@ -32,11 +36,14 @@ export function HandFan({ cards, prompt, step, colors }: { cards: Card[]; prompt
   })
   const hh = Math.tan((fov * Math.PI) / 360) * DEPTH
   const hw = (hh * size.width) / Math.max(1, size.height)
+  // a large hand stays clear of the open log at its right: narrower, not moved
+  const open = useSettings((s) => !s.ui.roomLogFolded)
+  const free = open ? Math.max(hw * 0.5, hw - (2 * hw * LOG_WIDE) / size.width) : hw
   return (
     <group ref={ref}>
       {sorted.map((card, i) => {
         const it = cardInteraction(prompt, card, true, step)
-        return <FanCard key={card.id} card={card} order={i} slot={fanSlot(i, sorted.length, hw, hh)} hw={hw} hh={hh} hot={hovered === card.id} dim={!matches(card)} color={it?.highlight ? colors[it.highlight] : null} uuid={it?.uuid || null} />
+        return <FanCard key={card.id} card={card} order={i} slot={fanSlot(i, sorted.length, hw, hh, free)} hw={hw} hh={hh} hot={hovered === card.id} dim={!matches(card)} color={it?.highlight ? colors[it.highlight] : null} uuid={it?.uuid || null} />
       })}
     </group>
   )

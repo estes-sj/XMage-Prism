@@ -100,13 +100,13 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `MUSIC_URL` | Where players' browsers load the songs of the rooms from, a folder of MP3 files. For example `https://music.example.org`. No songs when unset. That site must allow this one to read the files (CORS) |
 | `SERVER_CONTACT` | Who runs this server and how to reach them, for example `Jane Doe, privacy@example.org`. Shown to everyone on the Terms and Privacy pages. Without it, those pages point to **Send feedback** |
 | `HOSTED_URL` | Another XMage Prism the sign-in page offers as a choice, for example `https://prism.example.org`. Choosing it opens that site |
-| `REMOTE_SERVERS` | Other XMage servers players may sign in on through this one, as `Name=host:port,Name=host:port`. Unset: the public beta server and XDHS. `none` offers no other server |
+| `REMOTE_SERVERS` | Other XMage servers players may sign in on through this one, as `Name=host:port,Name=host:port`. Unset: the public beta server. `none` offers no other server |
 | `REMOTE_CUSTOM` | `true` lets players type the address of any other public XMage server. Addresses on this machine or a private network are always refused |
 | `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` | Cloudflare Turnstile on the sign-in and on registering a name, see below. On only when both are set |
 | `TURNSTILE_HOSTNAMES` | The page hosts a Turnstile token may come from, comma separated. Empty allows any |
 | `BOT_KEYS` | Keys that outside computer players sign in with, comma separated. Empty: no outside bots |
 | `MAX_AI_PLAYERS` | Computer players across all tables, outside bots included. 7 for each GB of `XMAGE_HEAP` when unset, so 28 at `4g` |
-| `ALERT_WEBHOOK` | A Discord webhook that is told when the game or computer limit refuses someone, once per limit every 15 minutes. Off when unset |
+| `ALERT_WEBHOOK` | A Discord webhook that is told when the game or computer limit refuses someone, once per limit every 15 minutes, and when a server in `REMOTE_SERVERS` moves to another XMage version. Off when unset |
 
 ## Terms, privacy and your players' data
 
@@ -125,6 +125,10 @@ field for any address. A player on another XMage server still uses this page: th
 them over the original client's protocol. That server must run the same XMage version, its games follow its own engine
 without this server's fixes, and it may have no computer players. Saved boards, table toys, token art and the registered
 name stay on this server.
+
+Every 15 minutes the gateway asks each listed server for its version, without signing in. While it is another one than
+yours, the sign-in page says so, and `ALERT_WEBHOOK` is told once: the public beta server moves to each new XMage release
+within hours. Update to the Prism release with that version to sign in there again.
 
 ## Behind a proxy or Cloudflare
 

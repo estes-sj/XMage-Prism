@@ -159,7 +159,8 @@
   color: #f0e6d2;
 }
 /* as tall as what is on it, so that the room shows below; the folded log stays at the bottom */
-:is(.in-room, .in-flat) .sidebar:has(.log-panel.folded) .stack-panel {
+:is(.in-room, .in-flat) .sidebar:has(.log-panel.folded) .stack-panel,
+.in-room.hand3d .sidebar .stack-panel {
   flex: 0 1 auto;
 }
 :is(.in-room, .in-flat) .sidebar .log-panel.folded {
@@ -170,7 +171,8 @@
   z-index: 1;
 }
 /* with the log folded the column is only for the stack: more of the width goes to the board */
-:is(.in-room, .in-flat):has(.log-panel.folded) {
+:is(.in-room, .in-flat):has(.log-panel.folded),
+.in-room.hand3d {
   --sidebar-w: clamp(272px, 18vw, 330px);
 }
 :is(.in-room, .in-flat) .stack-panel:not(.has-items) {
@@ -210,24 +212,32 @@
 .in-room .table3d.wide .table3d-full {
   pointer-events: none;
 }
-/* with the log folded the 3D table has the whole width. The stack floats over the table itself, so its panel keeps
+/* the 3D table has the whole width, and the log lies over its corner, open or folded: opening it moves nothing. The stack floats over the table itself, so its panel keeps
    only the title with the resolve buttons; the list stays for the keyboard and screen readers */
-.in-room.hand3d:has(.log-panel.folded) .table-wrap {
+.in-room.hand3d .table-wrap {
   grid-column: 1 / -1;
 }
-.in-room.hand3d:has(.log-panel.folded) .sidebar {
+.in-room.hand3d .sidebar {
   z-index: 2;
   padding-top: 44px;
   pointer-events: none;
 }
-.in-room.hand3d:has(.log-panel.folded) .sidebar > * {
+.in-room.hand3d .sidebar > * {
   pointer-events: auto;
 }
-.in-room.hand3d:has(.log-panel.folded) .stack-panel:not(.has-items) {
+.in-room.hand3d .stack-panel:not(.has-items) {
   pointer-events: none;
 }
-.in-room.hand3d:has(.log-panel.folded) .stack-panel {
+.in-room.hand3d .stack-panel {
   align-self: flex-end;
+}
+/* open, it leaves the upper part to the stack, which hangs beside the table there; only its button for the full height takes that too */
+.in-room.hand3d .sidebar:not(.log-full) .log-panel:not(.folded) {
+  flex: 0 0 auto;
+  height: clamp(220px, 44%, 460px);
+  margin-top: auto;
+  /* cards and the room lie right behind the text */
+  background: linear-gradient(#0b0b0df2, #0b0b0df2);
 }
 /* the page's own color would cover what lies behind the board */
 html:has(.in-room) {
