@@ -29,7 +29,7 @@ test('time limit: both players get a clock, and it runs for the one who holds pr
   await expect(page.locator('.seat.theirs .pp-timer.running')).toHaveCount(0)
   // it counts down while I think, not only when the next game update comes
   const before = await page.locator('.seat.mine .pp-timer.running').textContent()
-  await expect(page.locator('.seat.mine .pp-timer.running')).not.toHaveText(before ?? '', { timeout: 3_000 })
+  await expect(page.locator('.seat.mine .pp-timer.running')).not.toHaveText(before ?? '', { timeout: 15_000 }) // WebKit without a graphics card stands still for seconds
 })
 
 test('time limit: a player who lets the clock run out loses the game', async ({ page }) => {

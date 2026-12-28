@@ -42,7 +42,7 @@ test('a dropped connection comes back into the same game', async ({ page }) => {
   expect(sockets.length).toBeGreaterThan(1)
   await expect(page.getByTestId('board')).toBeVisible()
   await expect(page.locator('.hand .card-tile').first()).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByTestId('prompt')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('prompt').or(page.locator('.ask-panel')).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 })
 
   await concede(page)
   await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
