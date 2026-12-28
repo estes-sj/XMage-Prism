@@ -1,5 +1,5 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-index 26c5d58..6fd2680 100644
+index 26c5d58..9a05a0f 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
 @@ -9,18 +9,23 @@ import mage.abilities.costs.mana.ManaCost;
@@ -155,12 +155,72 @@ index 26c5d58..6fd2680 100644
      @Override
      protected void addVariableXOptions(List<Ability> options, Ability ability, int targetNum, Game game) {
          // calculate the mana that can be used for the x part
-@@ -347,7 +442,7 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -312,48 +407,31 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+ 
+     @Override
+     public boolean triggerAbility(TriggeredAbility source, Game game) {
++        // the targets are chosen as in the real game. Upstream made a copy of the game for each way to choose them, a thousand
++        // for "X damage divided among any creatures": over seven seconds, and the time was up before the first move
+         Ability ability = source.copy();
+-        List<Ability> options = getPlayableOptions(ability, game);
+-        if (options.isEmpty()) {
+-            // no options - activate as is
+-            logger.debug("simulating -- triggered ability:" + ability);
+-            game.getStack().push(game, new StackAbility(ability, playerId));
+-            if (ability.activate(game, false) && ability.isUsesStack()) {
+-                game.fireEvent(new GameEvent(GameEvent.EventType.TRIGGERED_ABILITY, ability.getId(), ability, ability.getControllerId()));
+-            }
+-            game.applyEffects();
+-            game.getPlayers().resetPassed();
+-        } else {
+-            // many options - activate and add to sims tree
+-            // TODO: AI run all sims, but do not use best option for triggers yet
+-            SimulationNode2 parent = (SimulationNode2) game.getCustomData();
+-            int depth = parent.getDepth() - 1;
+-            if (depth == 0) {
+-                return true;
+-            }
+-            logger.debug("simulating -- triggered ability - adding children:" + options.size());
+-            for (Ability option : options) {
+-                addAbilityNode(parent, option, depth, game);
+-            }
++        ability.adjustTargets(game);
++        if (!ability.canChooseTarget(game, playerId)) {
++            return false;
          }
-         sim.applyEffects();
-         SimulationNode2 newNode = new SimulationNode2(parent, sim, depth, playerId);
+-        return true;
+-    }
+-
+-    protected void addAbilityNode(SimulationNode2 parent, Ability ability, int depth, Game game) {
+-        Game sim = game.createSimulationForAI();
+-        sim.getStack().push(sim, new StackAbility(ability, playerId));
+-        if (ability.activate(sim, false) && ability.isUsesStack()) {
+-            sim.fireEvent(new GameEvent(GameEvent.EventType.TRIGGERED_ABILITY, ability.getId(), ability, ability.getControllerId()));
++        StackAbility onStack = new StackAbility(ability, playerId);
++        if (ability.isUsesStack()) {
++            game.getStack().push(game, onStack);
+         }
+-        sim.applyEffects();
+-        SimulationNode2 newNode = new SimulationNode2(parent, sim, depth, playerId);
 -        logger.debug("simulating -- node #:" + SimulationNode2.getCount() + " triggered ability option");
-+        logger.debug("simulating -- triggered ability option");
-         for (Target target : ability.getTargets()) {
-             for (UUID targetId : target.getTargets()) {
-                 newNode.getTargets().add(targetId); // save for info only (real targets in newNode.game.stack already)
+-        for (Target target : ability.getTargets()) {
+-            for (UUID targetId : target.getTargets()) {
+-                newNode.getTargets().add(targetId); // save for info only (real targets in newNode.game.stack already)
++        if (!ability.activate(game, false)) {
++            if (ability.isUsesStack()) {
++                game.getStack().remove(onStack, game);
+             }
++            return false;
+         }
+-        parent.children.add(newNode);
++        if (ability.isUsesStack()) {
++            game.fireEvent(new GameEvent(GameEvent.EventType.TRIGGERED_ABILITY, ability.getId(), ability, ability.getControllerId()));
++        } else {
++            ability.resolve(game);
++        }
++        game.applyEffects();
++        game.getPlayers().resetPassed();
++        return true;
+     }
+ 
+     @Override
