@@ -39,6 +39,8 @@ jobs:
           if [ "$ours" != "$theirs" ] && ! git -C .. ls-remote --exit-code --heads origin "upstream/$theirs" >/dev/null; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
       - name: Prepare the update, build it and open an issue
         if: steps.compare.outputs.new == 'true'
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
         run: |
           theirs=${{ steps.compare.outputs.theirs }} ours=${{ steps.compare.outputs.ours }} branch=upstream/$theirs
           git -C mage checkout -q FETCH_HEAD
@@ -63,7 +65,13 @@ jobs:
             todo="These need work by hand first:$bad"
           fi
           printf "Upstream XMage is at %s, this repository at %s. The public beta server follows upstream within hours, and nobody can sign in there from here until a release with that version is out.\n\nBranch: \`%s\`\n\n$todo\n" "$theirs" "$ours" "$branch" > issue.md
-          gh issue create --title "XMage $theirs is out" --body-file issue.md
+          issue=$(gh issue create --title "XMage $theirs is out" --body-file issue.md)
+          # a Discord webhook, without which the issue is the only word of it
+          if [ -n "$ALERT_WEBHOOK" ]; then
+            if [ -z "$bad" ]; then state="Every patch applies and the build is running."; else state="Some patches or cards need work by hand."; fi
+            jq -n --arg text "**XMage $theirs is out**, this repository is at $ours. $state <$issue>" '{content: $text, allowed_mentions: {parse: []}}' |
+              curl -sS --fail -o /dev/null -H 'Content-Type: application/json' -d @- "$ALERT_WEBHOOK" || echo "::warning::Discord did not take the message"
+          fi
   drift:
     # once a day is enough for this one
     if: github.event_name != 'schedule' || github.event.schedule == '23 6 * * *'
