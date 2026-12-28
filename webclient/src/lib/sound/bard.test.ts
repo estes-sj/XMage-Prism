@@ -171,4 +171,4 @@ test('every song of a room is as long as its recording', () => {
       expect(seconds, t.file).toBeLessThan(lasts(t) + 8)
     }
   }
-})
+}, 60_000) // reads every recording, which takes long on a busy machine
