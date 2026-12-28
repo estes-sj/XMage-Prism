@@ -1,0 +1,48 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/EntersAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/EntersAITest.java
+new file mode 100644
+index 0000000..5e1cad5
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/EntersAITest.java
+@@ -0,0 +1,42 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: what a creature does when it enters counts before it is cast.
++ */
++public class EntersAITest extends CardTestPlayerBaseAI {
++
++    private void play() {
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    @Test
++    public void test_KeepsItsOwnTeam() {
++        // when it enters, if you cast it from your hand and there are five or more other creatures, destroy all others
++        addCard(Zone.HAND, playerA, "Deathbringer Regent");
++        addCard(Zone.HAND, playerA, "Swamp");
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 6);
++        addCard(Zone.BATTLEFIELD, playerA, "Vastwood Gorger", 5);
++        addCard(Zone.BATTLEFIELD, playerB, "Balduvian Bears");
++        addCard(Zone.BATTLEFIELD, playerB, "Wall of Wood", 6);
++        play();
++        assertPermanentCount(playerA, "Vastwood Gorger", 5);
++    }
++
++    @Test
++    public void test_KeepsItsOwnArtifact() {
++        // evoke {R}: when it enters, destroy target artifact
++        addCard(Zone.HAND, playerA, "Ingot Chewer");
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 2);
++        addCard(Zone.BATTLEFIELD, playerA, "Trading Post");
++        play();
++        assertPermanentCount(playerA, "Trading Post", 1);
++        assertGraveyardCount(playerA, 0);
++    }
++}

@@ -1,0 +1,74 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/WasteAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/WasteAITest.java
+new file mode 100644
+index 0000000..ec1d4fc
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/WasteAITest.java
+@@ -0,0 +1,68 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a computer countered every first small spell, and cast Chaos Warp on its own land for one card it could not know.
++ */
++public class WasteAITest extends CardTestPlayerBaseAI {
++
++    private void counter(String spell, String target, String land, int lands, int countered) {
++        addCard(Zone.HAND, playerA, "Counterspell");
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 2);
++        addCard(Zone.BATTLEFIELD, playerA, "Serra Angel");
++        addCard(Zone.HAND, playerB, spell);
++        addCard(Zone.BATTLEFIELD, playerB, land, lands);
++        if (target == null) {
++            castSpell(2, PhaseStep.PRECOMBAT_MAIN, playerB, spell);
++        } else {
++            castSpell(2, PhaseStep.PRECOMBAT_MAIN, playerB, spell, target);
++        }
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertGraveyardCount(playerA, "Counterspell", countered);
++    }
++
++    @Test
++    public void test_CountersTheBigSpell() {
++        counter("Vastwood Gorger", null, "Forest", 6, 1);
++    }
++
++    @Test
++    public void test_LetsTheSmallSpellGo() {
++        counter("Llanowar Elves", null, "Forest", 1, 0);
++    }
++
++    @Test
++    public void test_SavesTheOwnCreature() {
++        counter("Swords to Plowshares", "Serra Angel", "Plains", 1, 1);
++    }
++
++    private void warp() {
++        addCard(Zone.HAND, playerA, "Chaos Warp");
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 3);
++        removeAllCardsFromLibrary(playerA);
++        addCard(Zone.LIBRARY, playerA, "Serra Angel", 20);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Mountain", 3);
++    }
++
++    @Test
++    public void test_WarpLeavesOwnLand() {
++        addCard(Zone.BATTLEFIELD, playerB, "Forest", 2);
++        warp();
++    }
++
++    @Test
++    public void test_WarpHitsTheBigCreature() {
++        addCard(Zone.BATTLEFIELD, playerB, "Vastwood Gorger");
++        warp();
++        assertPermanentCount(playerB, "Vastwood Gorger", 0);
++    }
++}

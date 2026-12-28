@@ -1,0 +1,57 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayLifeAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayLifeAITest.java
+new file mode 100644
+index 0000000..0b835d4
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayLifeAITest.java
+@@ -0,0 +1,51 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.Outcome;
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a computer always said yes when a card asked for life, and paid its last 8 to its own Sylvan Library.
++ */
++public class PayLifeAITest extends CardTestPlayerBaseAI {
++
++    private void library(int life, int lifeAfter) {
++        addCard(Zone.BATTLEFIELD, playerA, "Sylvan Library");
++        setLife(playerA, life);
++        setStrictChooseMode(false);
++        setStopAt(3, PhaseStep.PRECOMBAT_MAIN);
++        execute();
++        assertLife(playerA, lifeAfter);
++    }
++
++    @Test
++    public void test_KeepsItsLastLife() {
++        library(8, 8);
++    }
++
++    @Test
++    public void test_PaysWhileItHasEnough() {
++        library(23, 19); // one card, the second one would leave 15
++    }
++
++    @Test
++    public void test_ShockLandAtLowLife() {
++        addCard(Zone.HAND, playerA, "Temple Garden"); // you may pay 2 life
++        setLife(playerA, 2);
++        playLand(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Temple Garden");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerA, 2);
++    }
++
++    @Test
++    public void test_YesWhenTheNoCostsLife() {
++        String message = "Discard a card (otherwise you lose 5 life)?";
++        Assert.assertTrue(playerA.getComputerPlayer().chooseUse(Outcome.Discard, message, null, currentGame));
++        Assert.assertFalse(playerA.getComputerPlayer().chooseUse(Outcome.Discard, "Pay 5 life?", null, currentGame));
++    }
++}

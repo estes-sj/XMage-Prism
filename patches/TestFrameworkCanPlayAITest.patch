@@ -1,0 +1,15 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/TestFrameworkCanPlayAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/TestFrameworkCanPlayAITest.java
+index d6d818d..505306a 100644
+--- a/Mage.Tests/src/test/java/org/mage/test/AI/basic/TestFrameworkCanPlayAITest.java
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/TestFrameworkCanPlayAITest.java
+@@ -65,7 +65,9 @@ public class TestFrameworkCanPlayAITest extends CardTestPlayerBaseWithAIHelps {
+         addCard(Zone.BATTLEFIELD, playerA, "Aggressive Mining", 1); // disable land play
+ 
+         // AI must play one time and make all choices on cast
+-        aiPlayPriority(1, PhaseStep.PRECOMBAT_MAIN, playerA);
++        // fork: a boost until end of turn waits for the blocks
++        attack(1, playerA, "Aven Trooper");
++        aiPlayPriority(1, PhaseStep.DECLARE_BLOCKERS, playerA);
+ 
+         setStopAt(1, PhaseStep.END_TURN);
+         setStrictChooseMode(true);
