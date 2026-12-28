@@ -1,0 +1,132 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/NeededCardAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/NeededCardAITest.java
+new file mode 100644
+index 0000000..88af93d
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/NeededCardAITest.java
+@@ -0,0 +1,126 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBase;
++
++/**
++ * Fork: a computer put every card it looked at with scry or surveil away, took lands from its library by name,
++ * and never took a land when it could take any card.
++ */
++public class NeededCardAITest extends CardTestPlayerBase {
++
++    private void cast(String card, String land, int lands) {
++        removeAllCardsFromLibrary(playerA);
++        skipInitShuffling();
++        addCard(Zone.HAND, playerA, card);
++        addCard(Zone.BATTLEFIELD, playerA, land, lands);
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, card);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++    }
++
++    @Test
++    public void test_ScryKeepsALand() {
++        cast("Opt", "Island", 3); // scry 1, draw a card
++        addCard(Zone.LIBRARY, playerA, "Balduvian Bears");
++        addCard(Zone.LIBRARY, playerA, "Forest");
++        execute();
++        assertHandCount(playerA, "Forest", 1);
++    }
++
++    @Test
++    public void test_ScryPutsALandTooManyAway() {
++        cast("Opt", "Island", 9);
++        addCard(Zone.LIBRARY, playerA, "Balduvian Bears");
++        addCard(Zone.LIBRARY, playerA, "Forest");
++        execute();
++        assertHandCount(playerA, "Balduvian Bears", 1);
++    }
++
++    @Test
++    public void test_SurveilKeepsALand() {
++        cast("Consider", "Island", 3); // surveil 1, draw a card
++        addCard(Zone.LIBRARY, playerA, "Balduvian Bears");
++        addCard(Zone.LIBRARY, playerA, "Forest");
++        execute();
++        assertHandCount(playerA, "Forest", 1);
++        assertGraveyardCount(playerA, 1);
++    }
++
++    @Test
++    public void test_LandOfTheMissingColor() {
++        cast("Rampant Growth", "Forest", 2);
++        addCard(Zone.LIBRARY, playerA, "Swamp", 3);
++        addCard(Zone.LIBRARY, playerA, "Island", 3);
++        addCard(Zone.LIBRARY, playerA, "Forest", 3);
++        addCard(Zone.LIBRARY, playerA, "Wind Drake", 5); // {2}{U}
++        addCard(Zone.LIBRARY, playerA, "Balduvian Bears", 5); // {1}{G}
++        execute();
++        assertPermanentCount(playerA, "Island", 1);
++    }
++
++    @Test
++    public void test_TwoDifferentLands() {
++        cast("Explosive Vegetation", "Forest", 4); // two basic lands
++        addCard(Zone.LIBRARY, playerA, "Plains", 3);
++        addCard(Zone.LIBRARY, playerA, "Island", 3);
++        addCard(Zone.LIBRARY, playerA, "Forest", 3);
++        addCard(Zone.LIBRARY, playerA, "Wind Drake", 5); // {2}{U}
++        addCard(Zone.LIBRARY, playerA, "Glory Seeker", 5); // {1}{W}
++        execute();
++        assertPermanentCount(playerA, "Island", 1);
++        assertPermanentCount(playerA, "Plains", 1);
++    }
++
++    @Test
++    public void test_TutorForALand() {
++        cast("Demonic Tutor", "Swamp", 2);
++        addCard(Zone.LIBRARY, playerA, "Swamp", 3);
++        addCard(Zone.LIBRARY, playerA, "Emrakul, the Aeons Torn", 3);
++        execute();
++        assertHandCount(playerA, "Swamp", 1);
++    }
++
++    @Test
++    public void test_TutorForACardItCanCast() {
++        cast("Demonic Tutor", "Swamp", 6);
++        addCard(Zone.LIBRARY, playerA, "Swamp", 3);
++        addCard(Zone.LIBRARY, playerA, "Emrakul, the Aeons Torn", 3);
++        addCard(Zone.LIBRARY, playerA, "Gurmag Angler", 1); // {6}{B}
++        addCard(Zone.LIBRARY, playerA, "Walking Corpse", 3); // {1}{B}
++        execute();
++        assertHandCount(playerA, "Gurmag Angler", 1);
++    }
++
++    @Test
++    public void test_ExploreKeepsAGoodCard() {
++        cast("Merfolk Branchwalker", "Forest", 4); // when it enters, it explores
++        addCard(Zone.LIBRARY, playerA, "Balduvian Bears");
++        execute();
++        assertGraveyardCount(playerA, 0);
++        assertPowerToughness(playerA, "Merfolk Branchwalker", 3, 2);
++    }
++
++    @Test
++    public void test_DiscardsALandTooMany() {
++        cast("Tormenting Voice", "Mountain", 9); // as an additional cost discard a card
++        addCard(Zone.HAND, playerA, "Mountain");
++        addCard(Zone.HAND, playerA, "Shivan Dragon");
++        addCard(Zone.LIBRARY, playerA, "Balduvian Bears", 5);
++        execute();
++        assertGraveyardCount(playerA, "Mountain", 1);
++        assertHandCount(playerA, "Shivan Dragon", 1);
++    }
++
++    @Test
++    public void test_KeepsItsLastLandWithFewLands() {
++        cast("Tormenting Voice", "Mountain", 2);
++        addCard(Zone.HAND, playerA, "Mountain");
++        addCard(Zone.HAND, playerA, "Shivan Dragon");
++        addCard(Zone.LIBRARY, playerA, "Balduvian Bears", 5);
++        execute();
++        assertGraveyardCount(playerA, "Shivan Dragon", 1);
++    }
++}
