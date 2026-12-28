@@ -1,5 +1,5 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
-index 1aa2865..9ee1823 100644
+index 1aa2865..3800a78 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
 @@ -12,6 +12,7 @@ import mage.cards.decks.Deck;
@@ -10,7 +10,25 @@ index 1aa2865..9ee1823 100644
  import mage.constants.*;
  import mage.filter.common.FilterLandCard;
  import mage.game.Game;
-@@ -109,15 +110,41 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -35,6 +36,8 @@ import java.io.Serializable;
+ import java.util.*;
+ import java.util.Map.Entry;
+ import java.util.function.Consumer;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
+ import java.util.stream.Collectors;
+ 
+ /**
+@@ -49,6 +52,8 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     private static final Logger logger = Logger.getLogger(ComputerPlayer.class);
+ 
++    private static final Pattern LIFE_PRICE = Pattern.compile("(?i)\\b(?:pay|you lose) (\\d{1,6}) life");
++
+     protected static final int PASSIVITY_PENALTY = 5; // Penalty value for doing nothing if some actions are available
+ 
+     // debug only: set TRUE to debug simulation's code/games (on false sim thread will be stopped after few secs by timeout)
+@@ -109,15 +114,41 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public boolean chooseMulligan(Game game) {
@@ -57,7 +75,7 @@ index 1aa2865..9ee1823 100644
      }
  
      @Override
-@@ -240,6 +267,14 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -240,6 +271,14 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
@@ -72,7 +90,7 @@ index 1aa2865..9ee1823 100644
          return makeChoice(outcome, target, source, game, null);
      }
  
-@@ -807,6 +842,15 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -807,6 +846,25 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public boolean chooseUse(Outcome outcome, String message, String secondMessage, String trueText, String falseText, Ability source, Game game) {
@@ -85,10 +103,20 @@ index 1aa2865..9ee1823 100644
 +            }
 +        }
 +
++        // Sylvan Library asks for 4 life twice in each turn: the more life it costs, the more must be left
++        // "Discard a card (otherwise you lose 5 life)": there a no costs the life
++        Matcher price = LIFE_PRICE.matcher(message == null ? "" : message.split("(?i)otherwise|unless", 2)[0]);
++        if (price.find()) {
++            int life = Integer.parseInt(price.group(1));
++            if (getLife() - life < Math.max(10, 4 * life)) {
++                return false;
++            }
++        }
++
          // Be proactive! Always use abilities, the evaluation function will decide if it's good or not
          // Otherwise some abilities won't be used by AI like LoseTargetEffect that has "bad" outcome
          // but still is good when targets opponent
-@@ -857,6 +901,10 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -857,6 +915,10 @@ public class ComputerPlayer extends PlayerImpl {
              }
          }
  
@@ -99,7 +127,7 @@ index 1aa2865..9ee1823 100644
          // choose by random
          if (!choice.isChosen()) {
              choice.setRandomChoice();
-@@ -865,6 +913,52 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -865,6 +927,52 @@ public class ComputerPlayer extends PlayerImpl {
          return true;
      }
  
@@ -152,7 +180,7 @@ index 1aa2865..9ee1823 100644
      protected boolean chooseCreatureType(Outcome outcome, Choice choice, Game game) {
          if (outcome == Outcome.Detriment) {
              // choose a creature type of opponent on battlefield or graveyard
-@@ -993,6 +1087,23 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -993,6 +1101,23 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public int getAmount(int min, int max, String message, Ability source, Game game) {

@@ -76,6 +76,7 @@ export const CHANGES: Version[] = [
       fix('At a table of four, the computer player mad turns on the player who is ahead when its attacks are worth the same. Before, it went for the same seat each time'),
       fix('The computer player mad keeps its counterspell for a spell that is worth it, and no longer casts Chaos Warp on its own land'),
       fix('Computers no longer spend four mana each turn to untap their Mana Vault, which was often not even tapped'),
+      fix('The computer player mad stops paying life when it has little left. Before, its own Sylvan Library could kill it'),
       fix('A computer no longer pays all its life when a card like Phyrexian Processor lets it choose how much'),
       fix('The computer player mad keeps its mana for the fight. Before, it spent all of it on "+1/+0 until end of turn" before it attacked, and paid for effects after combat that did nothing'),
       fix('A game no longer breaks off when a computer plays a card that lets it choose how creatures block, like Master Warcraft or Odric, Master Tactician'),
