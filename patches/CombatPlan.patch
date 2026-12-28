@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
 new file mode 100644
-index 0000000..5f6e60b
+index 0000000..0190206
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
-@@ -0,0 +1,655 @@
+@@ -0,0 +1,660 @@
 +package mage.player.ai.util;
 +
 +import mage.abilities.Ability;
@@ -114,6 +114,11 @@ index 0000000..5f6e60b
 +        double myTurns = foeLife / (double) Math.max(1, openDamage(mine, walls, wallStops));
 +        ahead = Math.max(0, Math.min(1, theirTurns / Math.max(1, myTurns) - 1));
 +        search();
++    }
++
++    /** Combat damage: the power, or the toughness with Felothar, Arcades or Assault Formation. Two creatures ran into such walls. */
++    public static int damageOf(Permanent creature, Game game) {
++        return Math.max(0, (game.getCombat().useToughnessForDamage(creature, game) ? creature.getToughness() : creature.getPower()).getValue());
 +    }
 +
 +    /** Lands that are creatures until end of turn, and creatures borrowed for the turn: no blockers in the next one. */
@@ -613,7 +618,7 @@ index 0000000..5f6e60b
 +        /** @param target the player it attacks, null for a blocker */
 +        Fighter(Permanent permanent, Player target, Game game) {
 +            this.permanent = permanent;
-+            power = Math.max(0, permanent.getPower().getValue());
++            power = damageOf(permanent, game);
 +            toughness = permanent.getToughness().getValue() - permanent.getDamage();
 +            worth = (power + permanent.getToughness().getValue()) / 4.0 + permanent.getManaValue() / 2.0
 +                    + (permanent instanceof PermanentToken ? 0.5 : 1);

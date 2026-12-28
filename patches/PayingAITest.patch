@@ -1,9 +1,9 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayingAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayingAITest.java
 new file mode 100644
-index 0000000..7703073
+index 0000000..408290d
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayingAITest.java
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,83 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
@@ -58,5 +58,32 @@ index 0000000..7703073
 +        execute();
 +        assertPermanentCount(playerA, "Arcane Signet", 1);
 +        assertTapped("Island", false);
++    }
++
++    @Test
++    public void test_KeepsTheSourceOfItsOwnAbility() {
++        addCard(Zone.BATTLEFIELD, playerA, "The Soul Stone"); // {T}: {B}, and {6}{B}, {T}, Exile a creature you control
++        addCard(Zone.BATTLEFIELD, playerA, "Bear Cub");
++        addCard(Zone.BATTLEFIELD, playerA, "Underground Sea", 7);
++        addCard(Zone.HAND, playerA, "Force Spike"); // makes the lands worth more than the stone
++        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{6}{B}, {T}");
++        setChoice(playerA, "Bear Cub");
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertExileCount(playerA, "Bear Cub", 1);
++        assertTappedCount("Underground Sea", true, 7);
++    }
++
++    @Test
++    public void test_KeepsTheCreatureOfAnyColor() {
++        addCard(Zone.BATTLEFIELD, playerA, "Intrepid Paleontologist"); // {T}: one mana of any color
++        addCard(Zone.BATTLEFIELD, playerA, "Volcanic Island", 3);
++        addCard(Zone.HAND, playerA, "Arcane Signet");
++        addCard(Zone.HAND, playerA, "Force Spike");
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Arcane Signet");
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertPermanentCount(playerA, "Arcane Signet", 1);
++        assertTapped("Intrepid Paleontologist", false);
 +    }
 +}

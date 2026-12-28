@@ -1,5 +1,5 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
-index c3972c5..d78b763 100644
+index c3972c5..1955a6e 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
 @@ -1,43 +1,66 @@
@@ -577,7 +577,7 @@ index c3972c5..d78b763 100644
 +                    continue;
 +                }
 +                GameEvent damage = new DamagePlayerEvent(group.getDefendingPlayerId(), id, attacker.getControllerId(),
-+                        attacker.getPower().getValue(), true, true);
++                        CombatPlan.damageOf(attacker, game), true, true);
 +                if (!game.replaceEvent(damage) && damage.getAmount() > 0) {
 +                    return false;
 +                }
@@ -600,7 +600,7 @@ index c3972c5..d78b763 100644
 +        double most = 0;
 +        for (UUID id : opponents) {
 +            List<Permanent> able = me.getAvailableAttackers(id, game);
-+            able.removeIf(p -> p.getPower().getValue() <= 0);
++            able.removeIf(p -> CombatPlan.damageOf(p, game) <= 0);
 +            if (!able.isEmpty()) {
 +                most = Math.max(most, new CombatPlan(game, me, game.getPlayer(id), able, game.getPlayer(id).getAvailableBlockers(game),
 +                        raiders, opponents.size() == 1).getGain());
@@ -1121,7 +1121,7 @@ index c3972c5..d78b763 100644
 +            for (UUID opponentId : left) {
 +                Player opponent = game.getPlayer(opponentId);
 +                attackersList = super.getAvailableAttackers(opponentId, game);
-+                attackersList.removeIf(p -> p.getPower().getValue() <= 0);
++                attackersList.removeIf(p -> CombatPlan.damageOf(p, game) <= 0);
 +                if (!opponent.isInGame() || attackersList.isEmpty()) {
                      continue;
                  }
