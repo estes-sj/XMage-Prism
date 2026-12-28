@@ -1,0 +1,79 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/UntilEndOfTurnAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/UntilEndOfTurnAITest.java
+new file mode 100644
+index 0000000..d4af853
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/UntilEndOfTurnAITest.java
+@@ -0,0 +1,73 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: an effect until end of turn counted like a lasting one.
++ */
++public class UntilEndOfTurnAITest extends CardTestPlayerBaseAI {
++
++    private void play(PhaseStep stop) {
++        setStrictChooseMode(false);
++        setStopAt(1, stop);
++        execute();
++    }
++
++    @Test
++    public void test_CastsItsCreatureBeforeItPumps() {
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Shivan Dragon"); // {R}: +1/+0 until end of turn
++        addCard(Zone.HAND, playerA, "Hill Giant"); // {3}{R}
++        play(PhaseStep.BEGIN_COMBAT);
++        assertPermanentCount(playerA, "Hill Giant", 1);
++    }
++
++    @Test
++    public void test_PumpWaitsForTheBlocks() {
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Shivan Dragon");
++        play(PhaseStep.BEGIN_COMBAT);
++        assertTappedCount("Mountain", true, 0);
++    }
++
++    @Test
++    public void test_PumpsTheUnblockedAttacker() {
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Shivan Dragon"); // 5/5 flying
++        play(PhaseStep.END_TURN);
++        assertLife(playerB, 20 - 5 - 4);
++        assertTappedCount("Mountain", true, 4);
++    }
++
++    @Test
++    public void test_NoPumpAfterCombat() {
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Wall of Fire"); // 0/5 defender, {R}: +1/+0 until end of turn
++        play(PhaseStep.END_TURN);
++        assertTappedCount("Mountain", true, 0);
++    }
++
++    @Test
++    public void test_PaysNoLifeToShrinkForATurn() {
++        setLife(playerA, 3);
++        addCard(Zone.HAND, playerA, "Toxic Deluge");
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 3);
++        addCard(Zone.BATTLEFIELD, playerB, "Hill Giant", 4); // 3/3
++        play(PhaseStep.END_TURN);
++        assertLife(playerA, 3);
++    }
++
++    @Test
++    public void test_BoostsTheTeamBeforeTheAttack() {
++        addCard(Zone.HAND, playerA, "Overrun"); // sorcery: +3/+3 and trample until end of turn
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 5);
++        addCard(Zone.BATTLEFIELD, playerA, "Balduvian Bears", 4);
++        setLife(playerB, 20);
++        play(PhaseStep.END_TURN);
++        assertGraveyardCount(playerA, "Overrun", 1);
++        assertLife(playerB, 0);
++    }
++}
