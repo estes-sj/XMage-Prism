@@ -8,7 +8,7 @@ of the same length would be several times larger.
 
 | Picture | What happens | Room |
 |---|---|---|
-| [rooms-in-3d](rooms-in-3d.webp) | A flight over the table in five rooms | Shrine, Winter hall, Galleon, Sunken temple, Grove |
+| [rooms-in-3d](rooms-in-3d.webp) | A flight over the table in five rooms | Shrine, Winter hall, Galleon, Sunken temple, Star deck |
 | [fight-in-3d](fight-in-3d.webp) | Attackers and blockers meet in the middle, and the losers burn | Colosseum |
 | [commander-entrance](commander-entrance.webp) | The Ur-Dragon enters the battlefield | Dragon's hoard |
 | [spells](spells.webp) | Lightning Bolt hits, Counterspell stops a spell | Black spire, Ice hall |
