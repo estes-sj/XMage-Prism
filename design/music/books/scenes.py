@@ -386,7 +386,7 @@ scene('blackspire-scene-4', 'A Dance Before the Verdict', 'the judge has asked f
 scene('winterhold-scene-1', 'The Long Table Is Empty', 'they took their shields; it will be a cold walk', 'quest', 'B minor', .21, **FOUR, hi='tenor', lo='cello', c3='fiddle', pl='psaltery 59-83', sp='toll 66-78', drums=('war', 'clack', 'shake'), u=3, hall=(2.4, .9),
   A='b4:3 c#5 d5:2 f#5:2 | e5:3 d5 a4:4 | g4:3 b4 d5:2 g5:2 | f#5:8 | b5:3 a5 f#5:2 d5:2 | e5:3 f#5 a5:4 | g5:3 f#5 e5:2 c#5:2 | b4:8', a='Bm A G Bm Bm A Em Bm',
   B='d6:4 a5:3 b5 | c#6:4 a5:4 | b5:4 g5:3 a5 | f#5:8 | g5:4 b5:3 a5 | f#5:4 d5:4 | e5:3 f#5 g5:2 b5:2 | a#5:4 f#5:4', b='D A G D G Bm Em F#')
-scene('winterhold-scene-2', 'Who Can Drink and Jump', 'nobody can, but the list of names is long', 'dance', 'G mixo', .185, **JIG, hi='fiddle', lo='tenor', c3='chanter', pl='psaltery 55-79', sp='glock 80-96', drums=('frame', 'clap', 'shake'), u=2, hall=(1.6, .94),
+scene('winterhold-scene-2', 'Who Can Drink and Jump', 'nobody can, but the list of names is long', 'dance', 'G mixo', .185, **JIG, hi='fiddle', lo='tenor', c3='tin', pl='psaltery 55-79', sp='glock 80-96', drums=('frame', 'clap', 'shake'), u=2, hall=(1.6, .94),
   A='g5:2 d5 b4:2 d5 | g5 a5 b5 g5:2 d5 | f5:2 c5 a4:2 c5 | f5 g5 a5 f5:3 | g5:2 b5 d6:2 b5 | c6 b5 a5 g5:2 e5 | f5 e5 d5 c5:2 a4 | g4:3 g5:3', a='G G F F G C F G',
   B='b5:2 c6 d6:2 b5 | c6:2 a5 f5:3 | b5:2 g5 d5:2 g5 | a5:3 c5:3 | e5:2 g5 c6:2 g5 | b5:2 g5 d5:3 | f5 g5 a5 c6:2 a5 | g5:6', b='G F G F C G F G')
 scene('winterhold-scene-3', 'Row Her to the Pyre', 'she would have complained about the weather', 'chant', 'E dorian', .25, **FOUR, hi='tenor', lo='cello', c3='fiddle', pl='psaltery 55-79', sp='toll 64-76', drums=('war', 'clack', 'shake'), u=2, hall=(2.8, .88),

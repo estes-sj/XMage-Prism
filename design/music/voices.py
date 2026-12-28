@@ -214,7 +214,6 @@ class Pipes(Choir):
             y = sum(self.reed(midi + up + off, n) * g for up, off, g in ((0, 0, 1.), (12, .03, .6), (12, -.04, .6)))
             up, down = int(.5 * SR), int(.5 * SR)
         else:
-            midi -= 12 * (midi >= 85)  # above the pipes: pipers play that note an octave lower
             assert 67 < midi < 85, ('not on the pipes', midi)
             n = int((seconds / .92 + .03) * SR)
             y = self.reed(midi, n)
