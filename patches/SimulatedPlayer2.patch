@@ -1,8 +1,13 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-index 26c5d58..9a05a0f 100644
+index 26c5d58..1dbe0ce 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-@@ -9,18 +9,23 @@ import mage.abilities.costs.mana.ManaCost;
+@@ -5,22 +5,28 @@ import mage.abilities.Ability;
+ import mage.abilities.ActivatedAbility;
+ import mage.abilities.TriggeredAbility;
+ import mage.abilities.common.PassAbility;
++import mage.abilities.costs.VariableCost;
+ import mage.abilities.costs.mana.ManaCost;
  import mage.abilities.costs.mana.ManaCostsImpl;
  import mage.abilities.costs.mana.VariableManaCost;
  import mage.abilities.effects.Effect;
@@ -26,18 +31,21 @@ index 26c5d58..9a05a0f 100644
  
  /**
   * AI: helper class to simulate games with computer bot (each player replaced by simulated)
-@@ -33,6 +38,10 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -33,6 +39,13 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
  
      private static final boolean AI_SIMULATE_ALL_BAD_AND_GOOD_TARGETS = false; // TODO: enable and do performance test (it's increase calculations by x2, but is it useful?)
  
 +    /** ways to use one ability that are listed at most: a spell with four targets has over 100,000 on a full board */
 +    private static final int MAX_OPTIONS = 1000;
 +    private int optionsLeft;
++    /** an X that is not mana is tried from its lowest value to this much more */
++    private static final int MAX_X = 10;
++    private static final String PLANNED_X = "computerPlannedX";
 +
      private boolean isSimulatedPlayer;
      private Player originalPlayer; // copy of the original player, source of choices/results in tests
  
-@@ -71,6 +80,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -71,6 +84,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
      public List<Ability> simulatePriority(Game game) {
          Game sim = game.createSimulationForAI();
          List<Ability> allActions = simulateOptions(sim);
@@ -47,7 +55,7 @@ index 26c5d58..9a05a0f 100644
  
          if (logger.isTraceEnabled()) {
              for (Ability a : allActions) {
-@@ -98,6 +110,35 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -98,6 +114,36 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          return allActions;
      }
  
@@ -55,7 +63,8 @@ index 26c5d58..9a05a0f 100644
 +    private String sameMoveKey(Ability action, Game game, Map<UUID, String> looks) {
 +        StringBuilder key = new StringBuilder(looksOf(action.getSourceId(), game, looks))
 +                .append('|').append(action.getClass().getName()).append(action.getRule())
-+                .append('|').append(action.getManaCostsToPay().getText());
++                .append('|').append(action.getManaCostsToPay().getText())
++                .append('|').append(plannedX(action, 0, Integer.MAX_VALUE));
 +        for (UUID modeId : action.getModes().getSelectedModes()) {
 +            key.append('|').append(modeId);
 +            for (Target target : action.getModes().get(modeId).getTargets()) {
@@ -83,7 +92,7 @@ index 26c5d58..9a05a0f 100644
      private List<Ability> simulateOptions(Game game) {
          List<Ability> allActions = new ArrayList<>();
          List<ActivatedAbility> playables = game.getPlayer(playerId).getPlayable(game, isSimulatedPlayer);
-@@ -106,9 +147,13 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -106,16 +152,99 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
                  continue;
              }
              List<Ability> options = game.getPlayer(playerId).getPlayableOptions(ability, game);
@@ -93,15 +102,45 @@ index 26c5d58..9a05a0f 100644
 -                allActions.add(ability);
 +                // without a target the card would still be cast, and then choose from the wrong side
 +                if (!hadOptions || !isOnlyForOneSide(ability)) {
-+                    allActions.add(ability);
++                    addXOptions(allActions, ability, game);
 +                }
              } else {
-                 allActions.addAll(options);
+-                allActions.addAll(options);
++                options.forEach(option -> addXOptions(allActions, option, game));
              }
-@@ -116,6 +161,56 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+         }
          return allActions;
      }
  
++    /** "Pay X life", "sacrifice X creatures": one move for each X. It was a random number, up to the whole life total. */
++    private static void addXOptions(List<Ability> allActions, Ability option, Game game) {
++        VariableCost cost = option.getCosts().getVariableCosts().stream()
++                .filter(variableCost -> !(variableCost instanceof VariableManaCost)).findFirst().orElse(null);
++        if (cost == null) {
++            allActions.add(option);
++            return;
++        }
++        int min = cost.getMinValue(option, game);
++        int max = Math.max(min, Math.min(min + MAX_X, cost.getMaxValue(option, game)));
++        for (int x = min; x <= max; x++) {
++            Ability withX = option.copy();
++            withX.setCostsTag(PLANNED_X, x);
++            allActions.add(withX);
++        }
++    }
++
++    /** the X this move was looked at with, or null */
++    static Integer plannedX(Ability source, int min, int max) {
++        Object x = source == null || source.getCostsTagMap() == null ? null : source.getCostsTagMap().get(PLANNED_X);
++        return x == null ? null : Math.max(min, Math.min(max, (Integer) x));
++    }
++
++    @Override
++    public int announceX(int min, int max, String message, Game game, Ability source, boolean isManaPay) {
++        Integer x = isManaPay ? null : plannedX(source, min, max);
++        return x != null ? x : super.announceX(min, max, message, game, source, isManaPay);
++    }
++
 +    /** "You may destroy target artifact" when only its own are there: the answer was always yes, and Duplicant exiled itself. */
 +    static boolean hitsOnlyItself(Outcome outcome, Ability source, UUID playerId, Game game) {
 +        if (outcome == null || outcome.isGood() || source == null) {
@@ -155,7 +194,7 @@ index 26c5d58..9a05a0f 100644
      @Override
      protected void addVariableXOptions(List<Ability> options, Ability ability, int targetNum, Game game) {
          // calculate the mana that can be used for the x part
-@@ -312,48 +407,31 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -312,48 +441,31 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
  
      @Override
      public boolean triggerAbility(TriggeredAbility source, Game game) {
