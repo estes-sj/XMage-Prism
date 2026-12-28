@@ -90,6 +90,7 @@ export const CHANGES: Version[] = [
       fix('The computer players choose the creature type and the pile that help them, and play the land whose color they need. Before, that was left to chance'),
       fix('A game no longer breaks off when a computer plans to cast a card that it has not drawn yet'),
       fix('A game with a computer player no longer stands still when a card asks it "continue playing the exiled cards?" and none of them can be played, as in the Dungeon of the Mad Mage'),
+      fix('The server no longer runs out of memory when a computer plans a card that splits many counters or much damage among many creatures, such as Myojin of Towering Might or Vorinclex'),
       fix('Two blockers of the computer player mad can now change places before it decides, so each one stands where it does the most'),
       fix('Computer players need less memory and time for each move they think about'),
       fix('The computer player mad keeps its mana for the fight. Before, it spent all of it on "+1/+0 until end of turn" before it attacked, and paid for effects after combat that did nothing'),

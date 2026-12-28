@@ -1,5 +1,5 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-index 26c5d58..f8ef0f7 100644
+index 26c5d58..14a7316 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
 @@ -3,24 +3,34 @@ package mage.player.ai;
@@ -64,7 +64,7 @@ index 26c5d58..f8ef0f7 100644
  
          if (logger.isTraceEnabled()) {
              for (Ability a : allActions) {
-@@ -98,24 +121,213 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -98,24 +121,219 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          return allActions;
      }
  
@@ -236,6 +236,12 @@ index 26c5d58..f8ef0f7 100644
 +        return question == null;
 +    }
 +
++    /** Cards ask for as long as the player can answer: in a search that was given up, that must end. */
++    @Override
++    public boolean canRespond() {
++        return super.canRespond() && !Thread.currentThread().isInterrupted();
++    }
++
 +    @Override
 +    public boolean chooseUse(Outcome outcome, String message, String secondMessage, String trueText, String falseText, Ability source, Game game) {
 +        if (question != null && question.equals(message)) {
@@ -281,7 +287,7 @@ index 26c5d58..f8ef0f7 100644
      @Override
      protected void addVariableXOptions(List<Ability> options, Ability ability, int targetNum, Game game) {
          // calculate the mana that can be used for the x part
-@@ -148,6 +360,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -148,6 +366,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
                          // find real X value after replace events
                          newAbility.addManaCostsToPay(new ManaCostsImpl<>(new StringBuilder("{").append(xAnnounceValue).append('}').toString()));
                          newAbility.getManaCostsToPay().setX(xAnnounceValue, xAnnounceValue * xInstancesCount);
@@ -290,7 +296,7 @@ index 26c5d58..f8ef0f7 100644
                          if (varCost != null) {
                              varCost.setPaid();
                          }
-@@ -159,6 +373,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -159,6 +379,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
                      }
  
                  }
@@ -300,7 +306,7 @@ index 26c5d58..f8ef0f7 100644
              }
  
          }
-@@ -207,7 +424,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -207,7 +430,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
                  }
              }
          }
@@ -310,7 +316,7 @@ index 26c5d58..f8ef0f7 100644
              // remove opponent creatures and opponent for only good effects with one target
              while (iterator.hasNext()) {
                  Ability ability1 = iterator.next();
-@@ -312,48 +530,31 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -312,48 +536,31 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
  
      @Override
      public boolean triggerAbility(TriggeredAbility source, Game game) {
