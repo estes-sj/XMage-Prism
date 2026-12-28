@@ -1,13 +1,14 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
 new file mode 100644
-index 0000000..704d2ba
+index 0000000..1f0dee3
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
-@@ -0,0 +1,557 @@
+@@ -0,0 +1,562 @@
 +package mage.player.ai.util;
 +
 +import mage.abilities.TriggeredAbility;
 +import mage.abilities.keyword.*;
++import mage.constants.CommanderCardType;
 +import mage.counters.CounterType;
 +import mage.filter.StaticFilters;
 +import mage.game.Game;
@@ -538,7 +539,11 @@ index 0000000..704d2ba
 +                    && a.getRule().contains("combat damage to a")
 +                    && !a.getRule().matches("(?s).*creatures? you control.*")); // the others would do it as well
 +            boolean counts = target != null && game instanceof GameCommanderImpl && ((GameCommanderImpl) game).isCheckCommanderDamage();
-+            CommanderInfoWatcher watcher = !counts ? null : CardUtil.getObjectParts(permanent, game).stream()
++            Player owner = counts ? game.getPlayer(permanent.getOwnerId()) : null;
++            // asked for commanders only: the game logs an error for a watcher that is not there
++            CommanderInfoWatcher watcher = owner == null ? null
++                    : game.getCommandersIds(owner, CommanderCardType.COMMANDER_OR_OATHBREAKER, false).stream()
++                    .filter(CardUtil.getObjectParts(permanent, game)::contains)
 +                    .map(id -> game.getState().getWatcher(CommanderInfoWatcher.class, id))
 +                    .filter(Objects::nonNull).findFirst().orElse(null);
 +            commanderLeft = watcher == null ? Integer.MAX_VALUE
