@@ -38,6 +38,12 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/bard-moon.mp3', title: 'The Moon Owes Me a Shilling', eighth: 0.24, bars: 70, size: 10, nod: 5 },
     { file: '/music/bard-chorus.mp3', title: 'The Whole Room Knows the Chorus', eighth: 0.185, bars: 86, size: 8, nod: 4 },
     { file: '/music/bard-road.mp3', title: 'Half a Mile from Anywhere', eighth: 0.29, bars: 62, size: 8, nod: 4 },
+    { file: '/music/bard-ride-1.mp3', title: 'Two More for the Road, and the Road', eighth: 0.2, bars: 86, size: 6, nod: 3 },
+    { file: '/music/bard-ride-2.mp3', title: 'The Horse Knows the Way, the Rider Hums', eighth: 0.215, bars: 82, size: 8, nod: 4 },
+    { file: '/music/bard-scene-1.mp3', title: 'Three Cheers for the Dishwasher', eighth: 0.19, bars: 94, size: 6, nod: 3 },
+    { file: '/music/bard-scene-2.mp3', title: 'The Landlady Counts the Spoons', eighth: 0.2, bars: 82, size: 8, nod: 4 },
+    { file: '/music/bard-scene-3.mp3', title: 'He Only Dances This One', eighth: 0.215, bars: 82, size: 8, nod: 4 },
+    { file: '/music/bard-scene-4.mp3', title: 'Chairs on the Tables', eighth: 0.3, bars: 66, size: 6, nod: 3 },
   ],
   graveyard: [
     { file: '/music/graveyard-27.mp3', title: 'The Bell-Ringer Is Late, So They Dance', eighth: 0.1934, bars: 94, size: 6 },
@@ -59,12 +65,14 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/graveyard-19.mp3', title: 'The Undertaker’s Holiday Photographs', eighth: 0.2, bars: 86, size: 8 },
     { file: '/music/graveyard-7.mp3', title: 'Ivy', eighth: 0.34, bars: 66, size: 8 },
     { file: '/music/graveyard-17.mp3', title: 'Candle, Bread, a Little Salt', eighth: 0.38, bars: 62, size: 8 },
-    { file: '/music/graveyard-20.mp3', title: 'Unfinished, by the Late Composer', eighth: 0.36, bars: 62, size: 6 },
+    { file: '/music/graveyard-scene-1.mp3', title: 'Late for My Own Funeral', eighth: 0.1965, bars: 82, size: 8 },
     { file: '/music/graveyard-21.mp3', title: 'The Sexton Whistles So They Know It Is Him', eighth: 0.215, bars: 86, size: 8 },
     { file: '/music/graveyard-22.mp3', title: 'Mausoleum with a View', eighth: 0.34, bars: 78, size: 6 },
     { file: '/music/graveyard-23.mp3', title: 'Rummage Sale at the Crypt', eighth: 0.172, bars: 102, size: 7 },
     { file: '/music/graveyard-24.mp3', title: 'Fog Lamp for Lost Relations', eighth: 0.28, bars: 70, size: 9 },
     { file: '/music/graveyard-28.mp3', title: 'Midnight, by the Bones', eighth: 0.1746, bars: 138, size: 6 },
+    { file: '/music/graveyard-ride-1.mp3', title: 'Moonlight Drive, One Passenger', eighth: 0.195, bars: 82, size: 8 },
+    { file: '/music/graveyard-ride-2.mp3', title: 'Bones in the Rhythm Section', eighth: 0.18, bars: 82, size: 8 },
   ],
   lavahall: [
     { file: '/music/lavahall-27.mp3', title: 'Nine Hundred Steps, All of Them Down', eighth: 0.2482, bars: 74, size: 8 },
@@ -88,10 +96,12 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/lavahall-16.mp3', title: 'The Slow Red River', eighth: 0.36, bars: 62, size: 8 },
     { file: '/music/lavahall-20.mp3', title: 'The Glass Is Still Soft', eighth: 0.28, bars: 78, size: 7 },
     { file: '/music/lavahall-21.mp3', title: 'The Forge Goblin’s Birthday', eighth: 0.165, bars: 102, size: 8 },
-    { file: '/music/lavahall-22.mp3', title: 'Ash Falls Like the First Snow', eighth: 0.36, bars: 70, size: 7 },
+    { file: '/music/lavahall-scene-3.mp3', title: 'The Mountain Turns Over in Its Sleep', eighth: 0.245, bars: 78, size: 8 },
     { file: '/music/lavahall-23.mp3', title: 'Eleven Smiths, Ten Hammers', eighth: 0.168, bars: 78, size: 11 },
-    { file: '/music/lavahall-24.mp3', title: 'Warm Stones under the Blanket', eighth: 0.31, bars: 78, size: 6 },
+    { file: '/music/lavahall-scene-1.mp3', title: 'Left, Left, Left Again', eighth: 0.235, bars: 82, size: 8 },
     { file: '/music/lavahall-25.mp3', title: 'The Volcano Clears Its Throat', eighth: 0.27, bars: 78, size: 8 },
+    { file: '/music/lavahall-ride-1.mp3', title: 'Anything Can Be a Drum If You Are Big Enough', eighth: 0.235, bars: 78, size: 8 },
+    { file: '/music/lavahall-ride-2.mp3', title: 'Low and Slow, Like Lunch', eighth: 0.255, bars: 82, size: 8 },
   ],
   hoard: [
     { file: '/music/hoard-1.mp3', title: 'Every Coin Has Its Place', eighth: 0.285, bars: 72, size: 8 },
@@ -102,7 +112,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/hoard-6.mp3', title: 'The Thief Is Very Small', eighth: 0.19, bars: 110, size: 6 },
     { file: '/music/hoard-7.mp3', title: 'Tribute from Seven Villages', eighth: 0.26, bars: 94, size: 7 },
     { file: '/music/hoard-8.mp3', title: 'A Knight, Lightly Toasted', eighth: 0.225, bars: 94, size: 8 },
-    { file: '/music/hoard-9.mp3', title: 'Pearls Do Not Keep Still', eighth: 0.25, bars: 62, size: 12 },
+    { file: '/music/hoard-scene-2.mp3', title: 'The Oldest Coin Remembers', eighth: 0.2015, bars: 82, size: 8 },
     { file: '/music/hoard-10.mp3', title: 'Rondo for a Rolling Crown', eighth: 0.205, bars: 98, size: 6 },
     { file: '/music/hoard-11.mp3', title: 'The Treasure Was Someone’s Kitchen', eighth: 0.26, bars: 86, size: 8 },
     { file: '/music/hoard-12.mp3', title: 'Dreaming of Larger Caves', eighth: 0.33, bars: 66, size: 9 },
@@ -111,7 +121,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/hoard-16.mp3', title: 'Seven Crowns, One Head', eighth: 0.2, bars: 102, size: 6 },
     { file: '/music/hoard-17.mp3', title: 'The Dragon Learned the Lute', eighth: 0.215, bars: 86, size: 7 },
     { file: '/music/hoard-18.mp3', title: 'A Small Fire, for Reading', eighth: 0.36, bars: 62, size: 8 },
-    { file: '/music/hoard-19.mp3', title: 'The Accountant Is Not Afraid of Her', eighth: 0.195, bars: 86, size: 8 },
+    { file: '/music/hoard-scene-4.mp3', title: 'What the Dragon Dreams', eighth: 0.3065, bars: 66, size: 8 },
     { file: '/music/hoard-20.mp3', title: 'A Song from Before the Mountains', eighth: 0.39, bars: 62, size: 8 },
     { file: '/music/hoard-21.mp3', title: 'The Mimic Is Trying Its Best', eighth: 0.195, bars: 94, size: 8 },
     { file: '/music/hoard-27.mp3', title: 'One Coin, Just One, Who Would Notice', eighth: 0.2219, bars: 94, size: 8 },
@@ -119,6 +129,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/hoard-29.mp3', title: 'Burglars, on Tiptoe, with a Tuba', eighth: 0.1937, bars: 78, size: 8 },
     { file: '/music/hoard-25.mp3', title: 'Asleep on Everything She Owns', eighth: 0.43, bars: 62, size: 8 },
     { file: '/music/hoard-15.mp3', title: 'Do Not Wake', eighth: 0.27, bars: 70, size: 8 },
+    { file: '/music/hoard-ride-1.mp3', title: 'The Dragon’s Accountant', eighth: 0.17, bars: 82, size: 8 },
+    { file: '/music/hoard-ride-2.mp3', title: 'Walk Softly on the Silver', eighth: 0.22, bars: 78, size: 8 },
   ],
   manor: [
     { file: '/music/manor-1.mp3', title: 'The Clock Upstairs', eighth: 0.29, bars: 72, size: 8 },
@@ -133,7 +145,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/manor-10.mp3', title: 'The Suit of Armor Sneezes', eighth: 0.2, bars: 94, size: 8 },
     { file: '/music/manor-11.mp3', title: 'Letters in the Piano', eighth: 0.34, bars: 70, size: 6 },
     { file: '/music/manor-12.mp3', title: 'Moth-Eaten Mazurka', eighth: 0.225, bars: 94, size: 6 },
-    { file: '/music/manor-13.mp3', title: 'The Dumbwaiter Goes to Floors That Are Not There', eighth: 0.24, bars: 78, size: 10 },
+    { file: '/music/manor-scene-4.mp3', title: 'Every Clock Disagrees', eighth: 0.2314, bars: 86, size: 6 },
     { file: '/music/manor-15.mp3', title: 'A Chandelier Holds Its Breath', eighth: 0.35, bars: 62, size: 6 },
     { file: '/music/manor-16.mp3', title: 'Croquet with the Vicar’s Ghost', eighth: 0.178, bars: 86, size: 8 },
     { file: '/music/manor-17.mp3', title: 'The Portrait’s Eyes Need Glasses', eighth: 0.26, bars: 78, size: 7 },
@@ -146,6 +158,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/manor-23.mp3', title: 'The Maid Dances with the Broom, the Broom Leads', eighth: 0.2, bars: 102, size: 6 },
     { file: '/music/manor-24.mp3', title: 'Fog Takes the Guest Room', eighth: 0.39, bars: 70, size: 6 },
     { file: '/music/manor-25.mp3', title: 'The Clockmaker Has Been Dead for Years; It Runs', eighth: 0.19, bars: 78, size: 10 },
+    { file: '/music/manor-ride-1.mp3', title: 'Dust Dances Better Than You', eighth: 0.25, bars: 82, size: 6 },
+    { file: '/music/manor-ride-2.mp3', title: 'She Left the Piano Open', eighth: 0.2403, bars: 82, size: 8 },
   ],
   foundry: [
     { file: '/music/foundry-27.mp3', title: 'Haul, Said the Chain', eighth: 0.1497, bars: 70, size: 12 },
@@ -170,9 +184,11 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/foundry-20.mp3', title: 'Overtime Boogie', eighth: 0.17, bars: 94, size: 8 },
     { file: '/music/foundry-28.mp3', title: 'The Night Shift Does Not Clock Out', eighth: 0.181, bars: 86, size: 7 },
     { file: '/music/foundry-22.mp3', title: 'A Kettle among Cauldrons', eighth: 0.175, bars: 94, size: 8 },
-    { file: '/music/foundry-23.mp3', title: 'Union Meeting of the Hammers', eighth: 0.18, bars: 78, size: 10 },
+    { file: '/music/foundry-scene-3.mp3', title: 'Night Shift Radio', eighth: 0.2361, bars: 82, size: 8 },
     { file: '/music/foundry-29.mp3', title: 'Song for the Long Pour', eighth: 0.2398, bars: 78, size: 8 },
     { file: '/music/foundry-25.mp3', title: 'Quality Control Has a Little Mallet', eighth: 0.195, bars: 94, size: 9 },
+    { file: '/music/foundry-ride-1.mp3', title: 'Oil Is a Slow River', eighth: 0.24, bars: 74, size: 8 },
+    { file: '/music/foundry-ride-2.mp3', title: 'Payday at the Smelter', eighth: 0.205, bars: 82, size: 8 },
   ],
   grove: [
     { file: '/music/grove-28.mp3', title: 'Nine Steps and Then You Are Theirs', eighth: 0.1737, bars: 90, size: 9 },
@@ -196,10 +212,12 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/grove-19.mp3', title: 'Acorn Court Is in Session', eighth: 0.18, bars: 94, size: 8 },
     { file: '/music/grove-20.mp3', title: 'Dew, and the First Snail', eighth: 0.36, bars: 62, size: 8 },
     { file: '/music/grove-21.mp3', title: 'The Bees Hold an Audition', eighth: 0.17, bars: 102, size: 8 },
-    { file: '/music/grove-22.mp3', title: 'An Antler, Left as Payment', eighth: 0.33, bars: 70, size: 7 },
+    { file: '/music/grove-scene-1.mp3', title: 'The Mushrooms Have Formed a Circle', eighth: 0.1898, bars: 94, size: 7 },
     { file: '/music/grove-23.mp3', title: 'Squirrel Bureaucracy', eighth: 0.163, bars: 94, size: 9 },
     { file: '/music/grove-24.mp3', title: 'Rain Finds Every Leaf', eighth: 0.235, bars: 74, size: 8 },
     { file: '/music/grove-25.mp3', title: 'The Tree That Was Once a Fiddle', eighth: 0.2, bars: 102, size: 6 },
+    { file: '/music/grove-ride-1.mp3', title: 'The Path Moved Again', eighth: 0.22, bars: 78, size: 8 },
+    { file: '/music/grove-ride-2.mp3', title: 'Rain Taught the Leaves This One', eighth: 0.2453, bars: 82, size: 6 },
   ],
   icehall: [
     { file: '/music/icehall-26.mp3', title: 'Northern Lights over Two Sleeping Kings', eighth: 0.3366, bars: 82, size: 6 },
@@ -227,6 +245,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/icehall-23.mp3', title: 'Snowball Diplomacy', eighth: 0.15, bars: 110, size: 8 },
     { file: '/music/icehall-29.mp3', title: 'The Palace Footmen Race on Trays', eighth: 0.1462, bars: 90, size: 8 },
     { file: '/music/icehall-25.mp3', title: 'Spring Is a Rumor Spread by Ducks', eighth: 0.2, bars: 86, size: 10 },
+    { file: '/music/icehall-ride-1.mp3', title: 'Skating Alone on the Lake of Kings', eighth: 0.23, bars: 74, size: 8 },
+    { file: '/music/icehall-ride-2.mp3', title: 'The Last Warm Stone', eighth: 0.2553, bars: 82, size: 8 },
   ],
   skytemple: [
     { file: '/music/skytemple-26.mp3', title: 'The Choir the Wind Keeps', eighth: 0.261, bars: 82, size: 6 },
@@ -254,6 +274,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/skytemple-23.mp3', title: 'The Rope Bridge Sings in Seven', eighth: 0.18, bars: 102, size: 7 },
     { file: '/music/skytemple-29.mp3', title: 'The Tea Is Poured for the Wind First', eighth: 0.2942, bars: 78, size: 8 },
     { file: '/music/skytemple-28.mp3', title: 'The Bell below the Clouds', eighth: 0.2649, bars: 82, size: 6 },
+    { file: '/music/skytemple-ride-1.mp3', title: 'Above the Weather, Under the Moon', eighth: 0.235, bars: 74, size: 8 },
+    { file: '/music/skytemple-ride-2.mp3', title: 'The Porter Sings on the Steep Part', eighth: 0.2, bars: 78, size: 7 },
   ],
   library: [
     { file: '/music/library-1.mp3', title: 'Marginalia', eighth: 0.355, bars: 56, size: 8 },
@@ -281,6 +303,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/library-23.mp3', title: 'Return Desk, After the Ball', eighth: 0.215, bars: 102, size: 6 },
     { file: '/music/library-27.mp3', title: 'Eight Steps down to the Oldest Shelf', eighth: 0.2825, bars: 94, size: 6 },
     { file: '/music/library-25.mp3', title: 'Everything Filed under Q', eighth: 0.188, bars: 94, size: 7 },
+    { file: '/music/library-ride-1.mp3', title: 'Overdue Since the Renaissance', eighth: 0.175, bars: 82, size: 8 },
+    { file: '/music/library-ride-2.mp3', title: 'The Clockwork Librarian Dreams in Order', eighth: 0.215, bars: 74, size: 8 },
   ],
   sunken: [
     { file: '/music/sunken-28.mp3', title: 'Tide-Bells of the Lower City', eighth: 0.2459, bars: 82, size: 6 },
@@ -308,6 +332,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/sunken-23.mp3', title: 'Crab Tango, Sideways of Course', eighth: 0.23, bars: 78, size: 8 },
     { file: '/music/sunken-24.mp3', title: 'A Message in the Wrong Bottle', eighth: 0.2, bars: 94, size: 8 },
     { file: '/music/sunken-25.mp3', title: 'The Bell of the Drowned Village', eighth: 0.41, bars: 62, size: 8 },
+    { file: '/music/sunken-ride-1.mp3', title: 'Jellyfish Traffic', eighth: 0.235, bars: 74, size: 6 },
+    { file: '/music/sunken-ride-2.mp3', title: 'The Bar at Forty Fathoms', eighth: 0.235, bars: 82, size: 8 },
   ],
   desert: [
     { file: '/music/desert-27.mp3', title: 'Forty Camels Ahead of the Storm', eighth: 0.1917, bars: 90, size: 7 },
@@ -335,6 +361,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/desert-23.mp3', title: 'The Snake Charmer’s Understudy', eighth: 0.19, bars: 86, size: 8 },
     { file: '/music/desert-24.mp3', title: 'Taxes on the Morning Wind', eighth: 0.24, bars: 78, size: 9 },
     { file: '/music/desert-25.mp3', title: 'Everyone at the Well Is a Cousin', eighth: 0.17, bars: 118, size: 6 },
+    { file: '/music/desert-ride-1.mp3', title: 'Forty Days, Mostly Tuesdays', eighth: 0.22, bars: 82, size: 8 },
+    { file: '/music/desert-ride-2.mp3', title: 'The Well Tells Jokes', eighth: 0.205, bars: 78, size: 7 },
   ],
   blackspire: [
     { file: '/music/blackspire-27.mp3', title: 'Something Climbs the Outside Wall', eighth: 0.1333, bars: 86, size: 16 },
@@ -347,7 +375,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/blackspire-8.mp3', title: 'Oath of the Seven Doors', eighth: 0.26, bars: 82, size: 7 },
     { file: '/music/blackspire-9.mp3', title: 'Ash Wednesday Fair', eighth: 0.2, bars: 102, size: 6 },
     { file: '/music/blackspire-10.mp3', title: 'The Ravens Vote', eighth: 0.18, bars: 102, size: 8 },
-    { file: '/music/blackspire-11.mp3', title: 'Lady of the East Stair', eighth: 0.36, bars: 66, size: 6 },
+    { file: '/music/blackspire-scene-1.mp3', title: 'Vespers for Something Else', eighth: 0.245, bars: 78, size: 8 },
     { file: '/music/blackspire-12.mp3', title: 'Company of the Broken Wheel', eighth: 0.26, bars: 82, size: 10 },
     { file: '/music/blackspire-13.mp3', title: 'Gargoyle, Off Duty', eighth: 0.215, bars: 94, size: 8 },
     { file: '/music/blackspire-14.mp3', title: 'Red Dawn, No Birds', eighth: 0.33, bars: 70, size: 8 },
@@ -362,6 +390,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/blackspire-29.mp3', title: 'The Countess Dines Alone, as Always', eighth: 0.2177, bars: 106, size: 6 },
     { file: '/music/blackspire-24.mp3', title: 'Tax Audit of the Undead Legion', eighth: 0.195, bars: 94, size: 8 },
     { file: '/music/blackspire-28.mp3', title: 'Toccata for a Tower with No Stairs', eighth: 0.1752, bars: 90, size: 8 },
+    { file: '/music/blackspire-ride-1.mp3', title: 'A Candle for Every Window', eighth: 0.2503, bars: 82, size: 6 },
+    { file: '/music/blackspire-ride-2.mp3', title: 'The Elevator Was a Later Addition', eighth: 0.225, bars: 74, size: 8 },
   ],
   winterhold: [
     { file: '/music/winterhold-29.mp3', title: 'Beacon to Beacon, All Night Long', eighth: 0.1802, bars: 74, size: 12 },
@@ -389,6 +419,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/winterhold-23.mp3', title: 'The Seer Drops Her Runes in the Stew', eighth: 0.225, bars: 86, size: 8 },
     { file: '/music/winterhold-24.mp3', title: 'Snowed In with the In-Laws', eighth: 0.176, bars: 94, size: 8 },
     { file: '/music/winterhold-30.mp3', title: 'Last One Awake Banks the Fire', eighth: 0.2872, bars: 86, size: 6 },
+    { file: '/music/winterhold-ride-1.mp3', title: 'Who Left the Boat Unlocked', eighth: 0.2, bars: 86, size: 8 },
+    { file: '/music/winterhold-ride-2.mp3', title: 'Home by the Long Fjord', eighth: 0.225, bars: 82, size: 6 },
   ],
   sanctum: [
     { file: '/music/sanctum-28.mp3', title: 'The Spell with No Last Page', eighth: 0.1935, bars: 86, size: 8 },
@@ -416,6 +448,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/sanctum-23.mp3', title: 'The Familiar Is on Strike', eighth: 0.172, bars: 102, size: 8 },
     { file: '/music/sanctum-24.mp3', title: 'A Portal Left Slightly Ajar', eighth: 0.33, bars: 62, size: 9 },
     { file: '/music/sanctum-25.mp3', title: 'Shelf of Failed Homunculi, Humming', eighth: 0.2, bars: 86, size: 10 },
+    { file: '/music/sanctum-ride-1.mp3', title: 'A Spell for Finding Lost Socks', eighth: 0.22, bars: 74, size: 8 },
+    { file: '/music/sanctum-ride-2.mp3', title: 'What the Stars Said about Tuesday', eighth: 0.2453, bars: 82, size: 7 },
   ],
   colosseum: [
     { file: '/music/colosseum-1.mp3', title: 'Bread First, Then Lions', eighth: 0.2, bars: 86, size: 8 },
@@ -443,6 +477,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/colosseum-23.mp3', title: 'Elephants, Unimpressed', eighth: 0.21, bars: 86, size: 8 },
     { file: '/music/colosseum-24.mp3', title: 'A Garland Too Heavy for the Boy', eighth: 0.24, bars: 94, size: 6 },
     { file: '/music/colosseum-26.mp3', title: 'The Gate Goes Up on One Side Only', eighth: 0.1895, bars: 82, size: 8 },
+    { file: '/music/colosseum-ride-1.mp3', title: 'The Barracks at Midnight', eighth: 0.2503, bars: 82, size: 8 },
+    { file: '/music/colosseum-ride-2.mp3', title: 'Parade of the Undefeated', eighth: 0.215, bars: 82, size: 8 },
   ],
   galleon: [
     { file: '/music/galleon-1.mp3', title: 'Nine Fingers at the Wheel', eighth: 0.18, bars: 94, size: 8 },
@@ -470,6 +506,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/galleon-23.mp3', title: 'Mutiny, Postponed for Soup', eighth: 0.19, bars: 94, size: 8 },
     { file: '/music/galleon-24.mp3', title: 'The Anchor Comes Up Holding a Teapot', eighth: 0.155, bars: 78, size: 12 },
     { file: '/music/galleon-25.mp3', title: 'Last Lantern on the Jetty', eighth: 0.3, bars: 78, size: 6 },
+    { file: '/music/galleon-ride-1.mp3', title: 'The Cook Was a Pirate First', eighth: 0.19, bars: 86, size: 8 },
+    { file: '/music/galleon-ride-2.mp3', title: 'Dolphins Have Joined the Convoy', eighth: 0.19, bars: 82, size: 8 },
   ],
   shrine: [
     { file: '/music/shrine-2.mp3', title: 'Lantern Seller’s Shortcut', eighth: 0.19, bars: 86, size: 8 },
@@ -497,6 +535,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/shrine-23.mp3', title: 'Bamboo in a Good Mood', eighth: 0.21, bars: 102, size: 6 },
     { file: '/music/shrine-27.mp3', title: 'Rain and Sun: a Fox Wedding Goes By', eighth: 0.2157, bars: 82, size: 8 },
     { file: '/music/shrine-28.mp3', title: 'Drums for a Dry Year', eighth: 0.1917, bars: 78, size: 8 },
+    { file: '/music/shrine-ride-1.mp3', title: 'Seven Hundred Red Gates', eighth: 0.205, bars: 78, size: 8 },
+    { file: '/music/shrine-ride-2.mp3', title: 'Neon on the Temple Steps', eighth: 0.21, bars: 74, size: 8 },
   ],
   stardeck: [
     { file: '/music/stardeck-1.mp3', title: 'Out Past the Last Lamp on the Chart', eighth: 0.176, bars: 86, size: 12 },
@@ -524,6 +564,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/stardeck-23.mp3', title: 'The Old Robot Winds Down', eighth: 0.2526, bars: 90, size: 6 },
     { file: '/music/stardeck-24.mp3', title: 'Council of a Hundred Worlds', eighth: 0.245, bars: 58, size: 12 },
     { file: '/music/stardeck-25.mp3', title: 'Set a Course for Morning', eighth: 0.146, bars: 78, size: 12 },
+    { file: '/music/stardeck-ride-1.mp3', title: 'Cruise Control Past Saturn', eighth: 0.23, bars: 74, size: 8 },
+    { file: '/music/stardeck-ride-2.mp3', title: 'Letter to a Small Blue Dot', eighth: 0.2603, bars: 82, size: 8 },
   ],
   skyline: [
     { file: '/music/skyline-1.mp3', title: 'Someone Is Still Up on the Roof', eighth: 0.2827, bars: 94, size: 8 },
@@ -551,6 +593,8 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/skyline-23.mp3', title: 'Thunder Two Streets Over', eighth: 0.1801, bars: 78, size: 9 },
     { file: '/music/skyline-24.mp3', title: 'Sunrise Comes Up the Avenue', eighth: 0.2149, bars: 66, size: 12 },
     { file: '/music/skyline-25.mp3', title: 'The City Says Good Night Back', eighth: 0.2798, bars: 90, size: 6 },
+    { file: '/music/skyline-ride-1.mp3', title: 'Taxi at Quarter to Rain', eighth: 0.23, bars: 82, size: 8 },
+    { file: '/music/skyline-ride-2.mp3', title: 'Windows Down on the Harbor Bridge', eighth: 0.215, bars: 74, size: 8 },
   ],
 }
 const REST = 45
@@ -563,6 +607,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/manor-fight-3.mp3', title: 'The House Has Locked Itself', eighth: 0.1767, bars: 72, size: 8 },
     { file: '/music/manor-fight-4.mp3', title: 'The Suits of Armor Come Downstairs', eighth: 0.2274, bars: 60, size: 8 },
     { file: '/music/manor-fight-5.mp3', title: 'Séance for an Audience of One', eighth: 0.1819, bars: 72, size: 6 },
+    { file: '/music/manor-fight-6.mp3', title: 'The Ballroom Will Not Let Go', eighth: 0.1462, bars: 88, size: 6 },
+    { file: '/music/manor-fight-7.mp3', title: 'The Chandelier Comes Down', eighth: 0.172, bars: 76, size: 8 },
+    { file: '/music/manor-fight-8.mp3', title: 'The Door That Was a Wall', eighth: 0.202, bars: 76, size: 8 },
   ],
   foundry: [
     { file: '/music/foundry-fight-1.mp3', title: 'The Safety Valve Is Not Coming Back', eighth: 0.1577, bars: 72, size: 8 },
@@ -570,6 +617,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/foundry-fight-3.mp3', title: 'Past Red, Past White', eighth: 0.1815, bars: 72, size: 6 },
     { file: '/music/foundry-fight-4.mp3', title: 'The Great Hammer Has Been Let Off Its Chain', eighth: 0.2323, bars: 60, size: 8 },
     { file: '/music/foundry-fight-5.mp3', title: 'Shift Bell, and Nobody Goes Home', eighth: 0.1597, bars: 72, size: 8 },
+    { file: '/music/foundry-fight-6.mp3', title: 'Time and a Half', eighth: 0.17, bars: 76, size: 8 },
+    { file: '/music/foundry-fight-7.mp3', title: 'The Night Shift Is Made of Iron', eighth: 0.205, bars: 76, size: 8 },
+    { file: '/music/foundry-fight-8.mp3', title: 'Every Hammer Falls Together', eighth: 0.195, bars: 76, size: 8 },
   ],
   grove: [
     { file: '/music/grove-fight-1.mp3', title: 'The Roots Remember an Older War', eighth: 0.1799, bars: 72, size: 6 },
@@ -577,6 +627,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/grove-fight-3.mp3', title: 'The Whole Wood Leans This Way', eighth: 0.172, bars: 72, size: 7 },
     { file: '/music/grove-fight-4.mp3', title: 'The Oldest Tree Takes a Step', eighth: 0.2373, bars: 60, size: 8 },
     { file: '/music/grove-fight-5.mp3', title: 'Circle of Antlers, Closing', eighth: 0.1819, bars: 72, size: 6 },
+    { file: '/music/grove-fight-6.mp3', title: 'Antlers Down', eighth: 0.172, bars: 80, size: 6 },
+    { file: '/music/grove-fight-7.mp3', title: 'Every Hollow Log at Once', eighth: 0.165, bars: 68, size: 8 },
+    { file: '/music/grove-fight-8.mp3', title: 'The Hedge Has Teeth', eighth: 0.155, bars: 84, size: 8 },
   ],
   icehall: [
     { file: '/music/icehall-fight-1.mp3', title: 'The Ice Has Started Counting Backward', eighth: 0.1624, bars: 68, size: 8 },
@@ -584,6 +637,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/icehall-fight-3.mp3', title: 'Cracks Run Faster than Feet', eighth: 0.1653, bars: 72, size: 8 },
     { file: '/music/icehall-fight-4.mp3', title: 'The Frozen Court Begins to Clap', eighth: 0.1858, bars: 72, size: 6 },
     { file: '/music/icehall-fight-5.mp3', title: 'The Icicles Fall in Order of Size', eighth: 0.1624, bars: 72, size: 8 },
+    { file: '/music/icehall-fight-6.mp3', title: 'Heartbeat Under the Glacier', eighth: 0.205, bars: 76, size: 8 },
+    { file: '/music/icehall-fight-7.mp3', title: 'White, White, White, Red', eighth: 0.152, bars: 76, size: 8 },
+    { file: '/music/icehall-fight-8.mp3', title: 'Avalanche, Counted In', eighth: 0.175, bars: 68, size: 8 },
   ],
   lavahall: [
     { file: '/music/lavahall-fight-1.mp3', title: 'The Floor Is Now a Suggestion', eighth: 0.1577, bars: 72, size: 8 },
@@ -591,6 +647,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/lavahall-fight-3.mp3', title: 'The Mountain Stands Up', eighth: 0.2323, bars: 60, size: 8 },
     { file: '/music/lavahall-fight-4.mp3', title: 'The Bridge Is Shorter Every Time You Look', eighth: 0.1643, bars: 72, size: 8 },
     { file: '/music/lavahall-fight-5.mp3', title: 'Outrun the Fire, Said the Fire', eighth: 0.1653, bars: 72, size: 8 },
+    { file: '/music/lavahall-fight-6.mp3', title: 'Molten and in Four Four', eighth: 0.185, bars: 76, size: 8 },
+    { file: '/music/lavahall-fight-7.mp3', title: 'The Giants Are Beating the Floor', eighth: 0.182, bars: 68, size: 8 },
+    { file: '/music/lavahall-fight-8.mp3', title: 'The Floor Is the Drum', eighth: 0.205, bars: 76, size: 8 },
   ],
   skytemple: [
     { file: '/music/skytemple-fight-1.mp3', title: 'The Wind Takes Both Names', eighth: 0.1674, bars: 68, size: 8 },
@@ -598,6 +657,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/skytemple-fight-3.mp3', title: 'Down the Bell Rope, Hand over Hand', eighth: 0.1828, bars: 72, size: 6 },
     { file: '/music/skytemple-fight-4.mp3', title: 'All Hundred Monks, One Breath', eighth: 0.1645, bars: 72, size: 8 },
     { file: '/music/skytemple-fight-5.mp3', title: 'Ten Thousand Steps, and Then the Sword', eighth: 0.1796, bars: 72, size: 6 },
+    { file: '/music/skytemple-fight-6.mp3', title: 'Nine Thousand Steps, Taken at a Run', eighth: 0.198, bars: 64, size: 8 },
+    { file: '/music/skytemple-fight-7.mp3', title: 'The Kite Has Cut Its Own String', eighth: 0.16, bars: 80, size: 8 },
+    { file: '/music/skytemple-fight-8.mp3', title: 'The Prayer Wheels Spin by Themselves', eighth: 0.1508, bars: 88, size: 6 },
   ],
   library: [
     { file: '/music/library-fight-1.mp3', title: 'The Last Page Is Being Written', eighth: 0.1556, bars: 72, size: 8 },
@@ -605,6 +667,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/library-fight-3.mp3', title: 'Overdue by One Life', eighth: 0.1672, bars: 72, size: 8 },
     { file: '/music/library-fight-4.mp3', title: 'The Bookcases Have Closed Ranks', eighth: 0.2274, bars: 60, size: 8 },
     { file: '/music/library-fight-5.mp3', title: 'Read Aloud What Must Not Be Read Aloud', eighth: 0.1597, bars: 72, size: 8 },
+    { file: '/music/library-fight-6.mp3', title: 'Fugue in a Burning Hurry', eighth: 0.168, bars: 76, size: 8 },
+    { file: '/music/library-fight-7.mp3', title: 'The Index Fights Back', eighth: 0.15, bars: 80, size: 8 },
+    { file: '/music/library-fight-8.mp3', title: 'Index, Appendix, Explosion', eighth: 0.2, bars: 64, size: 8 },
   ],
   sunken: [
     { file: '/music/sunken-fight-1.mp3', title: 'The Tide Has Chosen a Side', eighth: 0.187, bars: 68, size: 6 },
@@ -612,6 +677,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/sunken-fight-3.mp3', title: 'The Current Pulls Both Ways', eighth: 0.1731, bars: 72, size: 7 },
     { file: '/music/sunken-fight-4.mp3', title: 'The Drowned Bells Are Ringing Themselves', eighth: 0.1839, bars: 72, size: 6 },
     { file: '/music/sunken-fight-5.mp3', title: 'The Water Is up to the Second Balcony', eighth: 0.1643, bars: 72, size: 8 },
+    { file: '/music/sunken-fight-6.mp3', title: 'Pressure at the Seventh Bell', eighth: 0.21, bars: 76, size: 6 },
+    { file: '/music/sunken-fight-7.mp3', title: 'The Deep Has Teeth', eighth: 0.195, bars: 76, size: 6 },
+    { file: '/music/sunken-fight-8.mp3', title: 'Hang Ten Thousand Fathoms', eighth: 0.155, bars: 64, size: 8 },
   ],
   graveyard: [
     { file: '/music/graveyard-fight-1.mp3', title: 'One Open Grave, Two Volunteers', eighth: 0.1626, bars: 72, size: 8 },
@@ -619,6 +687,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/graveyard-fight-3.mp3', title: 'Everyone You Buried, in Step', eighth: 0.2195, bars: 60, size: 9 },
     { file: '/music/graveyard-fight-4.mp3', title: 'Hands on Every Rung', eighth: 0.1767, bars: 72, size: 6 },
     { file: '/music/graveyard-fight-5.mp3', title: 'The Gate Was Open When We Came In', eighth: 0.1604, bars: 72, size: 8 },
+    { file: '/music/graveyard-fight-6.mp3', title: 'Surf’s Up on the River Styx', eighth: 0.152, bars: 64, size: 8 },
+    { file: '/music/graveyard-fight-7.mp3', title: 'The Wake Got Out of Hand', eighth: 0.15, bars: 84, size: 8 },
+    { file: '/music/graveyard-fight-8.mp3', title: 'The Hearse Takes the Corner', eighth: 0.1444, bars: 88, size: 6 },
   ],
   desert: [
     { file: '/music/desert-fight-1.mp3', title: 'The Sandstorm Knows the Way', eighth: 0.1556, bars: 72, size: 8 },
@@ -626,6 +697,8 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/desert-fight-3.mp3', title: 'Drums from Both Sides of the Dune', eighth: 0.1597, bars: 72, size: 8 },
     { file: '/music/desert-fight-4.mp3', title: 'The Mirage Has a Knife', eighth: 0.1604, bars: 72, size: 8 },
     { file: '/music/desert-fight-5.mp3', title: 'The Sphinx Gets Up', eighth: 0.2323, bars: 60, size: 8 },
+    { file: '/music/desert-fight-6.mp3', title: 'One of Us Is Early', eighth: 0.1557, bars: 76, size: 8 },
+    { file: '/music/desert-fight-7.mp3', title: 'The Dune Was a Door', eighth: 0.165, bars: 80, size: 8 },
   ],
   blackspire: [
     { file: '/music/blackspire-fight-1.mp3', title: 'The Tower Leans In to Watch', eighth: 0.1655, bars: 76, size: 8 },
@@ -633,6 +706,8 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/blackspire-fight-3.mp3', title: 'All the Bells Are Ringing Inward', eighth: 0.2323, bars: 60, size: 8 },
     { file: '/music/blackspire-fight-4.mp3', title: 'No Stairs, So We Climb the Organ', eighth: 0.1624, bars: 72, size: 8 },
     { file: '/music/blackspire-fight-5.mp3', title: 'The Bats Know a Faster Way Down', eighth: 0.1828, bars: 72, size: 6 },
+    { file: '/music/blackspire-fight-6.mp3', title: 'Full Organ, No Brakes', eighth: 0.176, bars: 76, size: 8 },
+    { file: '/music/blackspire-fight-7.mp3', title: 'Something Is Counting Down in Latin', eighth: 0.2, bars: 76, size: 8 },
   ],
   winterhold: [
     { file: '/music/winterhold-fight-1.mp3', title: 'Shields Up, the Door Is Going', eighth: 0.1847, bars: 72, size: 6 },
@@ -640,6 +715,8 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/winterhold-fight-3.mp3', title: 'Axes on Shields, Slowly Then Not', eighth: 0.1887, bars: 72, size: 6 },
     { file: '/music/winterhold-fight-4.mp3', title: 'Wolves on the Long Ice', eighth: 0.1633, bars: 72, size: 8 },
     { file: '/music/winterhold-fight-5.mp3', title: 'The King under the Glacier Opens His Hand', eighth: 0.2373, bars: 60, size: 8 },
+    { file: '/music/winterhold-fight-6.mp3', title: 'Shields Up, Voices Up', eighth: 0.163, bars: 80, size: 8 },
+    { file: '/music/winterhold-fight-7.mp3', title: 'Nobody Leaves the Table', eighth: 0.19, bars: 76, size: 8 },
   ],
   tavern: [
     { file: '/music/bard-fight-1.mp3', title: 'Nobody Leaves until It Is Settled', eighth: 0.18, bars: 76, size: 6, nod: 3 },
@@ -647,6 +724,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/bard-fight-3.mp3', title: 'Out the Window, over the Roofs', eighth: 0.165, bars: 72, size: 8, nod: 4 },
     { file: '/music/bard-fight-4.mp3', title: 'Fists on the Table, All of Them', eighth: 0.168, bars: 72, size: 8, nod: 4 },
     { file: '/music/bard-fight-5.mp3', title: 'One More Verse and the Roof Comes Off', eighth: 0.162, bars: 72, size: 8, nod: 4 },
+    { file: '/music/bard-fight-6.mp3', title: 'Last Stool Standing', eighth: 0.155, bars: 84, size: 8, nod: 4 },
+    { file: '/music/bard-fight-7.mp3', title: 'The Chairs Are Also Weapons', eighth: 0.178, bars: 80, size: 6, nod: 6 },
+    { file: '/music/bard-fight-8.mp3', title: 'Fists on the Tables', eighth: 0.185, bars: 76, size: 8, nod: 4 },
   ],
   galleon: [
     { file: '/music/galleon-fight-1.mp3', title: 'Broadside at Arm’s Length', eighth: 0.1774, bars: 72, size: 6 },
@@ -654,6 +734,8 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/galleon-fight-3.mp3', title: 'Every Fist on the Deck', eighth: 0.1664, bars: 72, size: 8 },
     { file: '/music/galleon-fight-4.mp3', title: 'Cut the Anchor, Mind the Leg', eighth: 0.1799, bars: 72, size: 6 },
     { file: '/music/galleon-fight-5.mp3', title: 'What the Fog Was Towing', eighth: 0.2323, bars: 60, size: 8 },
+    { file: '/music/galleon-fight-6.mp3', title: 'Swords First, Then Partners', eighth: 0.1459, bars: 84, size: 8 },
+    { file: '/music/galleon-fight-7.mp3', title: 'Ram Speed, If You Please', eighth: 0.17, bars: 80, size: 6 },
   ],
   shrine: [
     { file: '/music/shrine-fight-1.mp3', title: 'The Moon Gate Closes at Dawn', eighth: 0.1653, bars: 72, size: 8 },
@@ -661,6 +743,8 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/shrine-fight-3.mp3', title: 'The Great Drum Has Been Uncovered', eighth: 0.1839, bars: 72, size: 6 },
     { file: '/music/shrine-fight-4.mp3', title: 'Rooftop to Rooftop, Lantern to Lantern', eighth: 0.1828, bars: 72, size: 6 },
     { file: '/music/shrine-fight-5.mp3', title: 'The Stone Lions Leave Their Posts', eighth: 0.2323, bars: 60, size: 8 },
+    { file: '/music/shrine-fight-6.mp3', title: 'The Great Drum Has Two Sides', eighth: 0.172, bars: 68, size: 8 },
+    { file: '/music/shrine-fight-7.mp3', title: 'The Quiet One Has Finished Her Tea', eighth: 0.165, bars: 80, size: 8 },
   ],
   colosseum: [
     { file: '/music/colosseum-fight-1.mp3', title: 'The Crowd Has Stopped Eating', eighth: 0.1558, bars: 76, size: 8 },
@@ -668,6 +752,8 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/colosseum-fight-3.mp3', title: 'Thirty Thousand Voices, One Word', eighth: 0.1645, bars: 72, size: 8 },
     { file: '/music/colosseum-fight-4.mp3', title: 'Four Horses, One Wheel Left', eighth: 0.1604, bars: 72, size: 8 },
     { file: '/music/colosseum-fight-5.mp3', title: 'The Emperor Has Stood Up', eighth: 0.2373, bars: 60, size: 8 },
+    { file: '/music/colosseum-fight-6.mp3', title: 'Stamp, Stamp, Clap', eighth: 0.2, bars: 76, size: 8 },
+    { file: '/music/colosseum-fight-7.mp3', title: 'The Emperor Has Stood Up', eighth: 0.178, bars: 76, size: 8 },
   ],
   sanctum: [
     { file: '/music/sanctum-fight-1.mp3', title: 'The Circle Was Drawn for One', eighth: 0.1604, bars: 72, size: 7 },
@@ -675,6 +761,8 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/sanctum-fight-3.mp3', title: 'The Seal Turns One Last Time', eighth: 0.2323, bars: 60, size: 8 },
     { file: '/music/sanctum-fight-4.mp3', title: 'Nine Candles Lit, Then Ten, Then Eleven', eighth: 0.1643, bars: 72, size: 8 },
     { file: '/music/sanctum-fight-5.mp3', title: 'The Spell Is Looking for Its Owner', eighth: 0.175, bars: 72, size: 7 },
+    { file: '/music/sanctum-fight-6.mp3', title: 'Seven Runes, Rapidly', eighth: 0.2, bars: 64, size: 7 },
+    { file: '/music/sanctum-fight-7.mp3', title: 'The Tower Is Writing Its Own Ending', eighth: 0.178, bars: 76, size: 7 },
   ],
   hoard: [
     { file: '/music/hoard-fight-1.mp3', title: 'She Has Opened the Other Eye', eighth: 0.1675, bars: 72, size: 8 },
@@ -682,6 +770,9 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/hoard-fight-3.mp3', title: 'Each Footstep Rings Like Coin', eighth: 0.2323, bars: 60, size: 8 },
     { file: '/music/hoard-fight-4.mp3', title: 'Up the Mountain of Other People’s Money', eighth: 0.1767, bars: 72, size: 6 },
     { file: '/music/hoard-fight-5.mp3', title: 'She Lets You Reach the Tunnel First', eighth: 0.1633, bars: 72, size: 8 },
+    { file: '/music/hoard-fight-6.mp3', title: 'She Has a Band', eighth: 0.158, bars: 80, size: 8 },
+    { file: '/music/hoard-fight-7.mp3', title: 'Every Coin Heard That', eighth: 0.188, bars: 76, size: 8 },
+    { file: '/music/hoard-fight-8.mp3', title: 'Return What You Took', eighth: 0.172, bars: 80, size: 8 },
   ],
   stardeck: [
     { file: '/music/stardeck-fight-1.mp3', title: 'The Hull Has Begun to Sing', eighth: 0.1626, bars: 72, size: 8 },
@@ -689,6 +780,8 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/stardeck-fight-3.mp3', title: 'Between the Engines of the Big One', eighth: 0.1633, bars: 72, size: 8 },
     { file: '/music/stardeck-fight-4.mp3', title: 'Every Station Answers at Once', eighth: 0.1597, bars: 72, size: 8 },
     { file: '/music/stardeck-fight-5.mp3', title: 'Fall In toward the Sun', eighth: 0.1672, bars: 72, size: 8 },
+    { file: '/music/stardeck-fight-6.mp3', title: 'Autopilot Is Enjoying This', eighth: 0.2143, bars: 68, size: 8 },
+    { file: '/music/stardeck-fight-7.mp3', title: 'Shields at Four Percent', eighth: 0.195, bars: 76, size: 8 },
   ],
   skyline: [
     { file: '/music/skyline-fight-1.mp3', title: 'Every Window Goes Dark at Once', eighth: 0.1558, bars: 76, size: 8 },
@@ -696,6 +789,8 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/skyline-fight-3.mp3', title: 'Floor by Floor, All the Way Up', eighth: 0.1643, bars: 72, size: 8 },
     { file: '/music/skyline-fight-4.mp3', title: 'Something Tall Is Walking down Fifth', eighth: 0.2373, bars: 60, size: 8 },
     { file: '/music/skyline-fight-5.mp3', title: 'The Whole Block Is at the Windows', eighth: 0.1626, bars: 72, size: 8 },
+    { file: '/music/skyline-fight-6.mp3', title: 'Rooftop to Rooftop', eighth: 0.225, bars: 64, size: 8 },
+    { file: '/music/skyline-fight-7.mp3', title: 'Every Light in the City, On', eighth: 0.162, bars: 80, size: 8 },
   ],
 }
 /** how far the songs' clock runs ahead of the page's, in seconds, and where it stands while they are paused */
