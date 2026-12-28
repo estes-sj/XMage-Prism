@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index b78dcef..4867358 100644
+index b78dcef..3e7d57e 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -80,6 +80,8 @@ import mage.watchers.Watcher;
@@ -209,7 +209,17 @@ index b78dcef..4867358 100644
          state.applyEffects(this);
      }
  
-@@ -4362,7 +4445,8 @@ public abstract class GameImpl implements Game {
+@@ -2908,6 +2991,9 @@ public abstract class GameImpl implements Game {
+                             spellAbility = perm.getAbilities().get(0); // Can happen for created tokens (e.g. Estrid, the Masked)
+                         }
+                     }
++                    if (spellAbility == null) {
++                        continue; // it lost all abilities (Immovable Rod): nothing says what it may enchant, it stays. The game broke off here
++                    }
+                     if (spellAbility.getTargets().isEmpty()) {
+                         for (Ability ability : perm.getAbilities(this)) {
+                             if ((ability instanceof SpellAbility)
+@@ -4362,7 +4448,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {

@@ -1,0 +1,58 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/FaultyCardAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/FaultyCardAITest.java
+new file mode 100644
+index 0000000..505c9aa
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/FaultyCardAITest.java
+@@ -0,0 +1,52 @@
++package org.mage.test.AI.basic;
++
++import mage.abilities.Ability;
++import mage.abilities.common.SimpleActivatedAbility;
++import mage.abilities.costs.common.TapSourceCost;
++import mage.abilities.effects.OneShotEffect;
++import mage.constants.Outcome;
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import mage.game.Game;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: one card with an error in its code does not take the turn from the computer.
++ */
++public class FaultyCardAITest extends CardTestPlayerBaseAI {
++
++    @Test
++    public void test_OtherMovesGoOn() {
++        addCustomCardWithAbility("faulty card", playerA, new SimpleActivatedAbility(new FaultyEffect(), new TapSourceCost()));
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
++        addCard(Zone.HAND, playerA, "Grizzly Bears");
++        playerA.setFastFailInTestMode(false); // as in a real game
++
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++
++        assertPermanentCount(playerA, "Grizzly Bears", 1);
++    }
++}
++
++class FaultyEffect extends OneShotEffect {
++
++    FaultyEffect() {
++        super(Outcome.Benefit);
++    }
++
++    private FaultyEffect(final FaultyEffect effect) {
++        super(effect);
++    }
++
++    @Override
++    public FaultyEffect copy() {
++        return new FaultyEffect(this);
++    }
++
++    @Override
++    public boolean apply(Game game, Ability source) {
++        throw new IllegalArgumentException("a fault in the card");
++    }
++}
