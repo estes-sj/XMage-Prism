@@ -1,21 +1,29 @@
 name: upstream drift
 
-# Checks that patches/ still applies to the newest magefree/mage, so conflicts show up early instead of on update day, and
-# that upstream has not moved on to another version: the public beta server follows it within hours, and nobody on an older
-# version can sign in there.
+# Every hour: has upstream moved to a new XMage version? The public beta server follows within hours, and nobody on an older
+# version can sign in there. Then this prepares a branch with the update, starts its build and opens an issue.
+# Every day: does patches/ still apply to the newest magefree/mage, so conflicts show up early instead of on update day?
 on:
   schedule:
+    - cron: '53 * * * *'
     - cron: '23 6 * * *'
   workflow_dispatch:
 
 jobs:
   version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
       - name: Compare the XMage version with upstream's
+        id: compare
         working-directory: mage
         run: |
           version() { sed -nE 's/.*MAGE_VERSION_(MAJOR|MINOR|RELEASE|RELEASE_INFO) = "?([^";]+)"?;.*/\2/p' | paste -sd. | sed 's/\.\([^.]*\)$/-\1/'; }
@@ -24,8 +32,41 @@ jobs:
           git fetch -q --depth 1 origin master
           theirs=$(git show FETCH_HEAD:$file | version)
           echo "here $ours, upstream $theirs"
-          [ -n "$ours" ] && [ "$ours" = "$theirs" ] || { echo "::error::XMage is at $theirs, this server at $ours: update mage/, or players cannot sign in on the public beta server"; exit 1; }
+          [ -n "$ours" ] && [ -n "$theirs" ]
+          echo "ours=$ours" >> "$GITHUB_OUTPUT"
+          echo "theirs=$theirs" >> "$GITHUB_OUTPUT"
+          # its branch means that an earlier run already did what follows
+          if [ "$ours" != "$theirs" ] && ! git -C .. ls-remote --exit-code --heads origin "upstream/$theirs" >/dev/null; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Prepare the update, build it and open an issue
+        if: steps.compare.outputs.new == 'true'
+        run: |
+          theirs=${{ steps.compare.outputs.theirs }} ours=${{ steps.compare.outputs.ours }} branch=upstream/$theirs
+          git -C mage checkout -q FETCH_HEAD
+          bad=
+          for p in patches/*.patch; do git -C mage apply --check "../$p" 2>/dev/null || bad="$bad\n- \`$p\`"; done
+          # a card that upstream has now too: the build stops on it until ours is removed
+          for c in patches/cards/*/card.json; do
+            if [ -e "mage/Mage.Sets/src/$(jq -r '.class | gsub("\\."; "/")' "$c").java" ]; then bad="$bad\n- \`$(dirname "$c")\`, upstream has this card now"; fi
+          done
+          was=${ours%-*} now=${theirs%-*}
+          sed -i "/<artifactId>mage-root/{n;s/$was/$now/}" Mage.Server.WebGateway/pom.xml
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -q -b "$branch"
+          git add mage Mage.Server.WebGateway/pom.xml
+          git commit -q -m "Update upstream XMage to $theirs"
+          git push -q origin "$branch"
+          if [ -z "$bad" ]; then
+            gh workflow run build.yml --ref "$branch"
+            todo="Every patch applies. The build with all tests runs on the branch, see Actions. When it passes: merge, set the version, add the release notes and tag."
+          else
+            todo="These need work by hand first:$bad"
+          fi
+          printf "Upstream XMage is at %s, this repository at %s. The public beta server follows upstream within hours, and nobody can sign in there from here until a release with that version is out.\n\nBranch: \`%s\`\n\n$todo\n" "$theirs" "$ours" "$branch" > issue.md
+          gh issue create --title "XMage $theirs is out" --body-file issue.md
   drift:
+    # once a day is enough for this one
+    if: github.event_name != 'schedule' || github.event.schedule == '23 6 * * *'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
