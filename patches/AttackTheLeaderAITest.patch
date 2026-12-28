@@ -1,0 +1,43 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/AttackTheLeaderAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AttackTheLeaderAITest.java
+new file mode 100644
+index 0000000..1e29432
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AttackTheLeaderAITest.java
+@@ -0,0 +1,37 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestCommander4PlayersWithAIHelps;
++
++/**
++ * Fork: at a table of four a computer attacked the same opponent again and again, whoever was ahead.
++ */
++public class AttackTheLeaderAITest extends CardTestCommander4PlayersWithAIHelps {
++
++    private void attackWithLeader(org.mage.test.player.TestPlayer leader) {
++        addCard(Zone.BATTLEFIELD, playerA, "Wind Drake"); // 2/2 flying
++        addCard(Zone.BATTLEFIELD, leader, "Vastwood Gorger", 2); // 5/6
++        aiPlayStep(1, PhaseStep.DECLARE_ATTACKERS, playerA);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
++        execute();
++        assertLife(leader, 18);
++    }
++
++    @Test
++    public void test_LeaderB() {
++        attackWithLeader(playerB);
++    }
++
++    @Test
++    public void test_LeaderC() {
++        attackWithLeader(playerC);
++    }
++
++    @Test
++    public void test_LeaderD() {
++        attackWithLeader(playerD);
++    }
++}

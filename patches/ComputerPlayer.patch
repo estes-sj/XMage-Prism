@@ -1,5 +1,5 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
-index 1aa2865..2f0454e 100644
+index 1aa2865..ab7ae71 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
 @@ -12,6 +12,7 @@ import mage.cards.decks.Deck;
@@ -10,7 +10,69 @@ index 1aa2865..2f0454e 100644
  import mage.constants.*;
  import mage.filter.common.FilterLandCard;
  import mage.game.Game;
-@@ -857,6 +858,10 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -109,15 +110,41 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     @Override
+     public boolean chooseMulligan(Game game) {
+-        if (hand.size() < 6
+-                || isTestMode() // ignore mulligan in tests
++        if (isTestMode() // ignore mulligan in tests
+                 || game.getClass().getName().contains("Momir") // ignore mulligan in Momir games
+         ) {
+             return false;
+         }
+-        Set<Card> lands = hand.getCards(new FilterLandCard(), game);
+-        return lands.size() < 2
+-                || lands.size() > hand.size() - 2;
++        return isBadHand(hand.getCards(game), game.mulliganDownTo(playerId), game);
++    }
++
++    /**
++     * The hand is always drawn in full (London mulligan), so not its size but the size of the next one tells how much another try costs
++     */
++    static boolean isBadHand(Collection<Card> cards, int nextSize, Game game) {
++        long lands = cards.stream().filter(card -> card.isLand(game)).count();
++        long cheap = cards.stream().filter(card -> !card.isLand(game) && card.getManaValue() <= 3).count();
++        if (nextSize <= 4) {
++            return lands == 0;
++        }
++        if (nextSize == 5) {
++            return lands < 2 || lands > 6;
++        }
++        // two lands are enough with cheap cards, but not when the next try is free
++        return lands > 5 || lands < 2 || lands == 2 && (nextSize >= 7 || cheap < 2);
++    }
++
++    /**
++     * After a mulligan: a land too many goes to the bottom of the library, or else the most expensive card
++     */
++    static Card worstOfOpeningHand(Collection<Card> cards, Game game) {
++        List<Card> lands = cards.stream().filter(card -> card.isLand(game)).collect(Collectors.toList());
++        if (lands.size() > (cards.size() > 6 ? 4 : 3) || lands.size() == cards.size()) {
++            // the land the hand has most copies of
++            return lands.stream().max(Comparator.comparingLong(card -> lands.stream()
++                    .filter(other -> other.getName().equals(card.getName())).count())).orElse(null);
++        }
++        return cards.stream().filter(card -> !card.isLand(game)).max(Comparator.comparingInt(Card::getManaValue)).orElse(null);
+     }
+ 
+     @Override
+@@ -240,6 +267,14 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     @Override
+     public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
++        // LondonMulligan asks without a source
++        if (source == null && target.getMessage(game).contains("to put on the bottom of your library")) {
++            Card worst = worstOfOpeningHand(hand.getCards(game), game);
++            if (worst != null) {
++                target.add(worst.getId(), game);
++                return true;
++            }
++        }
+         return makeChoice(outcome, target, source, game, null);
+     }
+ 
+@@ -857,6 +892,10 @@ public class ComputerPlayer extends PlayerImpl {
              }
          }
  
@@ -21,7 +83,7 @@ index 1aa2865..2f0454e 100644
          // choose by random
          if (!choice.isChosen()) {
              choice.setRandomChoice();
-@@ -865,6 +870,52 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -865,6 +904,52 @@ public class ComputerPlayer extends PlayerImpl {
          return true;
      }
  
@@ -74,3 +136,27 @@ index 1aa2865..2f0454e 100644
      protected boolean chooseCreatureType(Outcome outcome, Choice choice, Game game) {
          if (outcome == Outcome.Detriment) {
              // choose a creature type of opponent on battlefield or graveyard
+@@ -993,6 +1078,23 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     @Override
+     public int getAmount(int min, int max, String message, Ability source, Game game) {
++        // shortcut: the question is known by its words, all other numbers are still random
++        String question = message == null ? "" : message.toLowerCase(Locale.ENGLISH);
++        if (max > min) {
++            if (question.contains("life") || question.contains("damage to deliver to you")) {
++                // it could pay all of its life
++                return Math.max(min, Math.min(max, (getLife() - 10) / 2));
++            }
++            if (question.startsWith("discard how many")) {
++                return min;
++            }
++            if (question.contains("draw")) {
++                return Math.max(min, Math.min(max, getLibrary().size() - 1));
++            }
++            if (question.contains("{e}") || question.contains("energy") || question.contains("counters to put on")) {
++                return max;
++            }
++        }
+         return makeChoiceAmount(min, max, game, source, false);
+     }
+ 

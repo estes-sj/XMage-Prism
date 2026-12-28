@@ -1,13 +1,14 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/CombatPlanAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CombatPlanAITest.java
 new file mode 100644
-index 0000000..577387f
+index 0000000..b096c1e
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CombatPlanAITest.java
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,127 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
 +import mage.constants.Zone;
++import mage.counters.CounterType;
 +import org.junit.Assert;
 +import org.junit.Test;
 +import org.mage.test.serverside.base.CardTestPlayerBaseAI;
@@ -101,5 +102,32 @@ index 0000000..577387f
 +        defend(20);
 +        assertGraveyardCount(playerB, "Vastwood Gorger", 1);
 +        assertGraveyardCount(playerA, "Hill Giant", 1);
++    }
++
++    /** poison kills at ten counters, whatever the life */
++    @Test
++    public void test_BlocksTheLastPoison() {
++        addCard(Zone.BATTLEFIELD, playerA, "Wall of Wood"); // 0/3
++        addCard(Zone.BATTLEFIELD, playerB, "Phyrexian Juggernaut"); // 5/5 infect, attacks each combat
++        runCode("poison", 1, PhaseStep.UPKEEP, playerA, (info, player, game) ->
++                player.addCounters(CounterType.POISON.createInstance(5), player.getId(), null, game));
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.POSTCOMBAT_MAIN);
++        execute();
++        assertGraveyardCount(playerA, "Wall of Wood", 1);
++        assertCounterCount(playerA, CounterType.POISON, 5);
++    }
++
++    /** nobody attacked: every creature could be blocked by its equal, and an even trade was worth nothing */
++    @Test
++    public void test_BigArmyTakesEvenTrades() {
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant", 7); // 3/3
++        addCard(Zone.BATTLEFIELD, playerB, "Hill Giant", 3);
++        setLife(playerA, 40);
++        setLife(playerB, 40);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
++        execute();
++        Assert.assertTrue("the bigger army attacks", playerB.getLife() < 40);
 +    }
 +}

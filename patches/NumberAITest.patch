@@ -1,0 +1,54 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/NumberAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/NumberAITest.java
+new file mode 100644
+index 0000000..85d3de1
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/NumberAITest.java
+@@ -0,0 +1,48 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a computer that was asked for a number took a random one: it could pay all of its life.
++ */
++public class NumberAITest extends CardTestPlayerBaseAI {
++
++    private void processor(int life, int paid) {
++        setLife(playerA, life);
++        addCard(Zone.HAND, playerA, "Phyrexian Processor"); // pay any amount of life
++        addCard(Zone.BATTLEFIELD, playerA, "Wastes", 4);
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Phyrexian Processor");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        if (paid > 0) {
++            assertPermanentCount(playerA, "Phyrexian Processor", 1);
++        }
++        assertLife(playerA, life - paid);
++    }
++
++    @Test
++    public void test_PaysSomeLife() {
++        processor(30, 10);
++    }
++
++    @Test
++    public void test_KeepsTheLastLife() {
++        processor(8, 0);
++    }
++
++    @Test
++    public void test_DrawsAllCards() {
++        addCard(Zone.HAND, playerA, "Truce"); // each player may draw up to two cards
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 3);
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Truce");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        Assert.assertEquals(2, playerB.getHand().size());
++    }
++}
