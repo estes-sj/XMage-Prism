@@ -546,3 +546,13 @@ tr.invited td:first-child {
     display: inline-block;
   }
 }
+/* one link a line: no dot is left hanging after the first */
+@media (max-width: 480px) {
+  .login-page .loff {
+    display: grid;
+    justify-items: start;
+  }
+  .login-page .loff .between {
+    display: none;
+  }
+}

@@ -116,3 +116,19 @@ test('Compact on a large screen keeps the layout menu, and shows the background 
   await page.getByTestId('layout-select').selectOption('arena')
   await expect(page.locator('.game.board:not(.phone)')).toBeVisible()
 })
+
+for (const width of [1100, 1366, 1920]) {
+  test(`a big hand in a room stays on the page and beside its buttons, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 1400 ? 1080 : 768 })
+    await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'library' } })))
+    await page.goto('/#/demo/board?noprompt')
+    const cards = page.locator('.hand .hand-card')
+    await expect(cards).toHaveCount(11, { timeout: 15_000 })
+    // the outer cards lean out, further than their own width
+    const ends = () => cards.evaluateAll((all) => all.map((c) => c.getBoundingClientRect()).reduce((e, r) => [Math.min(e[0], r.left), Math.max(e[1], r.right)], [9999, 0]))
+    await expect.poll(async () => (await ends())[0]).toBeGreaterThanOrEqual(0)
+    const button = (await page.getByTestId('hand-show-all').boundingBox())!
+    expect((await ends())[1]).toBeLessThanOrEqual(button.x)
+    expect(button.width).toBeGreaterThanOrEqual(66)
+  })
+}

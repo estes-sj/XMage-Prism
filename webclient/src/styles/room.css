@@ -506,6 +506,10 @@ html:has(.in-room) :is(body, #root) {
 .pile-cards.empty > .forge-icon {
   display: none;
 }
+/* TRAYS_WIDTH in Hand.tsx wider than elsewhere */
+:is(.in-room, .in-flat) .zone-piles {
+  width: 302px;
+}
 :is(.in-room, .in-flat) .zone-piles .pile {
   width: 70px;
 }
