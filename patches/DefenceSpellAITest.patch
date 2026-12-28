@@ -1,0 +1,96 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/DefenceSpellAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/DefenceSpellAITest.java
+new file mode 100644
+index 0000000..6842093
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/DefenceSpellAITest.java
+@@ -0,0 +1,90 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: the computer keeps what stops an attack for the attack of the opponent.
++ */
++public class DefenceSpellAITest extends CardTestPlayerBaseAI {
++
++    @Test
++    public void test_Aetherspouts() {
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 5);
++        addCard(Zone.HAND, playerA, "Aetherspouts");
++        setLife(playerA, 20);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        attack(2, playerB, "Craw Wurm", playerA);
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerA, 20);
++    }
++
++    @Test
++    public void test_Aetherize() {
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 4);
++        addCard(Zone.HAND, playerA, "Aetherize");
++        setLife(playerA, 6);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        attack(2, playerB, "Craw Wurm", playerA);
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerA, 6);
++    }
++
++    @Test
++    public void test_FogAgainstTheLastAttack() {
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 1);
++        addCard(Zone.HAND, playerA, "Fog");
++        setLife(playerA, 6);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        attack(2, playerB, "Craw Wurm", playerA);
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerA, 6);
++    }
++
++    @Test
++    public void test_FogIsKeptWithoutDanger() {
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 1);
++        addCard(Zone.HAND, playerA, "Fog");
++        setLife(playerA, 20);
++        addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears");
++        attack(2, playerB, "Grizzly Bears", playerA);
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.END_TURN);
++        execute();
++        assertHandCount(playerA, "Fog", 1);
++    }
++
++    @Test
++    public void test_SettleTheWreckage() {
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 4);
++        addCard(Zone.HAND, playerA, "Settle the Wreckage");
++        setLife(playerA, 20);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        attack(2, playerB, "Craw Wurm", playerA);
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerA, 20);
++    }
++
++    @Test
++    public void test_FlashBlocker() {
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 4);
++        addCard(Zone.HAND, playerA, "Briarpack Alpha");
++        setLife(playerA, 20);
++        addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears");
++        attack(2, playerB, "Grizzly Bears", playerA);
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Briarpack Alpha", 1);
++    }
++}

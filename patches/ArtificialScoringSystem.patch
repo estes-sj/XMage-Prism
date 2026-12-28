@@ -1,8 +1,15 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java
-index 4cef32c..8f5c59f 100644
+index 4cef32c..cf40aa5 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java
-@@ -10,7 +10,10 @@ import mage.counters.CounterType;
+@@ -1,5 +1,6 @@
+ package mage.player.ai.score;
+ 
++import mage.abilities.mana.ActivatedManaAbilityImpl;
+ import mage.MageObject;
+ import mage.abilities.Ability;
+ import mage.abilities.keyword.HasteAbility;
+@@ -10,7 +11,10 @@ import mage.counters.CounterType;
  import mage.game.Game;
  import mage.game.permanent.Permanent;
  
@@ -13,7 +20,7 @@ index 4cef32c..8f5c59f 100644
  
  /**
   * @author ubeefx, nantuko
-@@ -25,6 +28,8 @@ public final class ArtificialScoringSystem {
+@@ -25,6 +29,8 @@ public final class ArtificialScoringSystem {
      private static final int UNKNOWN_CARD_SCORE = 300;
      private static final int PERMANENT_SCORE = 300;
      private static final int LIFE_ABOVE_MULTIPLIER = 100;
@@ -22,10 +29,14 @@ index 4cef32c..8f5c59f 100644
  
      public static int getCardDefinitionScore(final Game game, final Card card) {
          int value = 3; //TODO: add new rating system card value
-@@ -36,10 +41,16 @@ public final class ArtificialScoringSystem {
+@@ -35,11 +41,19 @@ public final class ArtificialScoringSystem {
+             /*for (Mana mana : card.getMana()) {
               score += 50;
               }*/
-             score += card.getMana().size() * 50;
+-            score += card.getMana().size() * 50;
++            // Command Tower and Exotic Orchard don't tell their colors here: they counted less than a basic land, and were played last
++            boolean unknownColors = card.getMana().isEmpty() && card.getAbilities(game).stream().anyMatch(ActivatedManaAbilityImpl.class::isInstance);
++            score += (unknownColors ? 2 : card.getMana().size()) * 50;
 +            // Izzet Boilerworks: two lands in one, it stayed in hand because another land goes back for it
 +            if (TWO_MANA_LANDS.computeIfAbsent(card.getName(), name -> card.getAbilities(game).stream()
 +                    .anyMatch(ability -> TWO_MANA.matcher(ability.getRule()).find()))) {
@@ -40,7 +51,7 @@ index 4cef32c..8f5c59f 100644
          if (card.getCardType(game).contains(CardType.CREATURE)) {
              return score + (card.getPower().getValue() + card.getToughness().getValue()) * 10;
          } else {
-@@ -67,6 +78,7 @@ public final class ArtificialScoringSystem {
+@@ -67,6 +81,7 @@ public final class ArtificialScoringSystem {
  
          int score = permanent.getCounters(game).getCount(CounterType.CHARGE) * 30;
          score += permanent.getCounters(game).getCount(CounterType.LEVEL) * 30;
