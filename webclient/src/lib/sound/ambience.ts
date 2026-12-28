@@ -215,13 +215,34 @@ let lobby = false
 /** the room whose songs suit a flat background */
 export const SONGS_FOR: Record<string, string> = { felt: 'tavern', duel: 'colosseum', coffee: 'tavern', carbon: 'foundry', abstract: 'sunken', nebula: 'stardeck', galaxy: 'stardeck', island: 'galleon', pixel: 'skyline' }
 
-/** The room whose songs are on, or null. A game without High detail plays those of the room its table has, a demo or a replay those that suit its background, the lobby those of the tavern. */
+/** the game whose songs have begun, and the time on the songs' clock of their first note */
+let begun = ''
+let first = 0
+/** seconds of quiet between the opening of a game and its first song */
+const QUIET = 4
+
+/** The songs of a game begin with a first note, some seconds after its opening is over. */
+function begin() {
+  const { game } = useStore.getState()
+  if (!game?.state || game.gameId === begun || document.hidden) return
+  // the opening is drawn with the table, which may still be loading
+  if (!document.querySelector('.game') || document.querySelector('.game-intro:not([data-done])')) return
+  begun = game.gameId
+  const room = songRoom()
+  if (!room) return
+  const paused = songPaused()
+  skipSong(room, QUIET)
+  first = songClock() + QUIET
+  pauseSongs(paused)
+}
+
+/** The room whose songs are on, or null, as while a game opens. A game without High detail plays those of the room its table has, a demo or a replay those that suit its background, the lobby those of the tavern. */
 export function songRoom(): string | null {
   const { ui } = useSettings.getState()
   const { game, demo, status, username } = useStore.getState()
   if (!songsAt || !ui.sound || !ui.musicVolume) return null
   if (!game) return lobby && ui.musicInLobby && status === 'open' && username ? 'tavern' : null
-  if (!ui.roomSongs || !game.state) return null
+  if (!ui.roomSongs || !game.state || game.gameId !== begun) return null
   const here = tableArenaNow()
   return heardRoom() ?? (demo || game.replay ? (SONGS_FOR[here] ?? here) : tableRoom(game.gameId, game.arena))
 }
@@ -229,10 +250,11 @@ export function songRoom(): string | null {
 /** "Now playing: …" for the room whose songs are on, or nothing. */
 export function roomSong(): string {
   const room = songRoom()
-  return room ? songTitle(songClock(), room) : ''
+  return room && songClock() >= first ? songTitle(songClock(), room) : ''
 }
 
 function look() {
+  begin()
   const [here, songs] = document.hidden ? [null, null] : [heardRoom(), songRoom()]
   const { game } = useStore.getState()
   finale(game?.state && !game.over ? lastFight(game.state.players) : null, songs ?? '')

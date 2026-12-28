@@ -137,6 +137,12 @@ test('a skip goes on to the start of the next song: from a song, a rest, a pause
   expect(FINALES.hoard).toContain(next('hoard').tune)
 })
 
+test('the first song of a game starts with its first note, after the quiet that was asked for', () => {
+  skipSong('hoard', 4)
+  expect(songAt(songClock() + 3.8, 'hoard')).toBeNull()
+  expect(songAt(songClock() + 4.1, 'hoard')!.at).toBeLessThan(0.5)
+})
+
 test('a room without songs is silent', () => expect(songAt(1, 'nowhere')).toBeNull())
 
 test('a room plays each of its songs before one comes again', () => {
