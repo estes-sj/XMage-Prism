@@ -67,6 +67,7 @@ export const CHANGES: Version[] = [
       fix('The computer player mad no longer knows the next cards of the libraries when it plans its turn. It has to guess what it draws, as you do'),
       fix('The computer player mad no longer pays life, energy, tokens or mana for abilities that change nothing, on your turn, in combat or while a spell waits to resolve'),
       fix('The computer player mad no longer repeats an ability without end when other cards pay its cost back. In a test game it exiled and returned the same creature 331 times in one turn, for more than four minutes'),
+      fix('A game no longer breaks off when a computer plays a card that lets it choose how creatures block, like Master Warcraft or Odric, Master Tactician'),
       fix('A game of three or more no longer breaks off when a computer attacks past a card like Propaganda or Ghostly Prison with creatures that have vigilance'),
       fix('Two large armies no longer stop the game while the computer chooses its blocks. With 40 creatures on each side that took more than 37 seconds, now it takes 4 at most'),
       fix('In a game of three or more, the computer player mad now looks at all opponents. Before, it judged the board against one of them only, even one who had left, and kept its removal spells while the others had the creatures'),

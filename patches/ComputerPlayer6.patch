@@ -1,5 +1,5 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
-index c3972c5..d9f7620 100644
+index c3972c5..d98cbc5 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
 @@ -1,6 +1,7 @@
@@ -554,25 +554,80 @@ index c3972c5..d9f7620 100644
          }
          if (bestNode != null) {
              node.children.clear();
-@@ -909,14 +1155,13 @@ public class ComputerPlayer6 extends ComputerPlayer {
-                 return;
-             }
+@@ -897,43 +1143,41 @@ public class ComputerPlayer6 extends ComputerPlayer {
+ 
+     private void declareBlockers(Game game, UUID activePlayerId) {
+         game.fireEvent(new GameEvent(GameEvent.EventType.DECLARE_BLOCKERS_STEP_PRE, null, null, activePlayerId));
+-        if (!game.replaceEvent(GameEvent.getEvent(GameEvent.EventType.DECLARING_BLOCKERS, activePlayerId, activePlayerId))) {
+-            List<Permanent> attackers = getAttackers(game);
+-            if (attackers == null) {
+-                return;
+-            }
+-
+-            List<Permanent> possibleBlockers = super.getAvailableBlockers(game);
+-            possibleBlockers = filterOutNonblocking(game, attackers, possibleBlockers);
+-            if (possibleBlockers.isEmpty()) {
+-                return;
+-            }
++        // DECLARING_BLOCKERS and DECLARING_ATTACKERS come from Combat: asked again here, ChooseBlockersEffect never ended
++        List<Permanent> attackers = getAttackers(game);
++        if (attackers == null) {
++            return;
++        }
  
 -            attackers = filterOutUnblockable(game, attackers, possibleBlockers);
-+            // unblockable ones too: their damage counts. Not those that attack somebody else
-+            attackers.removeIf(attacker -> !playerId.equals(game.getCombat().getDefendingPlayerId(attacker.getId(), game)));
-             if (attackers.isEmpty()) {
-                 return;
-             }
+-            if (attackers.isEmpty()) {
+-                return;
+-            }
++        List<Permanent> possibleBlockers = super.getAvailableBlockers(game);
++        possibleBlockers = filterOutNonblocking(game, attackers, possibleBlockers);
++        if (possibleBlockers.isEmpty()) {
++            return;
++        }
  
 -            CombatUtil.sortByPower(attackers, false); // most powerfull go to first
--
--            CombatInfo combatInfo = CombatUtil.blockWithGoodTrade2(game, attackers, possibleBlockers);
-+            CombatInfo combatInfo = CombatPlan.blocks(game, game.getPlayer(playerId), attackers, possibleBlockers);
-             Player player = game.getPlayer(playerId);
++        // unblockable ones too: their damage counts. Not those that attack somebody else
++        attackers.removeIf(attacker -> !playerId.equals(game.getCombat().getDefendingPlayerId(attacker.getId(), game)));
++        if (attackers.isEmpty()) {
++            return;
++        }
  
-             boolean blocked = false;
-@@ -950,16 +1195,6 @@ public class ComputerPlayer6 extends ComputerPlayer {
+-            CombatInfo combatInfo = CombatUtil.blockWithGoodTrade2(game, attackers, possibleBlockers);
+-            Player player = game.getPlayer(playerId);
++        CombatInfo combatInfo = CombatPlan.blocks(game, game.getPlayer(playerId), attackers, possibleBlockers);
++        Player player = game.getPlayer(playerId);
+ 
+-            boolean blocked = false;
+-            for (Map.Entry<Permanent, List<Permanent>> entry : combatInfo.getCombat().entrySet()) {
+-                UUID attackerId = entry.getKey().getId();
+-                List<Permanent> blockers = entry.getValue();
+-                if (blockers != null) {
+-                    for (Permanent blocker : blockers) {
+-                        // TODO: buggy or miss on multi blocker requirements?!
+-                        player.declareBlocker(player.getId(), blocker.getId(), attackerId, game);
+-                        blocked = true;
+-                    }
++        boolean blocked = false;
++        for (Map.Entry<Permanent, List<Permanent>> entry : combatInfo.getCombat().entrySet()) {
++            UUID attackerId = entry.getKey().getId();
++            List<Permanent> blockers = entry.getValue();
++            if (blockers != null) {
++                for (Permanent blocker : blockers) {
++                    // TODO: buggy or miss on multi blocker requirements?!
++                    player.declareBlocker(player.getId(), blocker.getId(), attackerId, game);
++                    blocked = true;
+                 }
+             }
+-            if (blocked) {
+-                game.getPlayers().resetPassed();
+-            }
++        }
++        if (blocked) {
++            game.getPlayers().resetPassed();
+         }
+     }
+ 
+@@ -950,16 +1194,6 @@ public class ComputerPlayer6 extends ComputerPlayer {
          return blockersLeft;
      }
  
@@ -589,9 +644,51 @@ index c3972c5..d9f7620 100644
      private List<Permanent> getAttackers(Game game) {
          Set<UUID> attackersUUID = game.getCombat().getAttackers();
          if (attackersUUID.isEmpty()) {
-@@ -1012,82 +1247,40 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -988,166 +1222,123 @@ public class ComputerPlayer6 extends ComputerPlayer {
+         attackersToCheck.clear();
+         attackersList.clear();
+         game.fireEvent(new GameEvent(GameEvent.EventType.DECLARE_ATTACKERS_STEP_PRE, null, null, activePlayerId));
+-        if (!game.replaceEvent(GameEvent.getEvent(GameEvent.EventType.DECLARING_ATTACKERS, activePlayerId, activePlayerId))) {
+-            Player attackingPlayer = game.getPlayer(activePlayerId);
++        Player attackingPlayer = game.getPlayer(activePlayerId);
+ 
+-            // check alpha strike first (all in attack to kill a player)
+-            for (UUID defenderId : game.getOpponents(playerId, true)) {
+-                Player defender = game.getPlayer(defenderId);
+-                if (!defender.isInGame()) {
+-                    continue;
+-                }
++        // check alpha strike first (all in attack to kill a player)
++        for (UUID defenderId : game.getOpponents(playerId, true)) {
++            Player defender = game.getPlayer(defenderId);
++            if (!defender.isInGame()) {
++                continue;
++            }
+ 
+-                attackersList = super.getAvailableAttackers(defenderId, game);
+-                if (attackersList.isEmpty()) {
+-                    continue;
+-                }
+-                List<Permanent> possibleBlockers = defender.getAvailableBlockers(game);
+-                List<Permanent> killers = CombatUtil.canKillOpponent(game, attackersList, possibleBlockers, defender);
+-                if (!killers.isEmpty()) {
+-                    for (Permanent attacker : killers) {
+-                        attackingPlayer.declareAttacker(attacker.getId(), defenderId, game, false);
+-                    }
+-                    return;
++            attackersList = super.getAvailableAttackers(defenderId, game);
++            if (attackersList.isEmpty()) {
++                continue;
++            }
++            List<Permanent> possibleBlockers = defender.getAvailableBlockers(game);
++            List<Permanent> killers = CombatUtil.canKillOpponent(game, attackersList, possibleBlockers, defender);
++            if (!killers.isEmpty()) {
++                for (Permanent attacker : killers) {
++                    attackingPlayer.declareAttacker(attacker.getId(), defenderId, game, false);
                  }
++                return;
              }
++        }
  
 -            // TODO: add game simulations here to find best attackers/blockers combination
 -
@@ -599,12 +696,36 @@ index c3972c5..d9f7620 100644
 -            for (UUID defenderId : game.getOpponents(playerId, true)) {
 -                Player defender = game.getPlayer(defenderId);
 -                if (!defender.isInGame()) {
--                    continue;
--                }
++        // the opponent against whom an attack pays most
++        Set<UUID> opponents = game.getOpponents(playerId, true);
++        List<Permanent> raiders = opponents.stream()
++                .map(id -> game.getBattlefield().getAllActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, id, game).stream()
++                        .filter(p -> !p.hasAbility(DefenderAbility.getInstance(), game))
++                        .collect(Collectors.toList()))
++                .max(Comparator.comparingInt(team -> team.stream().mapToInt(p -> p.getPower().getValue()).sum()))
++                .orElse(Collections.emptyList());
++        // the next one when nothing came of the attack: nobody pays its tax (Propaganda)
++        Set<UUID> left = new LinkedHashSet<>(opponents);
++        while (!left.isEmpty() && game.getCombat().getAttackers().isEmpty()) {
++            UUID target = null;
++            double most = 0;
++            for (UUID opponentId : left) {
++                Player opponent = game.getPlayer(opponentId);
++                attackersList = super.getAvailableAttackers(opponentId, game);
++                attackersList.removeIf(p -> p.getPower().getValue() <= 0);
++                if (!opponent.isInGame() || attackersList.isEmpty()) {
+                     continue;
+                 }
 -                attackersList = super.getAvailableAttackers(defenderId, game);
 -                if (attackersList.isEmpty()) {
 -                    continue;
--                }
++                CombatPlan plan = new CombatPlan(game, game.getPlayer(playerId), opponent, attackersList,
++                        opponent.getAvailableBlockers(game), raiders, opponents.size() == 1);
++                if (plan.getGain() > most) {
++                    most = plan.getGain();
++                    target = opponentId;
++                    attackersToCheck = plan.getAttackers();
+                 }
 -                List<Permanent> possibleBlockers = defender.getAvailableBlockers(game);
 -
 -                // The AI will now attack more sanely.  Simple, but good enough for now.
@@ -657,70 +778,148 @@ index c3972c5..d9f7620 100644
 -                        if (!safeToAttack) {
 -                            break;
 -                        }
-+            // the opponent against whom an attack pays most
-+            Set<UUID> opponents = game.getOpponents(playerId, true);
-+            List<Permanent> raiders = opponents.stream()
-+                    .map(id -> game.getBattlefield().getAllActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, id, game).stream()
-+                            .filter(p -> !p.hasAbility(DefenderAbility.getInstance(), game))
-+                            .collect(Collectors.toList()))
-+                    .max(Comparator.comparingInt(team -> team.stream().mapToInt(p -> p.getPower().getValue()).sum()))
-+                    .orElse(Collections.emptyList());
-+            // the next one when nothing came of the attack: nobody pays its tax (Propaganda)
-+            Set<UUID> left = new LinkedHashSet<>(opponents);
-+            while (!left.isEmpty() && game.getCombat().getAttackers().isEmpty()) {
-+                UUID target = null;
-+                double most = 0;
-+                for (UUID opponentId : left) {
-+                    Player opponent = game.getPlayer(opponentId);
-+                    attackersList = super.getAvailableAttackers(opponentId, game);
-+                    attackersList.removeIf(p -> p.getPower().getValue() <= 0);
-+                    if (!opponent.isInGame() || attackersList.isEmpty()) {
-+                        continue;
-                     }
--
+-                    }
++            }
+ 
 -                    // 0 power, don't bother attacking
 -                    if (attacker.getPower().getValue() == 0) {
 -                        safeToAttack = false;
-+                    CombatPlan plan = new CombatPlan(game, game.getPlayer(playerId), opponent, attackersList,
-+                            opponent.getAvailableBlockers(game), raiders, opponents.size() == 1);
-+                    if (plan.getGain() > most) {
-+                        most = plan.getGain();
-+                        target = opponentId;
-+                        attackersToCheck = plan.getAttackers();
-                     }
-+                }
+-                    }
++            if (target == null) {
++                break;
++            }
++            left.remove(target);
++            UUID defenderId = target;
++
++            // find possible target for attack (priority: planeswalker -> battle -> player)
++            int totalPowerOfAttackers = 0;
++            int usedPowerOfAttackers = 0;
++            for (Permanent attacker : attackersToCheck) {
++                totalPowerOfAttackers += attacker.getPower().getValue();
++            }
  
 -                    // add attacker to the next list of all attackers that can safely attack
 -                    if (safeToAttack) {
 -                        attackersToCheck.add(attacker);
 -                    }
-+                if (target == null) {
++            // TRY ATTACK PLANESWALKER + BATTLE
++            List<Permanent> possiblePermanentDefenders = new ArrayList<>();
++            // planeswalker first priority
++            game.getBattlefield().getActivePermanents(StaticFilters.FILTER_PERMANENT_PLANESWALKER, activePlayerId, game)
++                    .stream()
++                    .filter(p -> p.canBeAttacked(null, defenderId, game))
++                    .forEach(possiblePermanentDefenders::add);
++            // battle second priority
++            game.getBattlefield().getActivePermanents(StaticFilters.FILTER_PERMANENT_BATTLE, activePlayerId, game)
++                    .stream()
++                    .filter(p -> p.canBeAttacked(null, defenderId, game))
++                    .forEach(possiblePermanentDefenders::add);
++
++            for (Permanent permanentDefender : possiblePermanentDefenders) {
++                if (usedPowerOfAttackers >= totalPowerOfAttackers) {
 +                    break;
                  }
-+                left.remove(target);
-+                UUID defenderId = target;
+-
+-                // find possible target for attack (priority: planeswalker -> battle -> player)
+-                int totalPowerOfAttackers = 0;
+-                int usedPowerOfAttackers = 0;
+-                for (Permanent attacker : attackersToCheck) {
+-                    totalPowerOfAttackers += attacker.getPower().getValue();
++                int currentCounters;
++                if (permanentDefender.isPlaneswalker(game)) {
++                    currentCounters = permanentDefender.getCounters(game).getCount(CounterType.LOYALTY);
++                } else if (permanentDefender.isBattle(game)) {
++                    currentCounters = permanentDefender.getCounters(game).getCount(CounterType.DEFENSE);
++                } else {
++                    // impossible error (SBA must remove all planeswalkers/battles with 0 counters before declare attackers)
++                    throw new IllegalStateException("AI: can't find counters for defending permanent " + permanentDefender.getName(), new Throwable());
+                 }
  
-                 // find possible target for attack (priority: planeswalker -> battle -> player)
-                 int totalPowerOfAttackers = 0;
-@@ -1127,7 +1320,8 @@ public class ComputerPlayer6 extends ComputerPlayer {
-                     // TODO: add attackers optimization here (1 powerfull + min number of additional permanents,
-                     //  current code uses random/etb order)
-                     for (Permanent attackingPermanent : attackersToCheck) {
--                        if (attackingPermanent.isAttacking()) {
-+                        // by id: a declaration that was taken back (an unpaid attack tax) replaces every permanent of the game
-+                        if (game.getCombat().findGroup(attackingPermanent.getId()) != null) {
-                             // already used for another target
-                             continue;
-                         }
-@@ -1143,7 +1337,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
-                 // TRY ATTACK PLAYER
-                 // any remaining attackers go for the player
-                 for (Permanent attackingPermanent : attackersToCheck) {
--                    if (attackingPermanent.isAttacking()) {
+-                // TRY ATTACK PLANESWALKER + BATTLE
+-                List<Permanent> possiblePermanentDefenders = new ArrayList<>();
+-                // planeswalker first priority
+-                game.getBattlefield().getActivePermanents(StaticFilters.FILTER_PERMANENT_PLANESWALKER, activePlayerId, game)
+-                        .stream()
+-                        .filter(p -> p.canBeAttacked(null, defenderId, game))
+-                        .forEach(possiblePermanentDefenders::add);
+-                // battle second priority
+-                game.getBattlefield().getActivePermanents(StaticFilters.FILTER_PERMANENT_BATTLE, activePlayerId, game)
+-                        .stream()
+-                        .filter(p -> p.canBeAttacked(null, defenderId, game))
+-                        .forEach(possiblePermanentDefenders::add);
+-
+-                for (Permanent permanentDefender : possiblePermanentDefenders) {
+-                    if (usedPowerOfAttackers >= totalPowerOfAttackers) {
+-                        break;
+-                    }
+-                    int currentCounters;
+-                    if (permanentDefender.isPlaneswalker(game)) {
+-                        currentCounters = permanentDefender.getCounters(game).getCount(CounterType.LOYALTY);
+-                    } else if (permanentDefender.isBattle(game)) {
+-                        currentCounters = permanentDefender.getCounters(game).getCount(CounterType.DEFENSE);
+-                    } else {
+-                        // impossible error (SBA must remove all planeswalkers/battles with 0 counters before declare attackers)
+-                        throw new IllegalStateException("AI: can't find counters for defending permanent " + permanentDefender.getName(), new Throwable());
++                // attack anyway (for kill or damage)
++                // TODO: add attackers optimization here (1 powerfull + min number of additional permanents,
++                //  current code uses random/etb order)
++                for (Permanent attackingPermanent : attackersToCheck) {
++                    // by id: a declaration that was taken back (an unpaid attack tax) replaces every permanent of the game
 +                    if (game.getCombat().findGroup(attackingPermanent.getId()) != null) {
-                         continue;
++                        // already used for another target
++                        continue;
                      }
-                     attackingPlayer.declareAttacker(attackingPermanent.getId(), defenderId, game, true);
+-
+-                    // attack anyway (for kill or damage)
+-                    // TODO: add attackers optimization here (1 powerfull + min number of additional permanents,
+-                    //  current code uses random/etb order)
+-                    for (Permanent attackingPermanent : attackersToCheck) {
+-                        if (attackingPermanent.isAttacking()) {
+-                            // already used for another target
+-                            continue;
+-                        }
+-                        attackingPlayer.declareAttacker(attackingPermanent.getId(), permanentDefender.getId(), game, true);
+-                        currentCounters -= attackingPermanent.getPower().getValue();
+-                        usedPowerOfAttackers += attackingPermanent.getPower().getValue();
+-                        if (currentCounters <= 0) {
+-                            break;
+-                        }
++                    attackingPlayer.declareAttacker(attackingPermanent.getId(), permanentDefender.getId(), game, true);
++                    currentCounters -= attackingPermanent.getPower().getValue();
++                    usedPowerOfAttackers += attackingPermanent.getPower().getValue();
++                    if (currentCounters <= 0) {
++                        break;
+                     }
+                 }
++            }
+ 
+-                // TRY ATTACK PLAYER
+-                // any remaining attackers go for the player
+-                for (Permanent attackingPermanent : attackersToCheck) {
+-                    if (attackingPermanent.isAttacking()) {
+-                        continue;
+-                    }
+-                    attackingPlayer.declareAttacker(attackingPermanent.getId(), defenderId, game, true);
++            // TRY ATTACK PLAYER
++            // any remaining attackers go for the player
++            for (Permanent attackingPermanent : attackersToCheck) {
++                if (game.getCombat().findGroup(attackingPermanent.getId()) != null) {
++                    continue;
+                 }
++                attackingPlayer.declareAttacker(attackingPermanent.getId(), defenderId, game, true);
+             }
+         }
+     }
+@@ -1161,6 +1352,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
+     @Override
+     public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
+         logger.debug("selectBlockers");
++        if (!playerId.equals(defendingPlayerId)) {
++            return; // it chooses how the creatures of another player block (Master Warcraft): not at all
++        }
+         declareBlockers(game, playerId);
+     }
+ 
 @@ -1176,10 +1370,26 @@ public class ComputerPlayer6 extends ComputerPlayer {
              // replace original player by simulated player and find result (execute/resolve current action)
              SimulatedPlayer2 simPlayer = new SimulatedPlayer2(oldPlayer, oldPlayer.getId().equals(playerId));
