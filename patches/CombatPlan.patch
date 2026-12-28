@@ -1,18 +1,24 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
 new file mode 100644
-index 0000000..1f0dee3
+index 0000000..0e7f117
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
-@@ -0,0 +1,562 @@
+@@ -0,0 +1,641 @@
 +package mage.player.ai.util;
 +
++import mage.abilities.Ability;
 +import mage.abilities.TriggeredAbility;
++import mage.abilities.effects.ContinuousEffect;
 +import mage.abilities.keyword.*;
++import mage.cards.Card;
 +import mage.constants.CommanderCardType;
++import mage.constants.Duration;
++import mage.constants.PhaseStep;
 +import mage.counters.CounterType;
 +import mage.filter.StaticFilters;
 +import mage.game.Game;
 +import mage.game.GameCommanderImpl;
++import mage.game.combat.CombatGroup;
 +import mage.game.permanent.Permanent;
 +import mage.game.permanent.PermanentToken;
 +import mage.players.Player;
@@ -22,8 +28,11 @@ index 0000000..1f0dee3
 +import java.util.ArrayList;
 +import java.util.Arrays;
 +import java.util.Collections;
++import java.util.HashSet;
 +import java.util.List;
 +import java.util.Objects;
++import java.util.Set;
++import java.util.UUID;
 +import java.util.stream.Collectors;
 +
 +/**
@@ -45,6 +54,7 @@ index 0000000..1f0dee3
 +    private double gain; // over staying at home
 +
 +    private Fighter[] mine; // the attacking side
++    private Boolean[] guards; // [own creature that could attack]: it can block in the turn after this
 +    private Fighter[] walls;
 +    private Fighter[] raid;
 +    private Fighter[] home;
@@ -56,6 +66,7 @@ index 0000000..1f0dee3
 +    private boolean lastOpponent;
 +    private boolean[] atPlayer; // not at a planeswalker, null: all of them
 +    private boolean defending; // the walls are the computer's own: the attack after this one counts too
++    private boolean blocked; // the blocks are made
 +    private double ahead;
 +    private double ownWorth = 1; // of the attackers, 0.5 with an army twice as big as all others
 +    private int foePoison; // counters until the defending player loses
@@ -88,8 +99,10 @@ index 0000000..1f0dee3
 +        mine = fighters(able, foe, game);
 +        walls = fighters(blockers, null, game);
 +        raid = fighters(raiders, me, game);
++        Set<UUID> onlyNow = onlyThisTurn(me, game);
++        guards = able.stream().map(p -> !onlyNow.contains(p.getId())).toArray(Boolean[]::new);
 +        home = fighters(me.getAvailableBlockers(game).stream()
-+                .filter(p -> able.stream().noneMatch(a -> a.getId().equals(p.getId())))
++                .filter(p -> !onlyNow.contains(p.getId()) && able.stream().noneMatch(a -> a.getId().equals(p.getId())))
 +                .collect(Collectors.toList()), null, game);
 +        wallStops = stops(walls, mine, game);
 +        mineStops = stops(mine, raid, game);
@@ -100,6 +113,25 @@ index 0000000..1f0dee3
 +        double myTurns = foeLife / (double) Math.max(1, openDamage(mine, walls, wallStops));
 +        ahead = Math.max(0, Math.min(1, theirTurns / Math.max(1, myTurns) - 1));
 +        search();
++    }
++
++    /** Lands that are creatures until end of turn, and creatures borrowed for the turn: no blockers in the next one. */
++    private static Set<UUID> onlyThisTurn(Player me, Game game) {
++        Set<UUID> res = new HashSet<>();
++        for (ContinuousEffect effect : game.getContinuousEffects().getLayeredEffects(game)) {
++            if (effect.getDuration() == Duration.EndOfTurn) {
++                for (Ability ability : game.getContinuousEffects().getLayeredEffectAbilities(effect)) {
++                    res.add(ability.getSourceId());
++                    ability.getTargets().forEach(target -> res.addAll(target.getTargets()));
++                }
++            }
++        }
++        res.removeIf(id -> {
++            Permanent permanent = game.getPermanent(id);
++            Card card = game.getCard(id);
++            return permanent == null || permanent.isOwnedBy(me.getId()) && (card == null || card.isCreature());
++        });
++        return res;
 +    }
 +
 +    /** The own blocks. */
@@ -129,6 +161,41 @@ index 0000000..1f0dee3
 +            }
 +        }
 +        return res;
++    }
++
++    /**
++     * How the attack that runs ends for the attacked player, in points: against the blocks made, before them against the
++     * best ones. Only the difference between two of them means something.
++     */
++    public static double defence(Game game, Player defender) {
++        boolean blocked = game.getTurnStepType() == PhaseStep.DECLARE_BLOCKERS;
++        List<Permanent> attackers = new ArrayList<>();
++        List<Permanent> blockers = blocked ? new ArrayList<>() : defender.getAvailableBlockers(game);
++        List<Integer> blocks = new ArrayList<>();
++        for (CombatGroup group : game.getCombat().getGroups()) {
++            Permanent attacker = group.getAttackers().isEmpty() ? null : game.getPermanent(group.getAttackers().get(0));
++            if (attacker == null || !defender.getId().equals(group.getDefendingPlayerId())
++                    || blocked && group.getBlocked() && group.getBlockers().isEmpty()) {
++                continue;
++            }
++            attackers.add(attacker);
++            for (UUID id : blocked ? group.getBlockers() : Collections.<UUID>emptyList()) {
++                Permanent blocker = game.getPermanent(id);
++                if (blocker != null) {
++                    blockers.add(blocker);
++                    blocks.add(attackers.size() - 1);
++                }
++            }
++        }
++        if (attackers.isEmpty()) {
++            return 0;
++        }
++        CombatPlan plan = new CombatPlan(game, defender, attackers, blockers);
++        plan.blocked = blocked;
++        boolean[] sent = new boolean[attackers.size()];
++        Arrays.fill(sent, true);
++        return (blocked ? plan.outcome(sent, blocks.stream().mapToInt(Integer::intValue).toArray())
++                : plan.bestBlocks(sent, new int[blockers.size()])).score;
 +    }
 +
 +    private void search() {
@@ -202,13 +269,21 @@ index 0000000..1f0dee3
 +                        continue;
 +                    }
 +                    if (!two) {
-+                        End next = change(sent, blocks, end, w, a, -1);
++                        End next = change(sent, blocks, end, w, a, -1, -1);
 +                        better |= next != null;
 +                        end = next == null ? end : next;
 +                        continue;
 +                    }
 +                    for (int v = w + 1; a >= 0 && (pairs || mine[a].minBlockers > 1) && v < walls.length; v++) {
-+                        End next = wallStops[v][a] && blocks[w] != a ? change(sent, blocks, end, w, a, v) : null;
++                        End next = wallStops[v][a] && blocks[w] != a ? change(sent, blocks, end, w, a, v, a) : null;
++                        better |= next != null;
++                        end = next == null ? end : next;
++                    }
++                }
++                // two change places: a bear died in a block that a 5/5 behind it makes for nothing
++                for (int v = w + 1; two && v < walls.length; v++) {
++                    if (blocks[w] != blocks[v] && mayBlock(w, blocks[v]) && mayBlock(v, blocks[w])) {
++                        End next = change(sent, blocks, end, w, blocks[v], v, blocks[w]);
 +                        better |= next != null;
 +                        end = next == null ? end : next;
 +                    }
@@ -222,13 +297,17 @@ index 0000000..1f0dee3
 +        return end;
 +    }
 +
-+    /** Lets wall w, and also wall v if there is one, block this attacker. Null and nothing changed: that is no better. */
-+    private End change(boolean[] sent, int[] blocks, End best, int w, int attacker, int v) {
++    private boolean mayBlock(int wall, int attacker) {
++        return attacker < 0 || wallStops[wall][attacker];
++    }
++
++    /** Lets wall w block this attacker, and wall v, if there is one, that one. Null and nothing changed: that is no better. */
++    private End change(boolean[] sent, int[] blocks, End best, int w, int attacker, int v, int second) {
 +        int before = blocks[w];
 +        int other = v < 0 ? -1 : blocks[v];
 +        blocks[w] = attacker;
 +        if (v >= 0) {
-+            blocks[v] = attacker;
++            blocks[v] = second;
 +        }
 +        End next = outcome(sent, blocks);
 +        if (next != null && next.score > best.score + 1e-9) {
@@ -256,7 +335,7 @@ index 0000000..1f0dee3
 +        List<Fighter> guard = new ArrayList<>(Arrays.asList(home));
 +        Collections.addAll(stops, homeStops);
 +        for (int i = 0; i < mine.length; i++) {
-+            if (!sent[i] || (mine[i].vigilance && !end.deadAttackers[i])) {
++            if (guards[i] && (!sent[i] || (mine[i].vigilance && !end.deadAttackers[i]))) {
 +                guard.add(mine[i]);
 +                stops.add(mineStops[i]);
 +            }
@@ -303,7 +382,7 @@ index 0000000..1f0dee3
 +                end.gained += attacker.lifelink ? damage : 0;
 +                continue;
 +            }
-+            if (on.size() < attacker.minBlockers) {
++            if (!blocked && on.size() < attacker.minBlockers) {
 +                return null;
 +            }
 +            // the attacker kills what it can, the most valuable first

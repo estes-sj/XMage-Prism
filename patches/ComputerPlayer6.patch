@@ -1,8 +1,8 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
-index c3972c5..a24e4cb 100644
+index c3972c5..ca940d7 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
-@@ -1,21 +1,29 @@
+@@ -1,21 +1,33 @@
  package mage.player.ai;
  
  import mage.MageObject;
@@ -10,6 +10,8 @@ index c3972c5..a24e4cb 100644
  import mage.abilities.Ability;
  import mage.abilities.ActivatedAbility;
 +import mage.abilities.ActivatedAbilityImpl;
++import mage.abilities.PlayLandAbility;
++import mage.abilities.keyword.CyclingAbility;
  import mage.abilities.SpellAbility;
  import mage.abilities.StaticAbility;
  import mage.abilities.common.PassAbility;
@@ -21,10 +23,12 @@ index c3972c5..a24e4cb 100644
  import mage.cards.Cards;
  import mage.choices.Choice;
 +import mage.constants.Duration;
++import mage.constants.Layer;
  import mage.constants.Outcome;
 +import mage.constants.PhaseStep;
  import mage.constants.RangeOfInfluence;
 +import mage.constants.TimingRule;
++import mage.constants.Zone;
  import mage.counters.CounterType;
  import mage.filter.StaticFilters;
  import mage.game.Game;
@@ -32,15 +36,23 @@ index c3972c5..a24e4cb 100644
  import mage.game.combat.Combat;
  import mage.game.events.GameEvent;
  import mage.game.permanent.Permanent;
-@@ -25,6 +33,7 @@ import mage.player.ai.mad.optimizers.TreeOptimizer;
+@@ -23,8 +35,10 @@ import mage.game.stack.StackAbility;
+ import mage.game.stack.StackObject;
+ import mage.player.ai.mad.optimizers.TreeOptimizer;
  import mage.player.ai.mad.optimizers.impl.*;
++import mage.player.ai.score.ArtificialScoringSystem;
  import mage.player.ai.score.GameStateEvaluator2;
  import mage.player.ai.util.CombatInfo;
 +import mage.player.ai.util.CombatPlan;
  import mage.player.ai.util.CombatUtil;
  import mage.players.Player;
  import mage.target.Target;
-@@ -38,6 +47,7 @@ import org.apache.log4j.Logger;
+@@ -34,10 +48,12 @@ import mage.util.CardUtil;
+ import mage.util.RandomUtil;
+ import mage.util.ThreadUtils;
+ import mage.util.XmageThreadFactory;
++import mage.watchers.common.SpellsCastWatcher;
+ import org.apache.log4j.Logger;
  
  import java.util.*;
  import java.util.concurrent.*;
@@ -48,7 +60,7 @@ index c3972c5..a24e4cb 100644
  import java.util.stream.Collectors;
  
  /**
-@@ -56,7 +66,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -56,7 +72,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
  
      // same params as Executors.newFixedThreadPool
      // no needs errors check in afterExecute here cause that pool used for FutureTask with result check already
@@ -57,12 +69,18 @@ index c3972c5..a24e4cb 100644
              COMPUTER_MAX_THREADS_FOR_SIMULATIONS,
              COMPUTER_MAX_THREADS_FOR_SIMULATIONS,
              0L,
-@@ -64,17 +74,30 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -64,17 +80,36 @@ public class ComputerPlayer6 extends ComputerPlayer {
              new LinkedBlockingQueue<>(),
              new XmageThreadFactory(ThreadUtils.THREAD_PREFIX_AI_SIMULATION_MAD)
      );
 +    /** this many of the best moves share the time for the deep look, the others only get what is left */
 +    private static final int DEEP_MOVES = 4;
++    private static final int CARD_GAINED_SCORE = 150;
++    /** what a yes may cost, for a gain that the score does not see: three lands tapped */
++    private static final int MAY_COST = 60;
++    /** a point of CombatPlan, which is three life or a third of a small creature, in points of the evaluator */
++    private static final int COMBAT_POINT_SCORE = 400;
++    private static final int LAND_FOR_LATER = 25; // more than a tapped land counts less (20)
 +    private static final int MAX_SEARCHED_CARDS = 12;
 +    // triggers can go on forever
 +    private static final int MAX_RESOLVED_AT_END = 30;
@@ -90,7 +108,7 @@ index c3972c5..a24e4cb 100644
      private static final List<TreeOptimizer> optimizers = new ArrayList<>();
      protected int lastLoggedTurn = 0; // for debug logs: mark start of the turn
      protected static final String BLANKS = "...............................................";
-@@ -85,6 +108,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -85,6 +120,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
          optimizers.add(new EquipOptimizer());
          optimizers.add(new DiscardCardOptimizer());
          optimizers.add(new OutcomeOptimizer());
@@ -98,7 +116,7 @@ index c3972c5..a24e4cb 100644
      }
  
      public ComputerPlayer6(String name, RangeOfInfluence range, int skill) {
-@@ -94,9 +118,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -94,9 +130,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
          } else {
              maxDepth = skill;
          }
@@ -110,7 +128,7 @@ index c3972c5..a24e4cb 100644
      }
  
      public ComputerPlayer6(final ComputerPlayer6 player) {
-@@ -110,6 +134,54 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -110,6 +146,54 @@ public class ComputerPlayer6 extends ComputerPlayer {
          this.actionCache = player.actionCache;
      }
  
@@ -165,7 +183,7 @@ index c3972c5..a24e4cb 100644
      /**
       * Change simulation timeout - used for AI stability tests only
       */
-@@ -189,6 +261,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -189,6 +273,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
                      }
                  }
                  this.activateAbility((ActivatedAbility) ability, game);
@@ -173,14 +191,57 @@ index c3972c5..a24e4cb 100644
                  if (ability.isUsesStack()) {
                      usedStack = true;
                  }
-@@ -199,6 +272,22 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -199,6 +284,65 @@ public class ComputerPlayer6 extends ComputerPlayer {
          }
      }
  
 +    @Override
 +    public boolean chooseUse(Outcome outcome, String message, String secondMessage, String trueText, String falseText, Ability source, Game game) {
-+        return !SimulatedPlayer2.hitsOnlyItself(outcome, source, playerId, game)
-+                && super.chooseUse(outcome, message, secondMessage, trueText, falseText, source, game);
++        Boolean planned = plannedExtra(message, source);
++        if (planned != null) {
++            return planned;
++        }
++        if (SimulatedPlayer2.hitsOnlyItself(outcome, source, playerId, game)) {
++            return false;
++        }
++        boolean usual = super.chooseUse(outcome, message, secondMessage, trueText, falseText, source, game);
++        return usual ? gainOfYes(message, source, game) >= -MAY_COST
++                : outcome == Outcome.AIDontUseIt && gainOfYes(message, source, game) > MAY_COST;
++    }
++
++    /** "You may ..." while an ability resolves: tried with yes and with no in two copies of the game. It always said yes. 0: not known. */
++    private int gainOfYes(String message, Ability source, Game game) {
++        StackObject resolving = game.getStack().getFirstOrNull();
++        // for a price in life there is a rule: the score counts the first of 40 lives almost like the last
++        if (message == null || LIFE_PRICE.matcher(message).find()
++                || source == null || resolving == null || !source.getSourceId().equals(resolving.getSourceId())) {
++            return 0;
++        }
++        int[] scores = new int[2];
++        for (int i = 0; i < 2; i++) {
++            Game sim = createSimulation(game);
++            SimulatedPlayer2 me = (SimulatedPlayer2) sim.getPlayer(playerId);
++            me.answerNext(message, i == 1);
++            source.copy().resolve(sim);
++            if (!me.wasAsked()) {
++                return 0; // a question about something else: a cost, or a replacement
++            }
++            sim.applyEffects();
++            sim.checkStateAndTriggered();
++            scores[i] = scoreThatLasts(sim, new Look(game, null));
++        }
++        logger.debug("May: " + scores[1] + " with yes, " + scores[0] + " with no: " + message);
++        return scores[1] - scores[0];
++    }
++
++    @Override
++    public boolean choosePile(Outcome outcome, String message, List<? extends Card> pile1, List<? extends Card> pile2, Game game) {
++        return isFirstPileBetter(outcome, pile1, pile2, game);
++    }
++
++    @Override
++    protected Outcome outcomeForTarget(Outcome outcome, Target target, Ability source, Game game) {
++        return TargetSide.of(outcome, target, source, playerId, game, this::createSimulation);
 +    }
 +
 +    @Override
@@ -196,7 +257,7 @@ index c3972c5..a24e4cb 100644
      protected int addActions(SimulationNode2 node, int depth, int alpha, int beta) {
          boolean stepFinished = false;
          int val;
-@@ -214,14 +303,14 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -214,14 +358,14 @@ public class ComputerPlayer6 extends ComputerPlayer {
              return GameStateEvaluator2.evaluate(playerId, game).getTotalScore();
          }
          // Condition to stop deeper simulation
@@ -210,11 +271,11 @@ index c3972c5..a24e4cb 100644
 +                || node.look.nodes > maxNodes
                  || game.checkIfGameIsOver()) {
 -            val = GameStateEvaluator2.evaluate(playerId, game).getTotalScore();
-+            val = scoreResolved(game);
++            val = scoreResolved(game, node.look);
              if (logger.isTraceEnabled()) {
                  StringBuilder sb = new StringBuilder("Add Actions -- reached end state  <").append(val).append('>');
                  SimulationNode2 logNode = node;
-@@ -258,18 +347,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -258,18 +402,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
                  val = GameStateEvaluator2.evaluate(playerId, game).getTotalScore();
              } else if (stepFinished) {
                  logger.debug("Step finished");
@@ -230,30 +291,32 @@ index c3972c5..a24e4cb 100644
 -                } else {
 -                    val = GameStateEvaluator2.evaluate(playerId, game).getTotalScore();
 -                }
-+                val = scoreThatLasts(game);
++                val = scoreThatLasts(game, node.look);
              } else if (!node.getChildren().isEmpty()) {
                  if (logger.isDebugEnabled()) {
                      StringBuilder sb = new StringBuilder("Add Action [").append(depth)
-@@ -283,6 +361,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -283,6 +416,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
                      logger.debug(sb);
                  }
                  val = minimaxAB(node, depth - 1, alpha, beta);
 +            } else if (overNodes(node, depth)) {
 +                // score this position instead of looking further
-+                val = scoreResolved(game);
++                val = scoreResolved(game, node.look);
              } else {
                  val = simulatePriority(node, game, depth, alpha, beta);
              }
-@@ -306,6 +387,8 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -306,6 +442,10 @@ public class ComputerPlayer6 extends ComputerPlayer {
              logger.trace("Sim getNextAction -- game value:" + game.getState().getValue(true) + " test value:" + test.gameValue);
              if (root.playerId.equals(playerId)
                      && root.abilities != null
 +                    // a plan has a limited depth: at its end there may be more to do, so look again before a pass
-+                    && root.abilities.stream().noneMatch(PassAbility.class::isInstance)
++                    // the search shuffles the library: "the card on top" of a plan lay anywhere in it, and was cast from there
++                    && root.abilities.stream().noneMatch(ability -> ability instanceof PassAbility
++                    || game.getState().getZone(ability.getSourceId()) == Zone.LIBRARY)
                      && game.getState().getValue(true).hashCode() == test.gameValue) {
                  logger.info("simulating -- continuing previous actions chain");
                  actions = new LinkedList<>(root.abilities);
-@@ -332,15 +415,20 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -332,15 +472,20 @@ public class ComputerPlayer6 extends ComputerPlayer {
          logger.trace("Sim minimaxAB [" + depth + "] -- a: " + alpha + " b: " + beta + " <" + (node != null ? node.getScore() : "null") + '>');
          UUID currentPlayerId = node.getGame().getPlayerList().get();
          SimulationNode2 bestChild = null;
@@ -276,7 +339,7 @@ index c3972c5..a24e4cb 100644
                  break;
              }
              int val = addActions(child, depth - 1, alpha, beta);
-@@ -359,8 +447,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -359,8 +504,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
                      break;
                  }
              } else {
@@ -288,7 +351,7 @@ index c3972c5..a24e4cb 100644
                      bestChild = child;
                      if (node.getCombat() == null) {
                          node.setCombat(_combat);
-@@ -381,7 +470,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -381,7 +527,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
          if (!currentPlayerId.equals(playerId)) {
              return beta;
          } else {
@@ -299,7 +362,7 @@ index c3972c5..a24e4cb 100644
          }
      }
  
-@@ -402,25 +493,38 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -402,25 +550,38 @@ public class ComputerPlayer6 extends ComputerPlayer {
          if (stackObject instanceof StackAbility) {
              // AI hint for search effects (calc all possible cards for best score)
              SearchEffect effect = getSearchEffect((StackAbility) stackObject);
@@ -340,7 +403,7 @@ index c3972c5..a24e4cb 100644
          stackObject.resolve(game);
          if (stackObject instanceof StackAbility) {
              game.getStack().remove(stackObject, game);
-@@ -430,6 +534,52 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -430,6 +591,130 @@ public class ComputerPlayer6 extends ComputerPlayer {
          game.getPlayerList().setCurrent(game.getActivePlayerId());
      }
  
@@ -348,40 +411,118 @@ index c3972c5..a24e4cb 100644
 +     * The score at the end of a line, with nothing left on the stack. A spell that set off triggers still waited below
 +     * them: all its modes looked the same, and the computer destroyed its own artifacts and its own dragon.
 +     */
-+    private int scoreResolved(Game game) {
++    private int scoreResolved(Game game, Look look) {
 +        game.checkStateAndTriggered(); // a creature with lethal damage is still there until then
 +        for (int i = 0; i < MAX_RESOLVED_AT_END && !game.getStack().isEmpty() && !game.checkIfGameIsOver()
 +                && !Thread.currentThread().isInterrupted(); i++) {
 +            resolveTop(game);
 +            game.checkStateAndTriggered();
 +        }
-+        return scoreThatLasts(game);
++        return scoreThatLasts(game, look);
 +    }
 +
 +    /**
 +     * The score without what ends this turn and is of no use now. "+1/+0 until end of turn" counted like a counter: all
 +     * mana went into it in the main phase, before the attack and before other cards were cast. Changes the game it gets.
 +     */
-+    private int scoreThatLasts(Game game) {
++    private int scoreThatLasts(Game game, Look look) {
 +        PhaseStep step = game.getTurnStepType();
 +        Player active = game.getPlayer(game.getActivePlayerId());
 +        boolean allUseless = step.isAfter(PhaseStep.DECLARE_BLOCKERS)
 +                || step.isBefore(PhaseStep.DECLARE_ATTACKERS) && active != null
 +                && game.getOpponents(active.getId(), true).stream().allMatch(id -> active.getAvailableAttackers(id, game).isEmpty());
 +        int useless = 0;
-+        if (allUseless || step.isBefore(PhaseStep.DECLARE_BLOCKERS)) {
-+            for (ContinuousEffect effect : game.getContinuousEffects().getLayeredEffects(game)) {
-+                if (effect.getDuration() == Duration.EndOfTurn && (allUseless || canWaitForBlocks(effect, game))) {
-+                    effect.discard();
-+                    useless++;
-+                }
++        List<ContinuousEffect> forCombat = new ArrayList<>();
++        for (ContinuousEffect effect : game.getContinuousEffects().getLayeredEffects(game)) {
++            // one more land to play this turn is of use before any fight
++            if (effect.getDuration() != Duration.EndOfTurn || effect.hasLayer(Layer.RulesEffects)) {
++                continue;
++            }
++            if (allUseless || step.isBefore(PhaseStep.DECLARE_BLOCKERS) && canWaitForBlocks(effect, game)) {
++                effect.discard();
++                useless++;
++            } else {
++                forCombat.add(effect);
 +            }
 +        }
 +        if (useless > 0) {
 +            game.applyEffects();
 +        }
++        double inCombat = 0;
++        if (!forCombat.isEmpty()) {
++            // a land that is a creature this turn, haste, a stolen creature: worth what the fight gains by it, no more.
++            // It counted like a creature to keep, was paid for up to three times a turn, and then stayed at home
++            boolean card = forCombat.stream().anyMatch(effect -> game.getContinuousEffects().getLayeredEffectAbilities(effect).stream()
++                    .anyMatch(SpellAbility.class::isInstance));
++            inCombat = combatValue(game) - (card ? CARD_GAINED_SCORE / (double) COMBAT_POINT_SCORE : 0);
++            forCombat.forEach(ContinuousEffect::discard);
++            game.applyEffects();
++            inCombat -= combatValue(game);
++            useless += forCombat.size();
++        }
 +        // a little worse than to wait, also when it was free
-+        return GameStateEvaluator2.evaluate(playerId, game).getTotalScore() - useless * (PASSIVITY_PENALTY + 1);
++        return GameStateEvaluator2.evaluate(playerId, game).getTotalScore() - useless * (PASSIVITY_PENALTY + 1)
++                + (int) (inCombat * COMBAT_POINT_SCORE)
++                + cardsGained(game, look.start) * CARD_GAINED_SCORE;
++    }
++
++    /**
++     * Cards drawn less cards thrown away since the search began, and the other way round for the opponents. What the
++     * computer cast or played is neither. A card to keep counts little, or none would be cast, but one more card is worth
++     * two life and more than its mana, and Liliana Vess made her own player discard for one loyalty.
++     */
++    private int cardsGained(Game game, Game start) {
++        int gained = 0;
++        SpellsCastWatcher cast = game.getState().getWatcher(SpellsCastWatcher.class);
++        for (Player player : game.getPlayers().values()) {
++            boolean own = player.getId().equals(playerId);
++            if (!player.isInGame() || !own && !game.getOpponents(playerId, true).contains(player.getId())) {
++                continue;
++            }
++            int before = 0;
++            for (UUID id : start.getPlayer(player.getId()).getHand()) {
++                Zone zone = game.getState().getZone(id);
++                boolean thrown = zone == Zone.LIBRARY || zone == Zone.GRAVEYARD && (cast == null || cast.getSpellsCastThisTurn(player.getId()).stream()
++                        .noneMatch(spell -> id.equals(spell.getMainCard().getId())));
++                before += zone == Zone.HAND || thrown ? 1 : 0;
++            }
++            int more = Math.min(GameStateEvaluator2.USEFUL_HAND, player.getHand().size()) - Math.min(GameStateEvaluator2.USEFUL_HAND, before);
++            gained += own ? more : -more;
++        }
++        return gained;
++    }
++
++    /** What the best own attack still to come this turn, or the attack that runs, is worth, in points of CombatPlan. */
++    private double combatValue(Game game) {
++        Player me = game.getPlayer(playerId);
++        if (!playerId.equals(game.getActivePlayerId())) {
++            return CombatPlan.defence(game, me);
++        }
++        if (!game.getTurnStepType().isBefore(PhaseStep.DECLARE_ATTACKERS)) {
++            return -game.getOpponents(playerId, true).stream().mapToDouble(id -> CombatPlan.defence(game, game.getPlayer(id))).sum();
++        }
++        Set<UUID> opponents = game.getOpponents(playerId, true);
++        List<Permanent> raiders = raiders(opponents, game);
++        double most = 0;
++        for (UUID id : opponents) {
++            List<Permanent> able = me.getAvailableAttackers(id, game);
++            able.removeIf(p -> p.getPower().getValue() <= 0);
++            if (!able.isEmpty()) {
++                most = Math.max(most, new CombatPlan(game, me, game.getPlayer(id), able, game.getPlayer(id).getAvailableBlockers(game),
++                        raiders, opponents.size() == 1).getGain());
++            }
++        }
++        return most;
++    }
++
++    /** The creatures of the opponent with the strongest army, which may attack back. */
++    private static List<Permanent> raiders(Set<UUID> opponents, Game game) {
++        return opponents.stream()
++                .map(id -> game.getBattlefield().getAllActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, id, game).stream()
++                        .filter(p -> !p.hasAbility(DefenderAbility.getInstance(), game))
++                        .collect(Collectors.toList()))
++                .max(Comparator.comparingInt(team -> team.stream().mapToInt(p -> p.getPower().getValue()).sum()))
++                .orElse(Collections.emptyList());
 +    }
 +
 +    private static boolean canWaitForBlocks(ContinuousEffect effect, Game game) {
@@ -393,7 +534,7 @@ index c3972c5..a24e4cb 100644
      /**
       * Base call for simulation of AI actions
       *
-@@ -439,19 +589,52 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -439,19 +724,52 @@ public class ComputerPlayer6 extends ComputerPlayer {
          // TODO: all actions added and calculated one by one,
          //  multithreading do not supported here
          // run new game simulation in parallel thread
@@ -448,7 +589,7 @@ index c3972c5..a24e4cb 100644
              // AI thinks too long
              // how-to fix: look at stack info - it can contain bad ability with infinite choose dialog
              logger.warn("");
-@@ -476,11 +659,73 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -476,11 +794,101 @@ public class ComputerPlayer6 extends ComputerPlayer {
              // ?
              logger.error("AI simulation catch unknown error: " + e, e);
              task.cancel(true);
@@ -478,7 +619,7 @@ index c3972c5..a24e4cb 100644
 +        long think = thinkNanos * COMPUTER_MAX_THREADS_FOR_SIMULATIONS
 +                / (COMPUTER_MAX_THREADS_FOR_SIMULATIONS + threadPoolSimulations.getQueue().size());
 +
-+        Look quick = new Look(best);
++        Look quick = new Look(game, best);
 +        quick.quick = true;
 +        quick.ends = start + think / 3;
 +        int score = addActions(new SimulationNode2(quick, game, maxDepth, playerId), maxDepth, Integer.MIN_VALUE, Integer.MAX_VALUE);
@@ -488,13 +629,24 @@ index c3972c5..a24e4cb 100644
 +            return score;
 +        }
 +
-+        Look deep = new Look(best);
++        Look deep = new Look(game, best);
 +        deep.ranked = new ArrayList<>(quick.scores.keySet());
 +        deep.ranked.sort(Comparator.comparing(quick.scores::get, Comparator.reverseOrder()));
 +        deep.ends = start + think * 9 / 10;
 +        score = addActions(new SimulationNode2(deep, game, maxDepth, playerId), maxDepth, Integer.MIN_VALUE, Integer.MAX_VALUE);
 +        logLook(quick, deep, start);
 +        return score;
++    }
++
++    private int scoreOfTappedLands(Game before, Game after) {
++        return after.getBattlefield().getAllActivePermanents(playerId).stream()
++                .filter(permanent -> permanent.isTapped() && permanent.isLand(after) && !permanent.isCreature(after))
++                .filter(permanent -> {
++                    Permanent old = before.getPermanent(permanent.getId());
++                    return old != null && !old.isTapped();
++                })
++                .mapToInt(permanent -> -ArtificialScoringSystem.getTappedScore(after, permanent))
++                .sum();
 +    }
 +
 +    private void logLook(Look quick, Look deep, long start) {
@@ -519,10 +671,27 @@ index c3972c5..a24e4cb 100644
 +        return res;
 +    }
 +
++    /**
++     * A card that came from the library since the search began. It played on with whatever it drew in its shuffled copy, and
++     * gave up a mana artifact for a card it would never see.
++     */
++    private static boolean isUnseenCard(Ability action, Game start, Game game) {
++        UUID cardId = action.getSourceId();
++        if (cardId == null || start.getState().getZone(cardId) != Zone.LIBRARY) {
++            return false;
++        }
++        Zone zone = game.getState().getZone(cardId);
++        if (zone == Zone.LIBRARY) {
++            Card top = start.getPlayer(start.getCard(cardId).getOwnerId()).getLibrary().getFromTop(start);
++            return top == null || !top.getId().equals(start.getCard(cardId).getMainCard().getId());
++        }
++        return zone == Zone.HAND;
++    }
++
      private void printFreezeNode(SimulationNode2 root) {
          // print simple tree - there are possible multiple child nodes, but ignore it - same for abilities
          List<String> chain = new ArrayList<>();
-@@ -513,10 +758,21 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -513,10 +921,24 @@ public class ComputerPlayer6 extends ComputerPlayer {
          node.setGameValue(game.getState().getValue(true).hashCode());
          SimulatedPlayer2 currentPlayer = (SimulatedPlayer2) game.getPlayer(game.getPlayerList().get());
          SimulationNode2 bestNode = null;
@@ -532,6 +701,9 @@ index c3972c5..a24e4cb 100644
 +        List<Ability> allActions = node.look.ranked;
 +        if (!top || allActions == null) {
 +            allActions = currentPlayer.simulatePriority(game);
++            if (!top) {
++                allActions.removeIf(action -> isUnseenCard(action, node.look.start, game));
++            }
 +            optimize(game, allActions);
 +            if (top) {
 +                allActions = inTurns(allActions);
@@ -547,7 +719,7 @@ index c3972c5..a24e4cb 100644
                  && !allActions.isEmpty()
                  && depth == maxDepth) {
              logger.info(String.format("POSSIBLE ACTION CHAINS for %s (%d, started score: %d)%s",
-@@ -539,6 +795,16 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -539,6 +961,16 @@ public class ComputerPlayer6 extends ComputerPlayer {
                  logger.info("Sim Prio [" + depth + "] -- interrupted");
                  break;
              }
@@ -564,22 +736,40 @@ index c3972c5..a24e4cb 100644
              Game sim = game.createSimulationForAI();
              if (!(action instanceof StaticAbility) //for MorphAbility, etc
                      && sim.getPlayer(currentPlayer.getId()).activateAbility((ActivatedAbility) action.copy(), sim)) {
-@@ -561,10 +827,12 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -559,12 +991,30 @@ public class ComputerPlayer6 extends ComputerPlayer {
+                 SimulationNode2 newNode = new SimulationNode2(node, sim, action, depth, currentPlayer.getId());
+                 sim.checkStateAndTriggered();
                  int finalScore;
++                // of lands with the same score it played a random one
++                Card land = top && action instanceof PlayLandAbility ? game.getCard(action.getSourceId()) : null;
++                int bonus = land == null ? 0 : landNeed(land, game);
++                Permanent played = land == null ? null : sim.getPermanent(land.getId());
++                if (played != null && (played.isTapped() || played.getMana().isEmpty())) {
++                    // the turn to play it is one without a use for its mana, else a spell is worth far more than this
++                    bonus += LAND_FOR_LATER;
++                }
++                if (top && action instanceof SpellAbility && game.getState().getZone(action.getSourceId()) == Zone.HAND) {
++                    // mana spent on a card costs nothing: a tapped land counts 20 less, so Ponder, a tutor or three cards
++                    // for six mana looked worse than to wait, and stayed in hand for whole games
++                    bonus = scoreOfTappedLands(game, sim);
++                } else if (top && action instanceof CyclingAbility) {
++                    bonus = scoreOfTappedLands(game, sim) + (int) (10 * cyclingGain(game.getCard(action.getSourceId()),
++                            !action.getRule().startsWith("Cycling"), game));
++                }
                  if (action instanceof PassAbility && sim.getStack().isEmpty()) {
                      // no more next actions, it's a final score
 -                    finalScore = GameStateEvaluator2.evaluate(this.getId(), sim).getTotalScore();
-+                    finalScore = scoreThatLasts(sim);
++                    finalScore = scoreThatLasts(sim, node.look);
                  } else {
                      // resolve current action and calc all next actions to find best score (return max possible score)
 -                    finalScore = addActions(newNode, depth - 1, alpha, beta);
 +                    // a move cut off at the best score is only known to be no better, and the coin toss below took it for equal:
 +                    // looked at a little below that score (to wait gets 1 more), equal scores are true
-+                    finalScore = addActions(newNode, depth - 1, top && bestNode != null ? alpha - 2 : alpha, beta);
++                    finalScore = addActions(newNode, depth - 1, top && bestNode != null ? alpha - 2 - bonus : alpha, beta);
                  }
                  logger.debug("Sim Prio " + BLANKS.substring(0, 2 + (maxDepth - depth) * 3) + '[' + depth + "]#" + actionNumber + " <" + finalScore + "> - (" + action + ") ");
  
-@@ -573,7 +841,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -573,7 +1023,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
                  // * newNode - resolved game with resolved command (resolve stack)
                  // * node.children - rewrites to store only best tree (e.g. contains only final data)
                  // * node.score - rewrites to store max score (e.g. contains only final data)
@@ -588,7 +778,7 @@ index c3972c5..a24e4cb 100644
                          && depth >= maxDepth) {
                      // show final calculated score and best actions chain from it
                      List<SimulationNode2> fullChain = new ArrayList<>();
-@@ -670,7 +938,19 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -670,7 +1120,22 @@ public class ComputerPlayer6 extends ComputerPlayer {
                      }
                      if (depth == maxDepth
                              && action instanceof PassAbility) {
@@ -604,12 +794,15 @@ index c3972c5..a24e4cb 100644
 +                        // exile and return a third one 331 times, more than four minutes
 +                        finalScore -= PASSIVITY_PENALTY + 1;
 +                    }
++                    if (Math.abs(finalScore) < GameStateEvaluator2.WIN_GAME_SCORE) {
++                        finalScore += bonus;
++                    }
 +                    if (top && node.look.quick) {
 +                        node.look.scores.put(action, finalScore);
                      }
                      if (finalScore > alpha
                              || (depth == maxDepth
-@@ -690,6 +970,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -690,6 +1155,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
                              node.children.clear();
                              node.children.add(bestNode);
                              node.setScore(bestNode.getScore());
@@ -617,7 +810,7 @@ index c3972c5..a24e4cb 100644
                          }
                      }
  
-@@ -717,10 +998,10 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -717,10 +1183,10 @@ public class ComputerPlayer6 extends ComputerPlayer {
                  if (alpha >= beta) {
                      break;
                  }
@@ -630,7 +823,7 @@ index c3972c5..a24e4cb 100644
                      logger.debug("Sim Prio -- reached end-state");
                      break;
                  }
-@@ -729,7 +1010,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -729,7 +1195,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
  
          if (depth == maxDepth) {
              // TODO: buggy? Why it ended with depth limit 6 on one Pass action?!
@@ -639,7 +832,7 @@ index c3972c5..a24e4cb 100644
          }
          if (bestNode != null) {
              node.children.clear();
-@@ -897,43 +1178,41 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -897,43 +1363,41 @@ public class ComputerPlayer6 extends ComputerPlayer {
  
      private void declareBlockers(Game game, UUID activePlayerId) {
          game.fireEvent(new GameEvent(GameEvent.EventType.DECLARE_BLOCKERS_STEP_PRE, null, null, activePlayerId));
@@ -712,7 +905,7 @@ index c3972c5..a24e4cb 100644
          }
      }
  
-@@ -950,16 +1229,6 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -950,16 +1414,6 @@ public class ComputerPlayer6 extends ComputerPlayer {
          return blockersLeft;
      }
  
@@ -729,7 +922,7 @@ index c3972c5..a24e4cb 100644
      private List<Permanent> getAttackers(Game game) {
          Set<UUID> attackersUUID = game.getCombat().getAttackers();
          if (attackersUUID.isEmpty()) {
-@@ -988,166 +1257,131 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -988,166 +1442,126 @@ public class ComputerPlayer6 extends ComputerPlayer {
          attackersToCheck.clear();
          attackersList.clear();
          game.fireEvent(new GameEvent(GameEvent.EventType.DECLARE_ATTACKERS_STEP_PRE, null, null, activePlayerId));
@@ -783,12 +976,7 @@ index c3972c5..a24e4cb 100644
 -                if (!defender.isInGame()) {
 +        // the opponent against whom an attack pays most
 +        Set<UUID> opponents = game.getOpponents(playerId, true);
-+        List<Permanent> raiders = opponents.stream()
-+                .map(id -> game.getBattlefield().getAllActivePermanents(StaticFilters.FILTER_PERMANENT_CREATURE, id, game).stream()
-+                        .filter(p -> !p.hasAbility(DefenderAbility.getInstance(), game))
-+                        .collect(Collectors.toList()))
-+                .max(Comparator.comparingInt(team -> team.stream().mapToInt(p -> p.getPower().getValue()).sum()))
-+                .orElse(Collections.emptyList());
++        List<Permanent> raiders = raiders(opponents, game);
 +        Map<UUID, Double> table = new HashMap<>();
 +        for (UUID id : opponents) {
 +            table.put(id, game.getBattlefield().getAllActivePermanents(id).stream()
@@ -1003,7 +1191,7 @@ index c3972c5..a24e4cb 100644
              }
          }
      }
-@@ -1161,6 +1395,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -1161,6 +1575,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
      @Override
      public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
          logger.debug("selectBlockers");
@@ -1013,7 +1201,7 @@ index c3972c5..a24e4cb 100644
          declareBlockers(game, playerId);
      }
  
-@@ -1176,10 +1413,26 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -1176,10 +1593,26 @@ public class ComputerPlayer6 extends ComputerPlayer {
              // replace original player by simulated player and find result (execute/resolve current action)
              SimulatedPlayer2 simPlayer = new SimulatedPlayer2(oldPlayer, oldPlayer.getId().equals(playerId));
              sim.getState().getPlayers().put(oldPlayer.getId(), simPlayer);

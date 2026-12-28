@@ -1,0 +1,50 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/CyclingAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CyclingAITest.java
+new file mode 100644
+index 0000000..a35ec95
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CyclingAITest.java
+@@ -0,0 +1,44 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: whether a card was cycled hung on the random card the computer drew when it looked ahead.
++ */
++public class CyclingAITest extends CardTestPlayerBaseAI {
++
++    private void play(String card, String land, int lands, boolean cycles) {
++        addCard(Zone.HAND, playerA, card);
++        addCard(Zone.BATTLEFIELD, playerA, land, lands);
++        addCard(Zone.LIBRARY, playerA, land, 5);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertGraveyardCount(playerA, card, cycles ? 1 : 0);
++    }
++
++    @Test
++    public void test_LandTooMany() {
++        addCard(Zone.HAND, playerA, "Plains"); // the land for this turn
++        play("Secluded Steppe", "Plains", 8, true); // cycling {W}
++    }
++
++    @Test
++    public void test_KeepsALandItNeeds() {
++        addCard(Zone.HAND, playerA, "Plains");
++        play("Secluded Steppe", "Plains", 2, false);
++    }
++
++    @Test
++    public void test_CardItCanNotPayFor() {
++        play("Eternal Dragon", "Plains", 2, true); // {5}{W}{W}, plainscycling {2}
++    }
++
++    @Test
++    public void test_KeepsWhatItCanCastSoon() {
++        play("Akroma's Vengeance", "Plains", 5, false); // {4}{W}{W}, cycling {3}
++    }
++}

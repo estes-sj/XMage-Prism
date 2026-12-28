@@ -1,0 +1,12 @@
+diff --git a/Mage/src/main/java/mage/abilities/effects/Effects.java b/Mage/src/main/java/mage/abilities/effects/Effects.java
+index 3486b66..1aeb866 100644
+--- a/Mage/src/main/java/mage/abilities/effects/Effects.java
++++ b/Mage/src/main/java/mage/abilities/effects/Effects.java
+@@ -20,6 +20,7 @@ public class Effects extends ArrayList<Effect> {
+     }
+ 
+     protected Effects(final Effects effects) {
++        super(effects.size()); // the exact size: ensureCapacity below 10 leaves room for 10
+         for (Effect effect : effects) {
+             this.add(effect.copy());
+         }

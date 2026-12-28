@@ -1,17 +1,23 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-index 26c5d58..1dbe0ce 100644
+index 26c5d58..f8ef0f7 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-@@ -5,22 +5,28 @@ import mage.abilities.Ability;
+@@ -3,24 +3,34 @@ package mage.player.ai;
+ import mage.MageObject;
+ import mage.abilities.Ability;
  import mage.abilities.ActivatedAbility;
++import mage.abilities.SpellAbility;
  import mage.abilities.TriggeredAbility;
  import mage.abilities.common.PassAbility;
++import mage.abilities.costs.AlternativeSourceCosts;
++import mage.abilities.costs.OptionalAdditionalCost;
 +import mage.abilities.costs.VariableCost;
  import mage.abilities.costs.mana.ManaCost;
  import mage.abilities.costs.mana.ManaCostsImpl;
  import mage.abilities.costs.mana.VariableManaCost;
  import mage.abilities.effects.Effect;
 +import mage.abilities.effects.common.AttachEffect;
++import mage.abilities.keyword.*;
 +import mage.cards.Card;
 +import mage.constants.Outcome;
  import mage.game.Game;
@@ -31,7 +37,7 @@ index 26c5d58..1dbe0ce 100644
  
  /**
   * AI: helper class to simulate games with computer bot (each player replaced by simulated)
-@@ -33,6 +39,13 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -33,6 +43,16 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
  
      private static final boolean AI_SIMULATE_ALL_BAD_AND_GOOD_TARGETS = false; // TODO: enable and do performance test (it's increase calculations by x2, but is it useful?)
  
@@ -40,12 +46,15 @@ index 26c5d58..1dbe0ce 100644
 +    private int optionsLeft;
 +    /** an X that is not mana is tried from its lowest value to this much more */
 +    private static final int MAX_X = 10;
++    private static final int MAX_KICKS = 5;
 +    private static final String PLANNED_X = "computerPlannedX";
 +
++    private String question;
++    private boolean answer;
      private boolean isSimulatedPlayer;
      private Player originalPlayer; // copy of the original player, source of choices/results in tests
  
-@@ -71,6 +84,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -71,6 +91,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
      public List<Ability> simulatePriority(Game game) {
          Game sim = game.createSimulationForAI();
          List<Ability> allActions = simulateOptions(sim);
@@ -55,7 +64,7 @@ index 26c5d58..1dbe0ce 100644
  
          if (logger.isTraceEnabled()) {
              for (Ability a : allActions) {
-@@ -98,6 +114,36 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -98,24 +121,213 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          return allActions;
      }
  
@@ -64,7 +73,8 @@ index 26c5d58..1dbe0ce 100644
 +        StringBuilder key = new StringBuilder(looksOf(action.getSourceId(), game, looks))
 +                .append('|').append(action.getClass().getName()).append(action.getRule())
 +                .append('|').append(action.getManaCostsToPay().getText())
-+                .append('|').append(plannedX(action, 0, Integer.MAX_VALUE));
++                .append('|').append(plannedX(action, 0, Integer.MAX_VALUE))
++                .append('|').append(action.getCostsTagMap() == null ? "" : action.getCostsTagMap().get(PLANNED_COST) + "+" + action.getCostsTagMap().get(PLANNED_EXTRAS));
 +        for (UUID modeId : action.getModes().getSelectedModes()) {
 +            key.append('|').append(modeId);
 +            for (Target target : action.getModes().get(modeId).getTargets()) {
@@ -91,8 +101,19 @@ index 26c5d58..1dbe0ce 100644
 +
      private List<Ability> simulateOptions(Game game) {
          List<Ability> allActions = new ArrayList<>();
-         List<ActivatedAbility> playables = game.getPlayer(playerId).getPlayable(game, isSimulatedPlayer);
-@@ -106,16 +152,99 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+-        List<ActivatedAbility> playables = game.getPlayer(playerId).getPlayable(game, isSimulatedPlayer);
++        List<ActivatedAbility> playables;
++        // the game is a throwaway copy already: without this the engine copies it twice more
++        PlayerImpl.NO_PLAYABLE_COPY.set(true);
++        PlayerImpl.SHARE_PLAYABLE_COPY.set(true);
++        try {
++            playables = game.getPlayer(playerId).getPlayable(game, isSimulatedPlayer);
++        } finally {
++            PlayerImpl.NO_PLAYABLE_COPY.remove();
++            PlayerImpl.SHARE_PLAYABLE_COPY.remove();
++        }
+         for (ActivatedAbility ability : playables) {
+             if (ability.isManaAbility()) {
                  continue;
              }
              List<Ability> options = game.getPlayer(playerId).getPlayableOptions(ability, game);
@@ -102,16 +123,57 @@ index 26c5d58..1dbe0ce 100644
 -                allActions.add(ability);
 +                // without a target the card would still be cast, and then choose from the wrong side
 +                if (!hadOptions || !isOnlyForOneSide(ability)) {
-+                    addXOptions(allActions, ability, game);
++                    waysToPay(ability, game).forEach(way -> addXOptions(allActions, way, game));
 +                }
              } else {
 -                allActions.addAll(options);
-+                options.forEach(option -> addXOptions(allActions, option, game));
++                options.forEach(option -> waysToPay(option, game).forEach(way -> addXOptions(allActions, way, game)));
              }
          }
          return allActions;
      }
  
++    /**
++     * Each way to pay for a spell is a move of its own: with or without its alternative cost (it was a random choice, and
++     * Mulldrifter died as often as not), and with no kicker or more (it never kicked).
++     */
++    private List<Ability> waysToPay(Ability option, Game game) {
++        Card card = option instanceof SpellAbility ? game.getCard(option.getSourceId()) : null;
++        if (card == null) {
++            return Collections.singletonList(option);
++        }
++        List<AlternativeSourceCosts> others = card.getAbilities(game).stream().filter(AlternativeSourceCosts.class::isInstance)
++                .map(AlternativeSourceCosts.class::cast).collect(Collectors.toList());
++        others.addAll(getAlternativeSourceCosts());
++        int alternatives = (int) others.stream().filter(cost -> cost.isAvailable(option, game) && cost.canActivateAlternativeCostsNow(option, game)).count();
++        int extras = 0;
++        for (Ability ability : card.getAbilities(game)) {
++            if (ability instanceof KickerAbility) {
++                for (OptionalAdditionalCost cost : ((KickerAbility) ability).getKickerCosts()) {
++                    extras += cost.isRepeatable() ? MAX_KICKS : 1;
++                }
++            } else if (ability instanceof ReplicateAbility || ability instanceof SquadAbility) {
++                extras += MAX_KICKS;
++            } else if (ability instanceof BuybackAbility || ability instanceof EntwineAbility || ability instanceof OffspringAbility
++                    || ability instanceof ConspireAbility) {
++                extras++;
++            }
++        }
++        if (alternatives == 0 && extras == 0) {
++            return Collections.singletonList(option);
++        }
++        List<Ability> ways = new ArrayList<>();
++        for (int cost = alternatives + 1; cost > 0; cost--) {
++            for (int extra = 0; extra <= extras; extra++) {
++                Ability way = option.copy();
++                way.setCostsTag(PLANNED_COST, cost);
++                way.setCostsTag(PLANNED_EXTRAS, extra);
++                ways.add(way);
++            }
++        }
++        return ways;
++    }
++
 +    /** "Pay X life", "sacrifice X creatures": one move for each X. It was a random number, up to the whole life total. */
 +    private static void addXOptions(List<Ability> allActions, Ability option, Game game) {
 +        VariableCost cost = option.getCosts().getVariableCosts().stream()
@@ -136,6 +198,16 @@ index 26c5d58..1dbe0ce 100644
 +    }
 +
 +    @Override
++    public boolean choosePile(Outcome outcome, String message, List<? extends Card> pile1, List<? extends Card> pile2, Game game) {
++        return isFirstPileBetter(outcome, pile1, pile2, game);
++    }
++
++    @Override
++    protected Outcome outcomeForTarget(Outcome outcome, Target target, Ability source, Game game) {
++        return TargetSide.of(outcome, target, source, playerId, game, Game::createSimulationForAI);
++    }
++
++    @Override
 +    public int announceX(int min, int max, String message, Game game, Ability source, boolean isManaPay) {
 +        Integer x = isManaPay ? null : plannedX(source, min, max);
 +        return x != null ? x : super.announceX(min, max, message, game, source, isManaPay);
@@ -154,9 +226,24 @@ index 26c5d58..1dbe0ce 100644
 +        return !targets.isEmpty() && targets.stream().allMatch(permanent -> permanent.isControlledBy(playerId));
 +    }
 +
++    /** In this game copy the answer to the next question with this text is given. */
++    void answerNext(String message, boolean answer) {
++        question = message;
++        this.answer = answer;
++    }
++
++    boolean wasAsked() {
++        return question == null;
++    }
++
 +    @Override
 +    public boolean chooseUse(Outcome outcome, String message, String secondMessage, String trueText, String falseText, Ability source, Game game) {
-+        return !hitsOnlyItself(outcome, source, playerId, game)
++        if (question != null && question.equals(message)) {
++            question = null;
++            return answer;
++        }
++        Boolean planned = plannedExtra(message, source);
++        return planned != null ? planned : !hitsOnlyItself(outcome, source, playerId, game)
 +                && super.chooseUse(outcome, message, secondMessage, trueText, falseText, source, game);
 +    }
 +
@@ -194,7 +281,36 @@ index 26c5d58..1dbe0ce 100644
      @Override
      protected void addVariableXOptions(List<Ability> options, Ability ability, int targetNum, Game game) {
          // calculate the mana that can be used for the x part
-@@ -312,48 +441,31 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -148,6 +360,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+                         // find real X value after replace events
+                         newAbility.addManaCostsToPay(new ManaCostsImpl<>(new StringBuilder("{").append(xAnnounceValue).append('}').toString()));
+                         newAbility.getManaCostsToPay().setX(xAnnounceValue, xAnnounceValue * xInstancesCount);
++                        // the effects read X here: without it each Fireball did 0 damage, and was never worth its mana
++                        newAbility.setCostsTag("X", xAnnounceValue);
+                         if (varCost != null) {
+                             varCost.setPaid();
+                         }
+@@ -159,6 +373,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+                     }
+ 
+                 }
++            } else {
++                // X is set already, by the mode before this one
++                addTargetOptions(options, ability, targetNum, game);
+             }
+ 
+         }
+@@ -207,7 +424,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+                 }
+             }
+         }
+-        if (good) {
++        // an effect written for one card may say anything: "benefit" on Unexpectedly Absent removed all targets but its own
++        if (good && ability.getEffects().stream().noneMatch(effect -> effect.getClass().getName().startsWith("mage.cards."))) {
+             // remove opponent creatures and opponent for only good effects with one target
+             while (iterator.hasNext()) {
+                 Ability ability1 = iterator.next();
+@@ -312,48 +530,31 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
  
      @Override
      public boolean triggerAbility(TriggeredAbility source, Game game) {
@@ -250,13 +366,13 @@ index 26c5d58..1dbe0ce 100644
 +                game.getStack().remove(onStack, game);
              }
 +            return false;
-         }
--        parent.children.add(newNode);
++        }
 +        if (ability.isUsesStack()) {
 +            game.fireEvent(new GameEvent(GameEvent.EventType.TRIGGERED_ABILITY, ability.getId(), ability, ability.getControllerId()));
 +        } else {
 +            ability.resolve(game);
-+        }
+         }
+-        parent.children.add(newNode);
 +        game.applyEffects();
 +        game.getPlayers().resetPassed();
 +        return true;

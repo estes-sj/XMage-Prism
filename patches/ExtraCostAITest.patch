@@ -1,0 +1,59 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/ExtraCostAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ExtraCostAITest.java
+new file mode 100644
+index 0000000..53bb1a6
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ExtraCostAITest.java
+@@ -0,0 +1,53 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import mage.counters.CounterType;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: the computer never paid a kicker, and took an alternative cost at random.
++ */
++public class ExtraCostAITest extends CardTestPlayerBaseAI {
++
++    private void play(String card, String land, int lands) {
++        addCard(Zone.HAND, playerA, card);
++        addCard(Zone.BATTLEFIELD, playerA, land, lands);
++        addCard(Zone.LIBRARY, playerA, "Swamp", 5);
++        skipInitShuffling();
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    @Test
++    public void test_KicksWithTheManaForIt() {
++        play("Kavu Titan", "Forest", 5); // {1}{G} 2/2, kicker {2}{G}: three +1/+1 counters and trample
++        assertPowerToughness(playerA, "Kavu Titan", 5, 5);
++    }
++
++    @Test
++    public void test_CastsWithoutTheKickerWhenManaIsShort() {
++        play("Kavu Titan", "Forest", 3);
++        assertPowerToughness(playerA, "Kavu Titan", 2, 2);
++    }
++
++    @Test
++    public void test_KicksMoreThanOnce() {
++        play("Everflowing Chalice", "Forest", 4); // {0}, multikicker {2}: a charge counter for each
++        assertCounterCount(playerA, "Everflowing Chalice", CounterType.CHARGE, 2);
++    }
++
++    @Test
++    public void test_DoesNotEvokeWithTheManaForTheCreature() {
++        play("Mulldrifter", "Island", 5); // {4}{U} 2/2 flying, draws two cards, evoke {2}{U}
++        assertPermanentCount(playerA, "Mulldrifter", 1);
++    }
++
++    @Test
++    public void test_EvokesForTheCards() {
++        play("Mulldrifter", "Island", 3);
++        assertGraveyardCount(playerA, "Mulldrifter", 1);
++    }
++}

@@ -1,0 +1,72 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/TypeAndPileAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/TypeAndPileAITest.java
+new file mode 100644
+index 0000000..7d862dc
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/TypeAndPileAITest.java
+@@ -0,0 +1,66 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a creature type was chosen by random out of all of them, and of two piles always the left one.
++ */
++public class TypeAndPileAITest extends CardTestPlayerBaseAI {
++
++    private void play() {
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    @Test
++    public void test_DistantMelody() {
++        removeAllCardsFromLibrary(playerA);
++        skipInitShuffling();
++        addCard(Zone.LIBRARY, playerA, "Craw Wurm", 10);
++        addCard(Zone.HAND, playerA, "Distant Melody"); // a card for each permanent you control of the chosen type
++        addCard(Zone.BATTLEFIELD, playerA, "Llanowar Elves", 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Grizzly Bears");
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 4);
++        play();
++        assertGraveyardCount(playerA, "Distant Melody", 1);
++        assertHandCount(playerA, "Craw Wurm", 4);
++    }
++
++    @Test
++    public void test_ExtinctionHitsTheOpponent() {
++        addCard(Zone.HAND, playerA, "Extinction"); // destroy all creatures of the chosen type
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant");
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 5);
++        addCard(Zone.BATTLEFIELD, playerB, "Serra Angel", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears");
++        play();
++        assertGraveyardCount(playerB, "Serra Angel", 2);
++        assertPermanentCount(playerA, "Hill Giant", 1);
++    }
++
++    @Test
++    public void test_FactOrFiction() {
++        removeAllCardsFromLibrary(playerA);
++        skipInitShuffling();
++        addCard(Zone.LIBRARY, playerA, "Craw Wurm", 10);
++        addCard(Zone.HAND, playerA, "Fact or Fiction");
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 4);
++        play();
++        assertGraveyardCount(playerA, "Fact or Fiction", 1);
++    }
++
++    @Test
++    public void test_UnexpectedlyAbsentHitsTheOpponent() {
++        addCard(Zone.HAND, playerA, "Unexpectedly Absent"); // {X}{W}{W}: target nonland permanent into its owner's library
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant");
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 5);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        play();
++        assertPermanentCount(playerB, "Craw Wurm", 0);
++        assertPermanentCount(playerA, "Hill Giant", 1);
++    }
++}

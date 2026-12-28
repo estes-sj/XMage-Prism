@@ -1,9 +1,9 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/HiddenLibraryAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/HiddenLibraryAITest.java
 new file mode 100644
-index 0000000..2ef1dac
+index 0000000..57d430e
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/HiddenLibraryAITest.java
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,94 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
@@ -70,5 +70,31 @@ index 0000000..2ef1dac
 +        addCard(Zone.BATTLEFIELD, playerA, "Mystic Forge"); // you may look at the top card of your library any time
 +        look();
 +        Assert.assertTrue(topIsKnown);
++    }
++
++    @Test
++    public void test_CastsOnlyTheTopCard() {
++        removeAllCardsFromLibrary(playerA);
++        skipInitShuffling();
++        addCard(Zone.LIBRARY, playerA, "Memnite", 20);
++        addCard(Zone.LIBRARY, playerA, "Craw Wurm", 1); // below the first one, no mana for it
++        addCard(Zone.LIBRARY, playerA, "Memnite", 1); // {0}
++        addCard(Zone.BATTLEFIELD, playerA, "Future Sight"); // you may cast the top card of your library
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Memnite", 1);
++    }
++
++    @Test
++    public void test_DoesNotCountOnTheCardItWillDraw() {
++        removeAllCardsFromLibrary(playerA);
++        addCard(Zone.LIBRARY, playerA, "Craw Wurm", 20); // {4}{G}{G}
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 6);
++        addCard(Zone.BATTLEFIELD, playerA, "Commander's Sphere"); // {T}: a mana; sacrifice: draw a card
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Commander's Sphere", 1);
 +    }
 +}

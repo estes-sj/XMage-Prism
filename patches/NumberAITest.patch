@@ -1,9 +1,9 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/NumberAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/NumberAITest.java
 new file mode 100644
-index 0000000..85d3de1
+index 0000000..cd359cc
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/NumberAITest.java
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,73 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
@@ -50,5 +50,30 @@ index 0000000..85d3de1
 +        setStopAt(1, PhaseStep.END_TURN);
 +        execute();
 +        Assert.assertEquals(2, playerB.getHand().size());
++    }
++
++    private void well(int hand, int drawn) {
++        removeAllCardsFromLibrary(playerA);
++        addCard(Zone.LIBRARY, playerA, "Colossal Dreadmaw", 20);
++        addCard(Zone.BATTLEFIELD, playerA, "Well of Lost Dreams"); // whenever you gain life, you may pay X, X up to that life: draw X cards
++        addCard(Zone.HAND, playerA, "Angel's Mercy"); // {2}{W}{W}: gain 7 life
++        addCard(Zone.HAND, playerA, "Colossal Dreadmaw", hand);
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 4 + 5);
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Angel's Mercy");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertLife(playerA, 20 + 7);
++        Assert.assertEquals(hand + drawn, playerA.getHand().size());
++    }
++
++    @Test
++    public void test_PaysForCardsItCanKeep() {
++        well(5, 2);
++    }
++
++    @Test
++    public void test_PaysForNoCardsWithAFullHand() {
++        well(7, 0);
 +    }
 +}

@@ -1,0 +1,45 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/CommanderToHandAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CommanderToHandAITest.java
+new file mode 100644
+index 0000000..23efcb0
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CommanderToHandAITest.java
+@@ -0,0 +1,39 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestCommanderDuelBase;
++
++/**
++ * Fork: a computer put its returned commander into the command zone and paid {2} more for it, now it stays in its hand.
++ */
++public class CommanderToHandAITest extends CardTestCommanderDuelBase {
++
++    private void remove(String with) {
++        addCard(Zone.COMMAND, playerA, "Balduvian Bears");
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
++        addCard(Zone.HAND, playerB, with);
++        addCard(Zone.BATTLEFIELD, playerB, "Island", 1);
++        addCard(Zone.BATTLEFIELD, playerB, "Swamp", 1);
++
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Balduvian Bears");
++        castSpell(1, PhaseStep.POSTCOMBAT_MAIN, playerB, with, "Balduvian Bears");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Balduvian Bears", 0);
++    }
++
++    @Test
++    public void test_Hand() {
++        remove("Unsummon");
++        assertHandCount(playerA, "Balduvian Bears", 1);
++    }
++
++    @Test
++    public void test_Graveyard() {
++        remove("Fatal Push"); // destroy target creature
++        assertCommandZoneCount(playerA, "Balduvian Bears", 1);
++    }
++}

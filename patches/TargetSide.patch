@@ -1,0 +1,84 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/TargetSide.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/TargetSide.java
+new file mode 100644
+index 0000000..70c4361
+--- /dev/null
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/TargetSide.java
+@@ -0,0 +1,78 @@
++package mage.player.ai;
++
++import mage.abilities.Ability;
++import mage.constants.Outcome;
++import mage.game.Game;
++import mage.game.permanent.Permanent;
++import mage.player.ai.score.GameStateEvaluator2;
++import mage.target.Target;
++import mage.target.TargetPermanent;
++
++import java.util.Comparator;
++import java.util.List;
++import java.util.Map;
++import java.util.Objects;
++import java.util.UUID;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.function.Predicate;
++import java.util.function.UnaryOperator;
++import java.util.stream.Collectors;
++
++/**
++ * Whose permanent a trigger should hit. An effect often says "benefit" whatever it does: Flickerwisp and
++ * Aerial Extortionist exiled the computer's own best creature, and so they were never cast. The first time such an effect
++ * comes up it is tried on one permanent of each side, in a copy of the game.
++ */
++final class TargetSide {
++
++    /** by the classes of the effects: is it better on an own permanent */
++    private static final Map<String, Boolean> OWN = new ConcurrentHashMap<>();
++
++    private TargetSide() {
++    }
++
++    static Outcome of(Outcome outcome, Target target, Ability source, UUID playerId, Game game, UnaryOperator<Game> simulation) {
++        if (source == null || !(target instanceof TargetPermanent) || target.isNotTarget() || source.getTargets().size() != 1) {
++            return outcome;
++        }
++        String effects = source.getEffects().stream()
++                .filter(effect -> effect.getOutcome() == Outcome.Benefit || effect.getOutcome() == Outcome.Neutral || effect.getClass().getName().startsWith("mage.cards."))
++                .map(effect -> effect.getClass().getName()).collect(Collectors.joining(","));
++        if (effects.isEmpty() || target.getDescription().contains("control")) {
++            return outcome; // the label is right, or the card itself says whose
++        }
++        Boolean own = OWN.get(effects);
++        if (own == null) {
++            List<Permanent> targets = target.possibleTargets(playerId, source, game).stream()
++                    .map(game::getPermanent).filter(Objects::nonNull).collect(Collectors.toList());
++            UUID mine = best(targets, permanent -> permanent.isControlledBy(playerId) && !permanent.getId().equals(source.getSourceId()), game);
++            UUID theirs = best(targets, permanent -> game.getOpponents(playerId, true).contains(permanent.getControllerId()), game);
++            if (mine == null || theirs == null) {
++                return outcome;
++            }
++            OWN.put(effects, outcome.isGood()); // the try can come here again
++            int onMine = gain(mine, source, playerId, simulation.apply(game));
++            int onTheirs = gain(theirs, source, playerId, simulation.apply(game));
++            own = onMine == onTheirs ? outcome.isGood() : onMine > onTheirs;
++            OWN.put(effects, own);
++        }
++        return own == outcome.isGood() ? outcome : own ? Outcome.Benefit : Outcome.Removal;
++    }
++
++    private static UUID best(List<Permanent> targets, Predicate<Permanent> side, Game game) {
++        return targets.stream().filter(side)
++                .max(Comparator.comparingInt(permanent -> GameStateEvaluator2.evaluatePermanent(permanent, game, false)))
++                .map(Permanent::getId).orElse(null);
++    }
++
++    private static int gain(UUID targetId, Ability source, UUID playerId, Game sim) {
++        int before = GameStateEvaluator2.evaluate(playerId, sim).getTotalScore();
++        Ability ability = source.copy();
++        ability.getTargets().clearChosen();
++        ability.getTargets().get(0).addTarget(targetId, ability, sim, true);
++        ability.resolve(sim);
++        sim.applyEffects();
++        sim.checkStateAndTriggered();
++        return GameStateEvaluator2.evaluate(playerId, sim).getTotalScore() - before;
++    }
++}

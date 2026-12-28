@@ -1,0 +1,61 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/ConsumableAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ConsumableAITest.java
+new file mode 100644
+index 0000000..2e6888f
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ConsumableAITest.java
+@@ -0,0 +1,55 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a computer never used a permanent that is there to be sacrificed, it counted more than the cards it gives.
++ * And a card thrown away cost it nothing.
++ */
++public class ConsumableAITest extends CardTestPlayerBaseAI {
++
++    private void play() {
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    @Test
++    public void test_UsesArmillarySphere() {
++        addCard(Zone.BATTLEFIELD, playerA, "Armillary Sphere"); // {2}, {T}, sacrifice: two basic lands into the hand
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
++        play();
++        assertGraveyardCount(playerA, "Armillary Sphere", 1);
++    }
++
++    @Test
++    public void test_CastsAndUsesWayfarersBauble() {
++        removeAllCardsFromLibrary(playerA);
++        skipInitShuffling();
++        addCard(Zone.LIBRARY, playerA, "Forest", 10);
++        addCard(Zone.HAND, playerA, "Wayfarer's Bauble"); // {1}; {2}, {T}, sacrifice: a basic land
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 3);
++        play();
++        assertPermanentCount(playerA, "Forest", 4);
++    }
++
++    @Test
++    public void test_KeepsWhatHasMoreToGive() {
++        addCard(Zone.BATTLEFIELD, playerA, "Mind Stone"); // makes mana; {1}, {T}, sacrifice: a card
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 1);
++        play();
++        assertPermanentCount(playerA, "Mind Stone", 1);
++    }
++
++    @Test
++    public void test_KeepsACardThatDoesNothing() {
++        addCard(Zone.HAND, playerA, "Turn to Frog"); // target creature is a 1/1 until end of turn
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 2);
++        addCard(Zone.BATTLEFIELD, playerA, "Wall of Wood"); // 0/3
++        play();
++        assertHandCount(playerA, "Turn to Frog", 1);
++    }
++}
