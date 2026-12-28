@@ -29,6 +29,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('The server runs XMage 1.4.64, so signing in on the public XMage beta server works again'),
       feature('When another XMage server runs a different version, the sign-in page says so before you try, with both versions'),
+      feature('After a mulligan you first put a card on the bottom of your library and then decide whether to keep the hand, as the rules say. Before, XMage asked for it once you kept'),
       fix('A refused sign-in on another XMage server names the reason instead of “a value the server does not know”'),
       feature('XDHS is no longer in the list of servers: it runs its own version of XMage, which this one cannot join'),
     ],
