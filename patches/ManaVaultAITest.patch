@@ -1,0 +1,37 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/ManaVaultAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ManaVaultAITest.java
+new file mode 100644
+index 0000000..7925375
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ManaVaultAITest.java
+@@ -0,0 +1,31 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a computer paid {4} in each upkeep to untap a Mana Vault, also when it was not tapped.
++ */
++public class ManaVaultAITest extends CardTestPlayerBaseAI {
++
++    private void upkeep(boolean tapped) {
++        addCard(Zone.BATTLEFIELD, playerA, "Mana Vault", 1, tapped);
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 4);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.DRAW);
++        execute();
++        assertTappedCount("Mountain", true, 0);
++    }
++
++    @Test
++    public void test_Untapped() {
++        upkeep(false);
++    }
++
++    @Test
++    public void test_Tapped() {
++        upkeep(true);
++    }
++}
