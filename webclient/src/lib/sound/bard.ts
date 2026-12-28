@@ -712,15 +712,14 @@ export function pauseSongs(on: boolean) {
   }
 }
 
-/** Goes on to a room's next song, also from a pause; returns the one that was cut off, or null in a rest. */
-export function skipSong(room: string): Tune | null {
+/** Goes on to a room's next song, also from a pause; returns the one that was cut off, or null in a rest. `lead`: seconds before its first note, to load it. */
+export function skipSong(room: string, lead = 2): Tune | null {
   pauseSongs(false)
   const now = songClock()
   const song = songAt(now, room)
   let next = song ? now + lasts(song.tune) - song.at + 0.01 : now
   while (!songAt(next, room)) next += 0.5
-  // two seconds before its first note, to load it
-  ahead += Math.max(0, next - songAt(next, room)!.at - 2 - now)
+  ahead += Math.max(0, next - songAt(next, room)!.at - lead - now)
   return song?.tune ?? null
 }
 
