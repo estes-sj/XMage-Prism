@@ -1,0 +1,62 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayingAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayingAITest.java
+new file mode 100644
+index 0000000..7703073
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayingAITest.java
+@@ -0,0 +1,56 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBase;
++
++/**
++ * Fork: what pays for a spell. The computer used a Treasure first, because a dual land has more abilities, and tapped the only
++ * Island for generic mana.
++ */
++public class PayingAITest extends CardTestPlayerBase {
++
++    @Test
++    public void test_PaysWithLandsFirst() {
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 1);
++        addCard(Zone.BATTLEFIELD, playerA, "Wandering Fumarole", 2); // {U} or {R}, and becomes a creature
++        addCard(Zone.HAND, playerA, "Strike It Rich"); // {R}: a Treasure
++        addCard(Zone.HAND, playerA, "Arcane Signet"); // {2}
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Strike It Rich");
++        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Arcane Signet");
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertPermanentCount(playerA, "Arcane Signet", 1);
++        assertPermanentCount(playerA, "Treasure Token", 1);
++    }
++
++    @Test
++    public void test_UsesItWhenNothingElsePays() {
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 2);
++        addCard(Zone.HAND, playerA, "Strike It Rich");
++        addCard(Zone.HAND, playerA, "Arcane Signet");
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Strike It Rich");
++        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Arcane Signet");
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertPermanentCount(playerA, "Arcane Signet", 1);
++        assertPermanentCount(playerA, "Treasure Token", 0);
++    }
++
++    @Test
++    public void test_KeepsTheLandForTheCardInHand() {
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 1);
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 1);
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 1);
++        addCard(Zone.HAND, playerA, "Arcane Signet"); // {2}
++        addCard(Zone.HAND, playerA, "Force Spike"); // {U}
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Arcane Signet");
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertPermanentCount(playerA, "Arcane Signet", 1);
++        assertTapped("Island", false);
++    }
++}
