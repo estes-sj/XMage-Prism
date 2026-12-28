@@ -13,7 +13,7 @@ Boards set up in the client's demo, as a player with High detail sees them.
 
 ## Rooms to play in
 
-A flight over the table in five of the twenty rooms: Shrine, Winter hall, Galleon, Sunken temple and Grove.
+A flight over the table in five of the twenty rooms: Shrine, Winter hall, Galleon, Sunken temple and Star deck.
 
 ![A flight through five of the rooms](https://raw.githubusercontent.com/estes-sj/xmage-prism/master/docs/media/rooms-in-3d.webp)
 

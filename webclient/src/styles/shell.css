@@ -1327,6 +1327,9 @@
   color: var(--acc-hi);
   font-weight: 700;
 }
+.social-tabs button {
+  white-space: nowrap;
+}
 .social .faces {
   display: flex;
   align-items: center;

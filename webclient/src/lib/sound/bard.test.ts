@@ -38,8 +38,8 @@ test('every round has each song once, and none twice in a row', () => {
 })
 
 test('any song may be the first, about as often', () => {
-  const firsts = Array.from({ length: 1000 }, (_, k) => songAt(1, 'tavern', 1 + k * 7654321)!.tune.file)
-  for (const t of TUNES) expect(firsts.filter((f) => f === t.file).length).toBeGreaterThan(600 / TUNES.length)
+  const firsts = Array.from({ length: 10000 }, (_, k) => songAt(1, 'tavern', 1 + k * 7654321)!.tune.file)
+  for (const t of TUNES) expect(firsts.filter((f) => f === t.file).length).toBeGreaterThan(6000 / TUNES.length)
 })
 
 test('the picture and the sound are at the same place in the same song', () => {
@@ -171,4 +171,4 @@ test('every song of a room is as long as its recording', () => {
       expect(seconds, t.file).toBeLessThan(lasts(t) + 8)
     }
   }
-})
+}, 60_000) // reads every recording, which takes long on a busy machine

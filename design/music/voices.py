@@ -158,6 +158,8 @@ class Choir:
         return out[:n]
 
     def play(self, midi, seconds, vel, curve=None, attack=None, release=None, bend=0., **_):
+        while midi > 72 and not any(abs(o[3] - midi) < 4 for notes in self.people.values() for o in notes):
+            midi -= 12  # too high for these voices: an octave lower, as a choir would
         n = int((seconds + (release or self.release)) * SR)
         out = np.zeros((n + SR // 8, 2), np.float32)
         hz, loud = 440 * 2 ** ((midi - 69) / 12), vel > .5

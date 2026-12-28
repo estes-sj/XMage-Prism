@@ -17,6 +17,8 @@ for v in g.data.vertices:
     x, y = v.co.x, v.co.y
     far = max(0, max(abs(x) / 7.4, y / 5) - 1)  # level toward the seat, where the room meets its mirror image
     v.co.z = noise.noise((x * 0.6, y * 0.6, 0)) * 0.08 + min(1.2, far * 1.1 * (0.7 + noise.noise((x * 0.5, y * 0.5, 4))))
+    if abs(x) < 6 and -7.4 < y < 3.7:  # the paving lies here: no hump of earth may come up through it
+        v.co.z -= 0.3
 g.data.materials.append(earth); bpy.ops.object.shade_smooth()
 box((0, -1.85, -0.32), (12.6, 11.7, 0.36), path, bevel=0.12)  # past the end of the room: the paving goes on in the mirror image
 box((0, 4.0, -0.1), (12.9, 0.35, 0.24), stone, bevel=0.07)

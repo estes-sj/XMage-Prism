@@ -218,6 +218,8 @@ const TOOLS_FROM = 5
 const TOOLS_WIDTH = 76
 /** the piles right of the cards, with the sort and filter button */
 const PILES_WIDTH = 276
+/** in a room each pile lies in a tray with an edge */
+const TRAYS_WIDTH = 38
 /** how much of a card shows above the bottom edge when the hand peeks: its name and picture */
 const SHOWN = 0.72
 
@@ -244,7 +246,13 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   const tools = n >= TOOLS_FROM
   const maxWidth = Math.round(200 * scale)
   const byHeight = Math.floor(cut ? (size.h - 6) / (1.4 * SHOWN) : (size.h - 14) / 1.4)
-  const row = size.w - 16 - (peek ? PILES_WIDTH : tools ? TOOLS_WIDTH : 0)
+  // High detail: the hand is held in the middle, below your board, as a slight fan
+  const fanned = useSettings((s) => s.ui.highDetail) && peek
+  const wide = size.w - 16 - (peek ? PILES_WIDTH + (fanned ? TRAYS_WIDTH : 0) : tools ? TOOLS_WIDTH : 0)
+  const leaning = fanned ? Math.min(1.3, 9 / n) : 0
+  // the top corner of the outermost cards leans out by this much: they turn about a point 30% below their foot
+  const out = (w: number) => Math.ceil(1.82 * w * Math.sin((((n - 1) / 2) * leaning * Math.PI) / 180))
+  const row = wide - 2 * out(Math.min(Math.round(200 * scale), Math.floor(wide / (0.55 * n + 0.45))))
   // overlapping cards still show more than half of each, so the middle of every card can be pointed at without the
   // spread; past the smallest size a big hand overlaps further and the spread shows the card under the pointer
   const halfShown = Math.floor(row / (0.55 * n + 0.45))
@@ -276,11 +284,9 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   }, [keyFocus, keyIndex, sorted])
   const raised = focus !== null && focus < n ? focus : keyIndex >= 0 ? keyIndex : null
   const lefts = handLayout(n, w, row, raised)
-  // High detail: the hand is held in the middle, below your board, as a slight fan
-  const fanned = useSettings((s) => s.ui.highDetail) && peek
-  const lean = (i: number) => (fanned && i !== raised ? Math.round((i - (n - 1) / 2) * Math.min(1.3, 9 / n) * 100) / 100 : 0)
+  const lean = (i: number) => (fanned && i !== raised ? Math.round((i - (n - 1) / 2) * leaning * 100) / 100 : 0)
   // measured at rest, so that the row does not shift while it spreads
-  const free = fanned && n > 0 ? Math.max(0, Math.round((row - (handLayout(n, w, row, null)[n - 1] + w)) / 2)) : 0
+  const free = fanned && n > 0 ? Math.max(0, Math.round((wide - (handLayout(n, w, row, null)[n - 1] + w)) / 2)) : 0
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
 
   return (
