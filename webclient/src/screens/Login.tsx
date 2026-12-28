@@ -170,7 +170,7 @@ export function Login() {
   const servers = [
     { value: 'here', name: 'This server', detail: location.host },
     ...(hosted ? [{ value: 'hosted', name: 'XMage Prism', detail: new URL(hosted).host }] : []),
-    ...places.remoteServers.map((r) => ({ value: `r:${r.host}:${r.port}`, name: r.name, detail: r.host })),
+    ...places.remoteServers.map((r) => ({ value: `r:${r.host}:${r.port}`, name: r.name, detail: r.otherVersion ? `${r.host}, not available right now` : r.host })),
     ...(places.remoteCustom ? [{ value: 'custom', name: 'Another server', detail: 'type its address' }] : []),
   ]
 
@@ -336,6 +336,11 @@ export function Login() {
             <small id="host-help" className="lrule bad" role="alert">
               {hostError}
             </small>
+          )}
+          {listed?.otherVersion && server === picked && (
+            <p className="lrule bad" role="status" data-testid="remote-version">
+              Signing in on {listed.name} does not work right now. It runs XMage {listed.otherVersion}, this server {places.xmageVersion}, and XMage servers only take players with the same version. It works again once this server is updated. Until then, play on “This server”.
+            </p>
           )}
           {remote && (
             <p className="muted small-text" data-testid="remote-note">

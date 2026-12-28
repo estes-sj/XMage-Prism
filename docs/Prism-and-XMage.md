@@ -47,8 +47,8 @@ Prism server.
 - **A server you run yourself.** One `docker compose up` builds the engine, the gateway and the client into one image.
   Players need only a browser, no Java. See [Running with Docker](Guide-Running-with-Docker). A public server runs at
   [xmageprism.com](https://xmageprism.com).
-- **Other XMage servers from the same client.** The sign-in page can also sign you in on the public XMage beta server, on
-  XDHS, or on any public address the server allows. See
+- **Other XMage servers from the same client.** The sign-in page can also sign you in on the public XMage beta server, or
+  on any public address the server allows. See
   [Signing in on other servers](Guide-Running-with-Docker#signing-in-on-other-servers).
 - **Prism cards.** Officially printed cards that the pinned XMage does not have yet, from sets such as Star Trek and Mystery
   Booster Commander. Each card has its own regression tests. See [Prism cards](Guide-Prism-Cards).

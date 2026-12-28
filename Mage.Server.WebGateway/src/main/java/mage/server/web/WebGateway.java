@@ -106,7 +106,8 @@ public final class WebGateway {
         app.get("/config.json", ctx -> ctx.json(java.util.Map.of("docsUrl", System.getProperty("xmage.web.docsUrl", ""),
                 "notice", java.util.Objects.requireNonNullElse(System.getenv("LOBBY_NOTICE"), ""),
                 "hostedUrl", java.util.Objects.requireNonNullElse(System.getenv("HOSTED_URL"), ""),
-                "remoteServers", RemoteServers.listed(),
+                "remoteServers", RemoteServers.offers(),
+                "xmageVersion", RemoteLink.ours(),
                 "remoteCustom", RemoteServers.customAllowed(),
                 "contact", java.util.Objects.requireNonNullElse(System.getenv("SERVER_CONTACT"), ""),
                 "turnstileSiteKey", Turnstile.siteKey())));
@@ -199,6 +200,19 @@ public final class WebGateway {
                 logger.warn("could not keep the finished matches", e);
             }
         }, 30, 30, java.util.concurrent.TimeUnit.SECONDS);
+
+        // the public server moves to each new XMage version within hours, and then refuses everyone who comes through here
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "web-gateway-remote-versions");
+            t.setDaemon(true);
+            return t;
+        }).scheduleWithFixedDelay(() -> {
+            try {
+                RemoteLink.watchVersions();
+            } catch (Exception e) {
+                logger.warn("could not ask the other servers for their version", e);
+            }
+        }, 1, 15, java.util.concurrent.TimeUnit.MINUTES);
 
         // where each printing's picture lives, read again from Scryfall's bulk file once a week, see ScryfallPrints.
         // Checked daily, so a failed read is tried again the next day instead of a week later

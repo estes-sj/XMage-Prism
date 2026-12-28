@@ -35,7 +35,7 @@ More pictures are in [`webclient/src/gallery`](webclient/src/gallery).
 The rules engine, the cards and the computer players are XMage's. Prism adds:
 
 - A server you run yourself with one `docker compose up`, or play at [xmageprism.com](https://xmageprism.com).
-- Sign-in on other XMage servers (the public XMage beta, XDHS) from the same client.
+- Sign-in on other XMage servers (the public XMage beta) from the same client.
 - Prism cards: printed cards the pinned XMage does not have yet, each with its own tests.
 - A look based on the original client, plus a 3D table, arenas and themes.
 - Computer opponents with Commander bracket decks, rollback, saved boards and replays.

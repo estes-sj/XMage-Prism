@@ -24,6 +24,16 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.9.6',
+    date: '2026-12-27',
+    items: [
+      feature('The server runs XMage 1.4.64, so signing in on the public XMage beta server works again'),
+      feature('When another XMage server runs a different version, the sign-in page says so before you try, with both versions'),
+      fix('A refused sign-in on another XMage server names the reason instead of “a value the server does not know”'),
+      feature('XDHS is no longer in the list of servers: it runs its own version of XMage, which this one cannot join'),
+    ],
+  },
+  {
     version: '0.9.5',
     date: '2026-12-25',
     items: [
