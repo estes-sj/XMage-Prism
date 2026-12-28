@@ -1,0 +1,39 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/SplitAmountAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/SplitAmountAITest.java
+new file mode 100644
+index 0000000..46be0af
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/SplitAmountAITest.java
+@@ -0,0 +1,33 @@
++package org.mage.test.AI.basic;
++
++import mage.abilities.Ability;
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import mage.game.permanent.Permanent;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: eight counters on thirteen creatures can be placed in 125970 ways, ten on twenty in twenty million.
++ * The computer listed them all and filled the memory of the server.
++ */
++public class SplitAmountAITest extends CardTestPlayerBaseAI {
++
++    @Test
++    public void test_ManyCountersOnManyCreatures() {
++        // Remove an indestructible counter: distribute eight +1/+1 counters among any number of target creatures you control
++        addCard(Zone.BATTLEFIELD, playerA, "Myojin of Towering Might", 1);
++        for (String name : new String[]{"Grizzly Bears", "Silvercoat Lion", "Elvish Visionary", "Hill Giant", "Raging Goblin", "Llanowar Elves",
++                "Wall of Wood", "Merfolk of the Pearl Trident", "Gray Ogre", "Craw Wurm", "Air Elemental", "Scryb Sprites"}) {
++            addCard(Zone.BATTLEFIELD, playerA, name, 1);
++        }
++        setStopAt(1, PhaseStep.UPKEEP);
++        execute();
++
++        Permanent myojin = getPermanent("Myojin of Towering Might", playerA);
++        Ability split = myojin.getAbilities(currentGame).stream().filter(ability -> !ability.getTargets().isEmpty()).findFirst().get();
++        int ways = split.getTargets().get(0).getTargetOptions(playerA.getId(), split, currentGame).size();
++        Assert.assertTrue("ways: " + ways, ways > 100 && ways <= 1000);
++    }
++}

@@ -1,0 +1,103 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/LandToPlayAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/LandToPlayAITest.java
+new file mode 100644
+index 0000000..db8e027
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/LandToPlayAITest.java
+@@ -0,0 +1,97 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: of lands that are worth the same a computer played a random one, now the one with the color its hand needs.
++ */
++public class LandToPlayAITest extends CardTestPlayerBaseAI {
++
++    private void play(String wanted) {
++        for (String land : new String[]{"Plains", "Island", "Swamp", "Mountain", "Forest"}) {
++            addCard(Zone.HAND, playerA, land);
++        }
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, wanted, 1);
++    }
++
++    @Test
++    public void test_Blue() {
++        addCard(Zone.BATTLEFIELD, playerA, "Wastes");
++        addCard(Zone.HAND, playerA, "Air Elemental", 2); // {3}{U}{U}
++        play("Island");
++    }
++
++    @Test
++    public void test_ColorThatIsMissing() {
++        addCard(Zone.BATTLEFIELD, playerA, "Snow-Covered Island", 2);
++        addCard(Zone.HAND, playerA, "Air Elemental", 1); // {3}{U}{U}
++        addCard(Zone.HAND, playerA, "Craw Wurm", 1); // {4}{G}{G}
++        play("Forest");
++    }
++
++    @Test
++    public void test_SlowLandWhenNothingElseToDo() {
++        addCard(Zone.BATTLEFIELD, playerA, "Snow-Covered Island", 2);
++        addCard(Zone.HAND, playerA, "Air Elemental"); // {3}{U}{U}
++        addCard(Zone.HAND, playerA, "Coastal Tower"); // enters tapped; {W} or {U}
++        addCard(Zone.HAND, playerA, "Island");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Coastal Tower", 1);
++    }
++
++    @Test
++    public void test_FastLandWithSomethingToCast() {
++        addCard(Zone.BATTLEFIELD, playerA, "Snow-Covered Forest", 1);
++        addCard(Zone.HAND, playerA, "Grizzly Bears"); // {1}{G}
++        addCard(Zone.HAND, playerA, "Elfhame Palace"); // enters tapped; {G} or {W}
++        addCard(Zone.HAND, playerA, "Forest");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Grizzly Bears", 1);
++    }
++
++    @Test
++    public void test_TerramorphicExpanse() {
++        addCard(Zone.BATTLEFIELD, playerA, "Snow-Covered Forest", 2);
++        addCard(Zone.HAND, playerA, "Craw Wurm");
++        addCard(Zone.HAND, playerA, "Terramorphic Expanse");
++        addCard(Zone.HAND, playerA, "Snow-Covered Forest");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertHandCount(playerA, "Terramorphic Expanse", 0);
++    }
++
++    @Test
++    public void test_BounceLandOnTurnTwo() {
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 1);
++        addCard(Zone.HAND, playerA, "Craw Wurm");
++        addCard(Zone.HAND, playerA, "Selesnya Sanctuary"); // enters tapped, returns a land to the hand; {T}: {G}{W}
++        addCard(Zone.HAND, playerA, "Forest");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Selesnya Sanctuary", 1);
++        assertPermanentCount(playerA, "Forest", 0);
++    }
++
++    @Test
++    public void test_NoBounceLandOnTurnOne() {
++        addCard(Zone.HAND, playerA, "Craw Wurm");
++        addCard(Zone.HAND, playerA, "Selesnya Sanctuary"); // would return itself
++        addCard(Zone.HAND, playerA, "Forest");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Forest", 1);
++    }
++}

@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/abilities/costs/CostsImpl.java b/Mage/src/main/java/mage/abilities/costs/CostsImpl.java
+index 6cb1e89..f97941a 100644
+--- a/Mage/src/main/java/mage/abilities/costs/CostsImpl.java
++++ b/Mage/src/main/java/mage/abilities/costs/CostsImpl.java
+@@ -22,7 +22,7 @@ public class CostsImpl<T extends Cost> extends ArrayList<T> implements Costs<T>
+     }
+ 
+     protected CostsImpl(final CostsImpl<T> costs) {
+-        this.ensureCapacity(costs.size());
++        super(costs.size()); // the exact size: ensureCapacity below 10 leaves room for 10
+         for (Cost cost : costs) {
+             this.add((T) cost.copy());
+         }

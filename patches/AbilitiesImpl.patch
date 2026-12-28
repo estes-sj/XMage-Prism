@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/abilities/AbilitiesImpl.java b/Mage/src/main/java/mage/abilities/AbilitiesImpl.java
+index 71083f3..79efba0 100644
+--- a/Mage/src/main/java/mage/abilities/AbilitiesImpl.java
++++ b/Mage/src/main/java/mage/abilities/AbilitiesImpl.java
+@@ -34,7 +34,7 @@ public class AbilitiesImpl<T extends Ability> extends ArrayList<T> implements Ab
+     }
+ 
+     public AbilitiesImpl(final AbilitiesImpl<T> abilities) {
+-        this.ensureCapacity(abilities.size());
++        super(abilities.size()); // the exact size: ensureCapacity below 10 leaves room for 10
+         for (T ability : abilities) {
+             this.add((T) ability.copy());
+         }

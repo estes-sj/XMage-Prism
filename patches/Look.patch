@@ -1,12 +1,13 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/Look.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/Look.java
 new file mode 100644
-index 0000000..b05b486
+index 0000000..78f9a1c
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/Look.java
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,40 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
++import mage.game.Game;
 +
 +import java.util.LinkedHashMap;
 +import java.util.List;
@@ -19,6 +20,8 @@ index 0000000..b05b486
 + */
 +class Look {
 +
++    /** the game this tree begins with */
++    final Game start;
 +    /** nodes made in this tree */
 +    int nodes;
 +    /** the first look: each move is made, resolved and scored, nothing deeper */
@@ -36,7 +39,8 @@ index 0000000..b05b486
 +    /** the best move so far, for the game to take when time is up */
 +    final AtomicReference<SimulationNode2> best;
 +
-+    Look(AtomicReference<SimulationNode2> best) {
++    Look(Game start, AtomicReference<SimulationNode2> best) {
++        this.start = start;
 +        this.best = best;
 +    }
 +}

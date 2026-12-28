@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/abilities/effects/ContinuousEffectsList.java b/Mage/src/main/java/mage/abilities/effects/ContinuousEffectsList.java
+index 5b517f5..1943691 100644
+--- a/Mage/src/main/java/mage/abilities/effects/ContinuousEffectsList.java
++++ b/Mage/src/main/java/mage/abilities/effects/ContinuousEffectsList.java
+@@ -28,7 +28,7 @@ public class ContinuousEffectsList<T extends ContinuousEffect> extends ArrayList
+     }
+ 
+     public ContinuousEffectsList(final ContinuousEffectsList<T> effects) {
+-        this.ensureCapacity(effects.size());
++        super(effects.size()); // the exact size: ensureCapacity below 10 leaves room for 10
+         for (ContinuousEffect cost : effects) {
+             this.add((T) cost.copy());
+         }

@@ -1,0 +1,75 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/XSpellAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/XSpellAITest.java
+new file mode 100644
+index 0000000..1e65d74
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/XSpellAITest.java
+@@ -0,0 +1,69 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a spell with {X} and a target counted as X = 0 in each look ahead, so it was never worth its mana.
++ */
++public class XSpellAITest extends CardTestPlayerBaseAI {
++
++    private void play() {
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    @Test
++    public void test_BlazeKillsTheCreature() {
++        addCard(Zone.HAND, playerA, "Blaze"); // {X}{R}: X damage to any target
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 6);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm"); // 6/4
++        play();
++        assertGraveyardCount(playerB, "Craw Wurm", 1);
++    }
++
++    @Test
++    public void test_BlazeKillsThePlayer() {
++        setLife(playerB, 5);
++        addCard(Zone.HAND, playerA, "Blaze");
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 6);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        play();
++        assertLife(playerB, 0);
++    }
++
++    @Test
++    public void test_ClanDefianceTakesBothModes() {
++        addCard(Zone.HAND, playerA, "Clan Defiance"); // {X}{R}{G}: X damage to a flyer, to another creature, to a player
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 1);
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 5);
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        play();
++        assertGraveyardCount(playerB, "Craw Wurm", 1);
++        assertLife(playerB, 20 - 4);
++    }
++
++    @Test
++    public void test_StrokeOfGeniusDrawsForItself() {
++        removeAllCardsFromLibrary(playerA);
++        skipInitShuffling();
++        addCard(Zone.LIBRARY, playerA, "Craw Wurm", 20);
++        addCard(Zone.HAND, playerA, "Stroke of Genius"); // {X}{2}{U}: target player draws X cards
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 6);
++        play();
++        assertHandCount(playerA, "Craw Wurm", 3);
++    }
++
++    @Test
++    public void test_HydraIsBig() {
++        addCard(Zone.HAND, playerA, "Mistcutter Hydra"); // {X}{G}: X +1/+1 counters
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 6);
++        play();
++        assertPermanentCount(playerA, "Mistcutter Hydra", 1);
++        Assert.assertEquals(5, getPermanent("Mistcutter Hydra", playerA).getPower().getValue());
++    }
++}

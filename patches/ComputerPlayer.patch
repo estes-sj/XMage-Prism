@@ -1,28 +1,44 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
-index 1aa2865..0d8e1ec 100644
+index 1aa2865..22d6725 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
-@@ -12,8 +12,10 @@ import mage.cards.decks.Deck;
+@@ -5,6 +5,7 @@ import mage.abilities.*;
+ import mage.abilities.costs.mana.*;
+ import mage.abilities.mana.ActivatedManaAbilityImpl;
+ import mage.abilities.mana.ManaOptions;
++import mage.abilities.effects.SearchEffect;
+ import mage.cards.Card;
+ import mage.cards.Cards;
+ import mage.cards.RateCard;
+@@ -12,13 +13,17 @@ import mage.cards.decks.Deck;
  import mage.cards.decks.DeckValidator;
  import mage.cards.decks.DeckValidatorFactory;
  import mage.choices.Choice;
 +import mage.choices.ChoiceColor;
++import mage.choices.ChoiceCreatureType;
  import mage.constants.*;
  import mage.filter.common.FilterLandCard;
 +import mage.filter.common.FilterLandPermanent;
  import mage.game.Game;
  import mage.game.draft.Draft;
  import mage.game.match.Match;
-@@ -27,6 +29,8 @@ import mage.players.net.UserGroup;
+ import mage.game.permanent.Permanent;
+ import mage.game.tournament.Tournament;
++import mage.player.ai.score.GameStateEvaluator2;
+ import mage.players.ManaPoolItem;
+ import mage.players.Player;
+ import mage.players.PlayerImpl;
+@@ -27,6 +32,9 @@ import mage.players.net.UserGroup;
  import mage.target.Target;
  import mage.target.TargetAmount;
  import mage.target.TargetCard;
 +import mage.target.common.TargetCardInHand;
 +import mage.target.common.TargetDiscard;
++import mage.target.common.TargetSacrifice;
  import mage.util.*;
  import mage.utils.LimitedDeckBuilder;
  import org.apache.log4j.Logger;
-@@ -35,6 +39,8 @@ import java.io.Serializable;
+@@ -35,6 +43,8 @@ import java.io.Serializable;
  import java.util.*;
  import java.util.Map.Entry;
  import java.util.function.Consumer;
@@ -31,18 +47,28 @@ index 1aa2865..0d8e1ec 100644
  import java.util.stream.Collectors;
  
  /**
-@@ -49,6 +55,10 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -49,6 +59,20 @@ public class ComputerPlayer extends PlayerImpl {
  
      private static final Logger logger = Logger.getLogger(ComputerPlayer.class);
  
-+    private static final Pattern LIFE_PRICE = Pattern.compile("(?i)\\b(?:pay|you lose) (\\d{1,6}) life");
++    /** cost tags of a spell: which alternative cost to choose (the last one is none), and how often to say yes to a kicker */
++    protected static final String PLANNED_COST = "computerPlannedCost";
++    protected static final String PLANNED_EXTRAS = "computerPlannedExtras";
++    private static final Pattern EXTRA_COST = Pattern.compile("^Pay .*\\b(?:Kicker|Multikicker|Buyback|Entwine|Replicate|Squad|Conspire|offspring)\\b.*");
++    private Integer plannedCost; // while that spell is cast
++
++    private static final int MAX_SAME_QUESTION = 10;
++    private String lastAsker; // the ability that asked last, and when
++    private final Map<String, Integer> questions = new HashMap<>(); // its questions, and how often each came
++
++    protected static final Pattern LIFE_PRICE = Pattern.compile("(?i)\\b(?:pay|you lose) (\\d{1,6}) life");
 +
 +    private static final ManaType[] COLORS = {ManaType.WHITE, ManaType.BLUE, ManaType.BLACK, ManaType.RED, ManaType.GREEN};
 +
      protected static final int PASSIVITY_PENALTY = 5; // Penalty value for doing nothing if some actions are available
  
      // debug only: set TRUE to debug simulation's code/games (on false sim thread will be stopped after few secs by timeout)
-@@ -109,15 +119,41 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -109,15 +133,41 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public boolean chooseMulligan(Game game) {
@@ -89,7 +115,34 @@ index 1aa2865..0d8e1ec 100644
      }
  
      @Override
-@@ -173,8 +209,33 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -133,6 +183,11 @@ public class ComputerPlayer extends PlayerImpl {
+     /**
+      * Default choice logic for any choose dialogs due effect's outcome and possible target priority
+      */
++    /** A computer that can look ahead knows better whose permanent an effect is for */
++    protected Outcome outcomeForTarget(Outcome outcome, Target target, Ability source, Game game) {
++        return outcome;
++    }
++
+     private boolean makeChoice(Outcome outcome, Target target, Ability source, Game game, Cards fromCards) {
+         // choose itself for starting player all the time
+         if (target.getMessage(game).equals("Select a starting player")) {
+@@ -152,7 +207,13 @@ public class ComputerPlayer extends PlayerImpl {
+             return false;
+         }
+ 
+-        PossibleTargetsSelector possibleTargetsSelector = new PossibleTargetsSelector(outcome, target, abilityControllerId, source, game);
++        // "sacrifice any number": all of them went, whatever the sacrifice gave
++        if (target instanceof TargetSacrifice && target.getMinNumberOfTargets() == 0 && target.getMaxNumberOfTargets() > 1) {
++            return false;
++        }
++
++        PossibleTargetsSelector possibleTargetsSelector = new PossibleTargetsSelector(
++                outcomeForTarget(outcome, target, source, game), target, abilityControllerId, source, game);
+         possibleTargetsSelector.findNewTargets(fromCards);
+ 
+         // nothing to choose, e.g. no valid targets
+@@ -173,8 +234,33 @@ public class ComputerPlayer extends PlayerImpl {
          // doesn't check this. After each pick, skip the candidates that are no longer possible.
          Set<UUID> stillPossible = null;
  
@@ -112,7 +165,7 @@ index 1aa2865..0d8e1ec 100644
 +        List<MageItem> badTargets = possibleTargetsSelector.getBadTargets();
 +        if (target instanceof TargetDiscard || target instanceof TargetCardInHand && outcome == Outcome.Discard) {
 +            // the least needed card first: it was the most expensive one, or the cheapest (a land) when the discard is a cost
-+            Needs needs = new Needs(game);
++            Needs needs = new Needs(true, game);
 +            Comparator<MageItem> leastNeeded = Comparator.comparingDouble(item -> item instanceof Card ? needs.of((Card) item, true) : 0);
 +            goodTargets = goodTargets.stream().sorted(leastNeeded).collect(Collectors.toList());
 +            badTargets = badTargets.stream().sorted(leastNeeded).collect(Collectors.toList());
@@ -124,7 +177,7 @@ index 1aa2865..0d8e1ec 100644
              if (stillPossible != null && !stillPossible.contains(item.getId())) {
                  continue;
              }
-@@ -185,7 +246,7 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -185,7 +271,7 @@ public class ComputerPlayer extends PlayerImpl {
              stillPossible = target.possibleTargets(abilityControllerId, source, game, fromCards);
          }
          // bad targets -- choose as low as possible
@@ -133,7 +186,7 @@ index 1aa2865..0d8e1ec 100644
              if (target.isChosen(game)) {
                  break;
              }
-@@ -199,6 +260,105 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -199,6 +285,135 @@ public class ComputerPlayer extends PlayerImpl {
          return target.isChosen(game) && !target.getTargets().isEmpty();
      }
  
@@ -157,7 +210,7 @@ index 1aa2865..0d8e1ec 100644
 +     * land it was short of. The most needed cards come first now, each one with the ones before it in mind.
 +     */
 +    private List<MageItem> sortByNeed(List<MageItem> items, int max, boolean toHand, Game game) {
-+        Needs needs = new Needs(game);
++        Needs needs = new Needs(true, game);
 +        List<MageItem> rest = new ArrayList<>(items);
 +        List<MageItem> sorted = new ArrayList<>();
 +        while (!rest.isEmpty() && sorted.size() < Math.min(max, 5)) {
@@ -182,6 +235,21 @@ index 1aa2865..0d8e1ec 100644
 +    }
 +
 +    /**
++     * Which land to play first: 0 to 20 points for the colors its cards cost and its battlefield does not give
++     */
++    protected int landNeed(Card land, Game game) {
++        return (int) Math.round(4 * new Needs(false, game).of(land, false));
++    }
++
++    /**
++     * What it gains when it cycles a card: a land too many or a card it can not pay for long goes, others only for much better
++     */
++    protected double cyclingGain(Card card, boolean forLand, Game game) {
++        Needs needs = new Needs(true, game);
++        return (forLand ? needs.landsWanted() : 3.5) - needs.of(card, true);
++    }
++
++    /**
 +     * How much it needs a card, from its lands and the colors its cards cost
 +     */
 +    private class Needs {
@@ -191,14 +259,20 @@ index 1aa2865..0d8e1ec 100644
 +        private final int[] sources = new int[COLORS.length];
 +        private int lands;
 +
-+        private Needs(Game game) {
++        private Needs(boolean landsInHand, Game game) {
 +            this.game = game;
 +            this.lands = countLands(game);
 +            countColors(getLibrary().getCards(game), wanted, 1);
-+            countColors(getHand().getCards(game), wanted, 3);
++            countColors(getHand().getCards(game), wanted, 10);
 +            this.allWanted = Math.max(1, Arrays.stream(wanted).sum());
 +            game.getBattlefield().getAllActivePermanents(playerId).forEach(permanent -> addSources(permanent, sources, game));
-+            getHand().getCards(game).stream().filter(card -> card.isLand(game)).forEach(card -> addSources(card, sources, game));
++            if (landsInHand) {
++                getHand().getCards(game).stream().filter(card -> card.isLand(game)).forEach(card -> addSources(card, sources, game));
++            }
++        }
++
++        private int landsWanted() {
++            return lands < 4 ? 8 : lands < 6 ? 4 : 0;
 +        }
 +
 +        private double of(Card card, boolean toHand) {
@@ -207,7 +281,16 @@ index 1aa2865..0d8e1ec 100644
 +            }
 +            int[] with = sources.clone();
 +            addSources(card, with, game);
-+            double need = !toHand ? 0 : lands < 4 ? 8 : lands < 6 ? 4 : 0;
++            double need = toHand ? landsWanted() : 0;
++            if (Arrays.equals(with, sources) && card.getAbilities(game).stream()
++                    .anyMatch(ability -> ability.getEffects().stream().anyMatch(SearchEffect.class::isInstance))) {
++                // Evolving Wilds: the color it is shortest of
++                double most = 0;
++                for (int i = 0; i < with.length; i++) {
++                    most = Math.max(most, 5 * wanted[i] / allWanted / (1 + sources[i]));
++                }
++                return need + most;
++            }
 +            for (int i = 0; i < with.length; i++) {
 +                need += with[i] > sources[i] ? 5 * wanted[i] / allWanted / (1 + sources[i]) : 0;
 +            }
@@ -239,7 +322,20 @@ index 1aa2865..0d8e1ec 100644
      /**
       * Default choice logic for X or amount values
       */
-@@ -240,6 +400,14 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -223,6 +438,12 @@ public class ComputerPlayer extends PlayerImpl {
+         if (isManaPay) {
+             // as X mana payment - due available mana
+             xValue = Math.max(0, getAvailableManaProducers(game).size() - source.getManaCostsToPay().getUnpaid().manaValue());
++            // {X}{X}: each X is paid twice, more than that could not be paid and the card was never cast
++            for (ManaCost cost : source.getManaCostsToPay()) {
++                if (cost instanceof VariableManaCost) {
++                    xValue /= Math.max(1, ((VariableManaCost) cost).getXInstancesCount());
++                }
++            }
+         } else {
+             // as X actions
+             xValue = RandomUtil.nextInt(realMax + 1);
+@@ -240,6 +461,14 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
@@ -254,7 +350,41 @@ index 1aa2865..0d8e1ec 100644
          return makeChoice(outcome, target, source, game, null);
      }
  
-@@ -807,6 +975,33 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -788,7 +1017,12 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     @Override
+     public int announceX(int min, int max, String message, Game game, Ability source, boolean isManaPay) {
+-        return makeChoiceAmount(min, max, game, source, isManaPay);
++        int amount = makeChoiceAmount(min, max, game, source, isManaPay);
++        // Well of Lost Dreams: cards above seven are discarded, and the mana casts what it has
++        if (isManaPay && source != null && !(source instanceof SpellAbility) && source.getRule().contains("draw")) {
++            return Math.max(min, Math.min(amount, 7 - game.getPlayer(playerId).getHand().size()));
++        }
++        return amount;
+     }
+ 
+     @Override
+@@ -800,6 +1034,19 @@ public class ComputerPlayer extends PlayerImpl {
+     public void skip() {
+     }
+ 
++    /** "Continue playing the exiled cards?" about a card that can't be played: a yes each time never ends (Runestone Caverns, Wizard's Spellbook). */
++    private boolean isAskedForEver(String message, Ability source, Game game) {
++        if (message == null || source == null || game == null) {
++            return false;
++        }
++        String asker = source.getId() + " " + game.getTurnNum() + " " + game.getTurnStepType();
++        if (!asker.equals(lastAsker)) {
++            lastAsker = asker;
++            questions.clear();
++        }
++        return questions.merge(message, 1, Integer::sum) > MAX_SAME_QUESTION;
++    }
++
+     @Override
+     public boolean chooseUse(Outcome outcome, String message, Ability source, Game game) {
+         return chooseUse(outcome, message, null, null, null, source, game);
+@@ -807,19 +1054,78 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public boolean chooseUse(Outcome outcome, String message, String secondMessage, String trueText, String falseText, Ability source, Game game) {
@@ -277,6 +407,11 @@ index 1aa2865..0d8e1ec 100644
 +            }
 +        }
 +
++        // from the hand a commander costs no tax
++        if (message != null && message.endsWith(" to command zone instead of your hand?")) {
++            return false;
++        }
++
 +        // explore: the card stays on top when it is a good next draw
 +        if (message != null && message.startsWith("Put ") && message.endsWith(" in your graveyard?")) {
 +            Card top = getLibrary().getFromTop(game);
@@ -288,7 +423,49 @@ index 1aa2865..0d8e1ec 100644
          // Be proactive! Always use abilities, the evaluation function will decide if it's good or not
          // Otherwise some abilities won't be used by AI like LoseTargetEffect that has "bad" outcome
          // but still is good when targets opponent
-@@ -857,6 +1052,10 @@ public class ComputerPlayer extends PlayerImpl {
+-        return outcome != Outcome.AIDontUseIt; // Added for Desecration Demon sacrifice ability
++        return outcome != Outcome.AIDontUseIt // Added for Desecration Demon sacrifice ability
++                && !isAskedForEver(message, source, game);
++    }
++
++    /** The answer to "Pay Kicker {4} ?" for a spell that was looked at with so many extra costs, null: not planned. */
++    protected static Boolean plannedExtra(String message, Ability source) {
++        Object left = source instanceof SpellAbility && source.getCostsTagMap() != null ? source.getCostsTagMap().get(PLANNED_EXTRAS) : null;
++        if (left == null || message == null || !EXTRA_COST.matcher(message).matches()) {
++            return null;
++        }
++        source.setCostsTag(PLANNED_EXTRAS, (Integer) left - 1);
++        return (Integer) left > 0;
++    }
++
++    @Override
++    public boolean activateAbility(ActivatedAbility ability, Game game) {
++        Integer before = plannedCost; // mana abilities are activated while a spell is paid
++        plannedCost = ability == null || ability.getCostsTagMap() == null ? null : (Integer) ability.getCostsTagMap().get(PLANNED_COST);
++        try {
++            return super.activateAbility(ability, game);
++        } finally {
++            plannedCost = before;
++        }
+     }
+ 
+     @Override
+     public boolean choose(Outcome outcome, Choice choice, Game game) {
+         //TODO: improve this
++        if (plannedCost != null && "You may choose an alternative cost".equals(choice.getMessage())
++                && choice.getKeyChoices().containsKey(plannedCost.toString())) {
++            choice.setChoiceByKey(plannedCost.toString());
++            return true;
++        }
+ 
+         // choose creature type
+         // TODO: WTF?! Creature types dialog text can changes, need to replace that code
+-        if (choice.getMessage() != null && (choice.getMessage().equals("Choose creature type") || choice.getMessage().equals("Choose a creature type"))) {
++        if (choice instanceof ChoiceCreatureType || choice.getMessage() != null && (choice.getMessage().equals("Choose creature type") || choice.getMessage().equals("Choose a creature type"))) {
+             if (chooseCreatureType(outcome, choice, game)) {
+                 return true;
+             }
+@@ -857,6 +1163,10 @@ public class ComputerPlayer extends PlayerImpl {
              }
          }
  
@@ -299,10 +476,22 @@ index 1aa2865..0d8e1ec 100644
          // choose by random
          if (!choice.isChosen()) {
              choice.setRandomChoice();
-@@ -865,6 +1064,52 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -865,59 +1175,87 @@ public class ComputerPlayer extends PlayerImpl {
          return true;
      }
  
+-    protected boolean chooseCreatureType(Outcome outcome, Choice choice, Game game) {
+-        if (outcome == Outcome.Detriment) {
+-            // choose a creature type of opponent on battlefield or graveyard
+-            for (Permanent permanent : game.getBattlefield().getActivePermanents(this.getId(), game)) {
+-                if (game.getOpponents(getId(), true).contains(permanent.getControllerId())
+-                        && permanent.getCardType(game).contains(CardType.CREATURE)
+-                        && !permanent.getSubtype(game).isEmpty()) {
+-                    if (choice.getChoices().contains(permanent.getSubtype(game).get(0).toString())) {
+-                        choice.setChoice(permanent.getSubtype(game).get(0).toString());
+-                        break;
+-                    }
+-                }
 +    /**
 +     * Fork: it was a random color. For harm and protection the color of the opponents' permanents, else the color its own
 +     * cards need most for each source of it on the battlefield (Thriving Heath, Coldsteel Heart).
@@ -318,30 +507,62 @@ index 1aa2865..0d8e1ec 100644
 +            ManaType mana = color == null || color.isColorless() ? null : ManaType.findByName(name);
 +            if (mana == null) {
 +                continue;
-+            }
+             }
+-            // or in opponent graveyard
+-            if (!choice.isChosen()) {
+-                for (UUID opponentId : game.getOpponents(getId(), true)) {
+-                    Player opponent = game.getPlayer(opponentId);
+-                    for (Card card : opponent.getGraveyard().getCards(game)) {
+-                        if (card != null && card.getCardType(game).contains(CardType.CREATURE) && !card.getSubtype(game).isEmpty()) {
+-                            if (choice.getChoices().contains(card.getSubtype(game).get(0).toString())) {
+-                                choice.setChoice(card.getSubtype(game).get(0).toString());
+-                                break;
+-                            }
+-                        }
 +            double value = 0;
 +            if (protection || harm) {
 +                for (Permanent permanent : game.getBattlefield().getAllActivePermanents()) {
 +                    if (permanent.isLand(game) || !permanent.getColor(game).shares(color)) {
 +                        continue;
-+                    }
+                     }
+-                    if (choice.isChosen()) {
+-                        break;
 +                    if (game.getOpponents(playerId, true).contains(permanent.getControllerId())) {
 +                        value += 1 + permanent.getManaValue();
 +                    } else if (harm && permanent.isControlledBy(playerId)) {
 +                        value -= 1 + permanent.getManaValue();
-+                    }
-+                }
+                     }
+                 }
+-            }
+-        } else {
+-            // choose a creature type of hand or library
+-            for (UUID cardId : this.getHand()) {
+-                Card card = game.getCard(cardId);
+-                if (card != null && card.getCardType(game).contains(CardType.CREATURE) && !card.getSubtype(game).isEmpty()) {
+-                    if (choice.getChoices().contains(card.getSubtype(game).get(0).toString())) {
+-                        choice.setChoice(card.getSubtype(game).get(0).toString());
+-                        break;
+-                    }
 +            } else {
 +                String symbol = color.toString();
 +                for (Card card : own) {
 +                    value += card.getManaCost().getText().split(symbol, -1).length - 1;
-+                }
+                 }
 +                value /= 1 + game.getBattlefield().getAllActivePermanents(playerId).stream()
 +                        .filter(permanent -> permanent.getAbilities(game).stream()
 +                                .filter(ActivatedManaAbilityImpl.class::isInstance)
 +                                .anyMatch(ability -> ((ActivatedManaAbilityImpl) ability).getProducableManaTypes(game).contains(mana)))
 +                        .count();
-+            }
+             }
+-            if (!choice.isChosen()) {
+-                for (UUID cardId : this.getLibrary().getCardList()) {
+-                    Card card = game.getCard(cardId);
+-                    if (card != null && card.getCardType(game).contains(CardType.CREATURE) && !card.getSubtype(game).isEmpty()) {
+-                        if (choice.getChoices().contains(card.getSubtype(game).get(0).toString())) {
+-                            choice.setChoice(card.getSubtype(game).get(0).toString());
+-                            break;
+-                        }
+-                    }
 +            if (value > most) {
 +                most = value;
 +                choice.setChoice(name);
@@ -349,10 +570,69 @@ index 1aa2865..0d8e1ec 100644
 +        }
 +    }
 +
-     protected boolean chooseCreatureType(Outcome outcome, Choice choice, Game game) {
-         if (outcome == Outcome.Detriment) {
-             // choose a creature type of opponent on battlefield or graveyard
-@@ -993,6 +1238,23 @@ public class ComputerPlayer extends PlayerImpl {
++    /**
++     * Fork: it was a random one of all types, the answer never reached the card. For harm the type the opponents have most
++     * of, else the own most common one: on the battlefield, in hand and in the deck, whose list a player knows.
++     */
++    protected boolean chooseCreatureType(Outcome outcome, Choice choice, Game game) {
++        boolean harm = !outcome.isGood();
++        Map<String, Integer> values = new HashMap<>();
++        for (Permanent permanent : game.getBattlefield().getAllActivePermanents()) {
++            boolean own = permanent.isControlledBy(playerId);
++            if (permanent.isCreature(game) && (own || harm)) {
++                int value = own == harm ? -20 : 20;
++                permanent.getSubtype(game).forEach(type -> values.merge(type.toString(), value, Integer::sum));
++            }
++        }
++        if (!harm) {
++            Set<Card> cards = new HashSet<>(getHand().getCards(game));
++            cards.addAll(getLibrary().getCards(game));
++            for (Card card : cards) {
++                if (card.isCreature(game)) {
++                    int value = getHand().contains(card.getId()) ? 10 : 1;
++                    card.getSubtype(game).forEach(type -> values.merge(type.toString(), value, Integer::sum));
+                 }
+             }
+         }
++        Set<String> types = choice.isKeyChoice() ? choice.getKeyChoices().keySet() : choice.getChoices();
++        String best = types.stream().filter(type -> values.getOrDefault(type, 0) > 0)
++                .max(Comparator.comparing((String type) -> values.get(type)).thenComparing(Comparator.naturalOrder())).orElse(null);
++        if (best == null) {
++            return false;
++        }
++        if (choice.isKeyChoice()) {
++            choice.setChoiceByKey(best);
++        } else {
++            choice.setChoice(best);
++        }
+         return choice.isChosen();
+     }
+ 
+@@ -933,8 +1271,21 @@ public class ComputerPlayer extends PlayerImpl {
+ 
+     @Override
+     public boolean choosePile(Outcome outcome, String message, List<? extends Card> pile1, List<? extends Card> pile2, Game game) {
+-        //TODO: improve this
+-        return true; // select left pile all the time
++        return true; // the tests of the engine count on the first pile, the real computer players weigh them
++    }
++
++    protected boolean isFirstPileBetter(Outcome outcome, List<? extends Card> pile1, List<? extends Card> pile2, Game game) {
++        // own cards for something good, or cards of an opponent for something bad: the pile worth more
++        List<Card> all = new ArrayList<>(pile1);
++        all.addAll(pile2);
++        boolean own = all.stream().allMatch(card -> playerId.equals(card.getControllerOrOwnerId()));
++        int difference = pileValue(pile1, game) - pileValue(pile2, game);
++        return own == outcome.isGood() ? difference >= 0 : difference <= 0;
++    }
++
++    private static int pileValue(List<? extends Card> pile, Game game) {
++        return pile.stream().mapToInt(card -> card instanceof Permanent
++                ? GameStateEvaluator2.evaluatePermanent((Permanent) card, game, false) : 2 + card.getManaValue()).sum();
+     }
+ 
+     @Override
+@@ -993,6 +1344,23 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public int getAmount(int min, int max, String message, Ability source, Game game) {

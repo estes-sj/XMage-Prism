@@ -64,7 +64,7 @@ const ROUND = [
 ]
 
 test('nothing is heard before the first tap; then sounds come from both sides, clean, and none stays behind', async ({ page }) => {
-  await open(page)
+  await open(page, { roomSongs: false }) // a song goes on, on purpose
   for (const step of ROUND) {
     await change(page, step)
     await page.waitForTimeout(300)

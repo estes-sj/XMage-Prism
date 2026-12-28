@@ -1,0 +1,36 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/EndlessQuestionAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/EndlessQuestionAITest.java
+new file mode 100644
+index 0000000..434318c
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/EndlessQuestionAITest.java
+@@ -0,0 +1,30 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: "Continue playing the exiled cards?" was answered with yes for ever when a card could not be played.
++ */
++public class EndlessQuestionAITest extends CardTestPlayerBaseAI {
++
++    @Test
++    public void test_SpyNetworkStopsLooking() {
++        // looks at face down creatures for as long as the player says yes
++        // (without the limit this test does not end)
++        addCard(Zone.HAND, playerA, "Spy Network");
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 1);
++        addCard(Zone.HAND, playerB, "Grinning Demon");
++        addCard(Zone.BATTLEFIELD, playerB, "Swamp", 3);
++
++        castSpell(2, PhaseStep.PRECOMBAT_MAIN, playerB, "Grinning Demon using Morph");
++        waitStackResolved(2, PhaseStep.PRECOMBAT_MAIN);
++        castSpell(2, PhaseStep.POSTCOMBAT_MAIN, playerA, "Spy Network", playerB);
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.END_TURN);
++        execute();
++        assertGraveyardCount(playerA, "Spy Network", 1);
++    }
++}

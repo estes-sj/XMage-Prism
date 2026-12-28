@@ -2,6 +2,7 @@ package mage.server.web;
 
 import io.javalin.http.Context;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -22,16 +23,22 @@ final class Paintings {
     static void handle(Context ctx) {
         String query = query(ctx.queryParam("set"), ctx.queryParam("number"), ctx.queryParam("name"));
         if (SERVICE.isEmpty() || query == null) {
-            ctx.status(404);
+            ctx.status(204); // not an error: the page shows the small art
             return;
         }
         // a new one takes half a minute, and others may be before it
         HttpRequest request = HttpRequest.newBuilder(URI.create(SERVICE + "/painting?" + query)).timeout(Duration.ofMinutes(4)).build();
         ctx.async(config -> config.timeout = 250_000, () -> {
-            HttpResponse<byte[]> got = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            HttpResponse<byte[]> got;
+            try {
+                got = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            } catch (IOException e) {
+                ctx.status(204); // the service is down or too slow
+                return;
+            }
             boolean picture = got.statusCode() == 200 && "image/webp".equals(got.headers().firstValue("Content-Type").orElse(""));
             if (!picture) {
-                ctx.status(404);
+                ctx.status(204);
                 return;
             }
             ctx.header("Cache-Control", "public, max-age=86400");

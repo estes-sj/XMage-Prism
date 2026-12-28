@@ -1,0 +1,68 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/DrawSpellAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/DrawSpellAITest.java
+new file mode 100644
+index 0000000..0ce4403
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/DrawSpellAITest.java
+@@ -0,0 +1,62 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a computer with mana to spare and nothing else to do kept its card draw and its tutors in hand for whole games.
++ */
++public class DrawSpellAITest extends CardTestPlayerBaseAI {
++
++    private void casts(String card, String land, int lands) {
++        removeAllCardsFromLibrary(playerA);
++        skipInitShuffling();
++        addCard(Zone.LIBRARY, playerA, "Craw Wurm", 20);
++        addCard(Zone.HAND, playerA, card);
++        addCard(Zone.BATTLEFIELD, playerA, land, lands);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertHandCount(playerA, card, 0);
++        assertGraveyardCount(playerA, card, 1);
++    }
++
++    @Test
++    public void test_Concentrate() {
++        casts("Concentrate", "Island", 4); // three cards
++    }
++
++    @Test
++    public void test_DiabolicTutor() {
++        casts("Diabolic Tutor", "Swamp", 4); // any card
++    }
++
++    @Test
++    public void test_Ponder() {
++        casts("Ponder", "Island", 1); // order three cards, draw one
++    }
++
++    @Test
++    public void test_Harmonize() {
++        casts("Harmonize", "Forest", 4);
++    }
++
++    @Test
++    public void test_CallToMind() {
++        addCard(Zone.GRAVEYARD, playerA, "Concentrate");
++        casts("Call to Mind", "Island", 3); // an instant or sorcery back
++    }
++
++    @Test
++    public void test_MartialImpetus() {
++        addCard(Zone.BATTLEFIELD, playerA, "Silvercoat Lion");
++        addCard(Zone.HAND, playerA, "Martial Impetus"); // +1/+1 and goaded
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 3);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Martial Impetus", 1);
++    }
++}
