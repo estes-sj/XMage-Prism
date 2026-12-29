@@ -126,7 +126,8 @@ export default function App() {
   useEffect(() => {
     if (!replay || status !== 'open' || !signedInNow || inGame) return
     useInvite.setState({ replay: null })
-    void useStore.getState().startReplay(replay)
+    if (/^[0-9a-f-]{36}$/i.test(replay)) void useStore.getState().startReplay(replay)
+    else useStore.setState({ error: 'That replay link is not complete. Ask for it again.' })
   }, [replay, status, signedInNow, inGame])
   useEffect(() => {
     if (!signedInNow) return
