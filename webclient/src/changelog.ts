@@ -50,6 +50,7 @@ export const CHANGES: Version[] = [
       feature('The stag of light in the Grove is a body you can look at from every side'),
       fix('A puzzle no longer shows a hand of Plains for a moment before its board is set'),
       fix('A crash of the server no longer loses the accounts and passwords made since it started'),
+      fix('While you wait, the line over your hand says for whom first, so a phone no longer cuts off the name'),
       fix('On a tablet, the toys and the camera buttons over the 3D table no longer cover each other'),
       fix('In the deck editor, Help and Settings stay on the screen on a tablet and with large text, and long pile names no longer run into the next pile'),
       fix('On a phone, a draft pack and sealed cards show three cards in a row, and no cards show through under the button that takes one'),

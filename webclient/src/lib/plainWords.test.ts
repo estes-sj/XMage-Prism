@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatName, matchLine, matchPlayers, playerDoing, promptText, quitDetail, thinkText } from './plainWords'
+import { formatName, matchLine, matchPlayers, playerDoing, promptText, quitDetail, thinkText, waitText } from './plainWords'
 
 const line = (players: string, result: string, me = 'Ann') => matchLine(matchPlayers(players, result), me)
 
@@ -32,4 +32,9 @@ test('says how long the computers can think', () => {
   expect(thinkText('COMPUTER_MAD', 4, 1)).toBe('Worst case 4 seconds per decision. Most take less.')
   expect(thinkText('COMPUTER_MAD', 2, 3)).toBe('Worst case 2 seconds per decision, 6 when all 3 computers think in turn. Most take less.')
   expect(thinkText('BOT:OxideV2', 4, 3)).toBe('')
+})
+
+test('the waiting line is about who, not the step', () => {
+  expect(waitText('Precombat Main - Waiting for Bob')).toBe('Waiting for Bob')
+  expect(waitText('Bob wins - what a game')).toBe('Bob wins - what a game')
 })

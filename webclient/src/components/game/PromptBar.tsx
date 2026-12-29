@@ -10,7 +10,7 @@ import { plain, Rich } from '../../lib/richText'
 import { optionIds, stepLabel, stopLabel } from './interaction'
 import { openingKind } from './Opening'
 import { askLine } from '../../lib/askSource'
-import { promptText } from '../../lib/plainWords'
+import { promptText, waitText } from '../../lib/plainWords'
 import { repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
 import { buzz, canVibrate, clearMove, notifyMove } from '../../lib/alerts'
@@ -243,7 +243,7 @@ export function PromptBar() {
   if (!shown) {
     return (
       <div className="prompt waiting" data-testid="prompt-waiting">
-        <div className="prompt-title">{game.over ? 'The game is over' : game.info ? <Rich html={game.info} /> : 'Waiting…'}</div>
+        <div className="prompt-title">{game.over ? 'The game is over' : game.info ? <Rich html={waitText(game.info)} /> : 'Waiting…'}</div>
         <div className="prompt-sub">{!game.over && state && <>{turnChip} {stepLabel(state.step)}</>}</div>
         <div className="prompt-buttons">
           {/* the result dialog was put away to look at the table */}
@@ -282,7 +282,7 @@ export function PromptBar() {
       {key && <kbd aria-hidden>{key}</kbd>}
     </button>
   )
-  const waitingTitle = game.info ? <Rich html={game.info} /> : 'Waiting…'
+  const waitingTitle = game.info ? <Rich html={waitText(game.info)} /> : 'Waiting…'
   const autoPassBox = (
     <label className="auto-pass" title="Pass priority for you on an opponent's turn. It still stops to declare blockers, or when something is on the stack to respond to.">
       <input type="checkbox" checked={autoPass} onChange={() => setUi({ autoPass: !autoPass })} data-testid="auto-pass" />{' '}

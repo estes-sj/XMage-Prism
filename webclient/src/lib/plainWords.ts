@@ -27,6 +27,9 @@ export function promptText(message: string): string {
     .replace(/\s*\[[0-9a-f]{3}\]/g, '') // the engine's short id of a card
 }
 
+/** "Precombat Main - Waiting for Bob" is "Waiting for Bob": the step is shown beside it, and on a phone it pushed the name off the line */
+export const waitText = (info: string) => info.replace(/^.* - (?=Waiting for )/, '')
+
 export const turnsText = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`
 
 export interface MatchPlayer {
