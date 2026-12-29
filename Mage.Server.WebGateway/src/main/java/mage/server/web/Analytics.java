@@ -65,10 +65,11 @@ final class Analytics {
         // "random - tavern" was picked by chance, "tavern" by the host, see TableArenas.startsIn
         ArrayNode rooms = out.putArray("rooms");
         most(games.stream().filter(g -> g.path("people").asInt() > 0 && !g.path("room").asText().isEmpty())
-                .collect(Collectors.groupingBy(g -> g.path("room").asText().replaceFirst("^random - ", "")))).forEach((room, list) -> {
+                .collect(Collectors.groupingBy(g -> g.path("room").asText()))).forEach((room, list) -> {
             ObjectNode line = rooms.addObject().put("room", room).put("games", list.size())
-                    .put("chosen", list.stream().filter(g -> !g.path("room").asText().startsWith("random")).count())
                     .put("left", list.stream().filter(g -> !g.path("roomChanges").isEmpty()).count());
+            ObjectNode to = line.putObject("movedTo");
+            list.forEach(g -> g.path("roomChanges").forEach(r -> to.put(r.asText(), to.path(r.asText()).asInt() + 1)));
             ObjectNode by = line.putObject("versions");
             list.forEach(g -> by.put(version(g), by.path(version(g)).asInt() + 1));
         });
@@ -192,7 +193,7 @@ final class Analytics {
 
         List<String> rooms = new ArrayList<>();
         sums.path("rooms").forEach(r -> {
-            if (rooms.size() < 5) rooms.add(r.path("room").asText() + ": " + r.path("games").asInt() + ", chosen " + r.path("chosen").asInt());
+            if (rooms.size() < 5) rooms.add(r.path("room").asText() + ": " + r.path("games").asInt());
         });
         Map<String, Integer> skipped = sum(day.path("skipped"));
         if (!skipped.isEmpty()) {

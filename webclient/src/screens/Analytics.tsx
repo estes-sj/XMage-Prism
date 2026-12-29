@@ -11,8 +11,8 @@ interface Data {
   days: Day[]
   /** finished games by version, whichever is picked */
   versions: Record<string, number>
-  /** `chosen` by the host, the others by chance; `left`: the table moved to another room */
-  rooms: { room: string; games: number; chosen: number; left: number; versions: Record<string, number> }[]
+  /** "random - tavern" came up by chance, "tavern" was chosen by the host; `left`: games whose table moved to another room */
+  rooms: { room: string; games: number; left: number; movedTo: Record<string, number>; versions: Record<string, number> }[]
   formats: { format: string; games: number; minutes: number }[]
   bots: { kind: string; skill: number; games: number; won: number; secondsPerTurn: number; slowestTurn: number }[]
   commanders: { name: string; games: number; won: number }[]
@@ -29,8 +29,12 @@ const sum = (days: Day[], of: (d: Day) => number | undefined) => days.reduce((n,
 const refused = (d: Day) => (d.refused?.computers ?? 0) + (d.refused?.games ?? 0)
 const cut = (d: Day) => (d.mad?.late ?? 0) + (d.mad?.memory ?? 0)
 
-/** "tavern" and "flat - nebula" as the settings name them */
-const roomName = (id: string) => ARENAS.find((a) => a.id === id.replace('flat - ', ''))?.name ?? id
+/** "tavern", "random - tavern" and "flat - nebula" with the names from the settings */
+const roomName = (id: string) => {
+  const [, how, room] = /^(?:(random|flat) - )?(.*)$/.exec(id)!
+  const name = ARENAS.find((a) => a.id === room)?.name ?? room
+  return how ? `${how === 'flat' ? 'Flat' : 'Random'} - ${name}` : name
+}
 /** a song's title and room by its file's name */
 const TRACKS = Object.fromEntries([SONGS, FINALES].flatMap((rooms) => Object.entries(rooms).flatMap(([room, list]) => list.map((t) => [t.file.slice('/music/'.length, -'.mp3'.length), { title: t.title, room }]))))
 const byVersion = (a: string, b: string) => b.localeCompare(a, undefined, { numeric: true })
@@ -63,7 +67,10 @@ export default function Analytics() {
   // a filter leaves one column of games, which the table has already
   const columns = version ? [] : versions.slice(0, 5)
   const skips = counts(days, 'skipped', version)
-  const skipsIn = (room: string) => skips.reduce((n, [song, times]) => n + (TRACKS[song]?.room === room ? times : 0), 0)
+  const skipped = skips.reduce((n, [, times]) => n + times, 0)
+  // until December 28, 2026 a random room was counted without its name
+  const rooms = data?.rooms.filter((r) => r.room !== 'random') ?? []
+  const unnamed = data?.rooms.find((r) => r.room === 'random')?.games ?? 0
   const feedback = counts(days, 'feedback', version)
   const peak = (field: Peak): Point[] => (byHour ? hourly(days, field) : days.map((d) => ({ at: new Date(d.day), value: d[field] ?? 0, release: begun[d.day] })))
   const most = (field: Peak) => Math.max(0, ...days.map((d) => d[field] ?? 0))
@@ -113,11 +120,11 @@ export default function Analytics() {
             <Table title="Computer players" head={['Bot', 'Skill', 'Games', 'Won', 'Seconds a turn', 'Slowest turn']} rows={data.bots.map((b) => [b.kind, b.skill, b.games, share(b.won, b.games), b.secondsPerTurn, `${b.slowestTurn} s`])} note="A turn's time includes waiting for people to block or answer." />
             <Table
               title="Rooms"
-              note="Chosen by the host, the others came up by chance. The share in a version tells whether a room is liked more now."
-              head={['Room', 'Games', 'Chosen', 'Moved away', 'Songs skipped', ...columns.map((v) => `Share in ${v}`)]}
-              rows={data.rooms.map((r) => [roomName(r.room), r.games, r.chosen, r.left, skipsIn(r.room), ...columns.map((v) => share(r.versions[v] ?? 0, data.rooms.reduce((n, x) => n + (x.versions[v] ?? 0), 0)))])}
+              note={`“Random” came up by chance, the others were chosen by the host. “Flat” means nobody saw the room.${unnamed ? ` Left out: ${unnamed} older ${unnamed === 1 ? 'game' : 'games'} in a random room, counted before its name was kept.` : ''}`}
+              head={['Room', 'Games', 'Moved away', 'Moved to', ...columns.map((v) => `Share in ${v}`)]}
+              rows={rooms.map((r) => [roomName(r.room), r.games, r.left, Object.entries(r.movedTo).map(([to, n]) => roomName(to) + (n > 1 ? ` ×${n}` : '')).join(', ') || '–', ...columns.map((v) => share(r.versions[v] ?? 0, rooms.reduce((n, x) => n + (x.versions[v] ?? 0), 0)))])}
             />
-            <Table title="Songs skipped most" head={['Song', 'Room', 'Skipped']} rows={skips.slice(0, 15).map(([song, n]) => [TRACKS[song]?.title ?? song, TRACKS[song] ? roomName(TRACKS[song].room) : '–', n])} />
+            <Table title="Songs skipped" note={`${skipped} in all, each under the room it belongs to. Skips count at once, rooms when a game ends.`} head={['Song', 'Room', 'Skipped']} rows={skips.slice(0, 15).map(([song, n]) => [TRACKS[song]?.title ?? song, TRACKS[song] ? roomName(TRACKS[song].room) : '–', n])} />
             <Table title="Feedback" head={['Kind', 'Sent']} rows={feedback} />
             <Table title="Formats" head={['Format', 'Games', 'Typical length']} rows={data.formats.map((f) => [f.format, f.games, `${f.minutes} min`])} />
             <Table title="Commanders people played" head={['Commander', 'Games', 'Won']} rows={data.commanders.map((c) => [c.name, c.games, share(c.won, c.games)])} />

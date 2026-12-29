@@ -204,9 +204,10 @@ class MetricsTest {
                 """);
         JsonNode sums = Analytics.games(Metrics.games(MONDAY));
         assertThat(sums.path("rooms").toString())
-                .isEqualTo("[{\"room\":\"tavern\",\"games\":2,\"chosen\":1,\"left\":1,\"versions\":{\"0.9.9\":1,\"0.10.0\":1}}]");
+                .isEqualTo("[{\"room\":\"random - tavern\",\"games\":1,\"left\":1,\"movedTo\":{\"manor\":1},\"versions\":{\"0.9.9\":1}},"
+                        + "{\"room\":\"tavern\",\"games\":1,\"left\":0,\"movedTo\":{},\"versions\":{\"0.10.0\":1}}]");
         assertThat(Analytics.message(day, Json.parse("{\"version\":\"0.9.9\"}"), sums, 40).toString())
-                .contains("New version: 0.10.0, before it was 0.9.9", "tavern: 2, chosen 1", "1 song skipped", "Idea: 1");
+                .contains("New version: 0.10.0, before it was 0.9.9", "random - tavern: 1", "tavern: 1", "1 song skipped", "Idea: 1");
     }
 
     @Test
