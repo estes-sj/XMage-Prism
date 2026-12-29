@@ -75,7 +75,7 @@ export function ReplayBar() {
     <div className={`dock-row replay-dock ${clipping ? 'clipping' : ''}`} data-testid="replay-bar">
       <div className="prompt waiting">
         <div className="prompt-title">Replay</div>
-        <div className="prompt-sub">{now && now.turn > 0 ? `Turn ${now.turn}, ${now.player} · ${stepLabel(now.step)}` : info ? <Rich html={info} /> : 'Step through the game'}</div>
+        <div className="prompt-sub">{now && now.turn > 0 ? `Turn ${now.turn}, ${now.player ? `${now.player} · ${stepLabel(now.step)}` : 'opening hands'}` : info ? <Rich html={info} /> : 'Step through the game'}</div>
       </div>
       {line && line.size > 1 && (
         <div className="timeline" data-testid="timeline">
