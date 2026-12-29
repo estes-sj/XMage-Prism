@@ -1,0 +1,46 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/cards/single/tdc/ProtectorOfTheWastesTest.java b/Mage.Tests/src/test/java/org/mage/test/cards/single/tdc/ProtectorOfTheWastesTest.java
+new file mode 100644
+index 0000000..13af9fa
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/cards/single/tdc/ProtectorOfTheWastesTest.java
+@@ -0,0 +1,40 @@
++package org.mage.test.cards.single.tdc;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBase;
++
++/**
++ * Fork: the trigger compared the source of the event, which is the spell that brings the dragon back, or null: then the
++ * game broke off, with the dragon in any zone.
++ */
++public class ProtectorOfTheWastesTest extends CardTestPlayerBase {
++
++    @Test
++    public void testTriggersWhenReanimated() {
++        addCard(Zone.GRAVEYARD, playerA, "Protector of the Wastes"); // enters or becomes monstrous: exile up to two artifacts/enchantments
++        addCard(Zone.HAND, playerA, "Reanimate");
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp");
++        addCard(Zone.BATTLEFIELD, playerB, "Sol Ring");
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Reanimate", "Protector of the Wastes");
++        addTarget(playerA, "Sol Ring");
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertPermanentCount(playerA, "Protector of the Wastes", 1);
++        assertExileCount(playerB, "Sol Ring", 1);
++    }
++
++    @Test
++    public void testTriggersWhenMonstrous() {
++        addCard(Zone.BATTLEFIELD, playerA, "Protector of the Wastes");
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 5);
++        addCard(Zone.BATTLEFIELD, playerB, "Sol Ring");
++        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{4}{W}: Monstrosity");
++        addTarget(playerA, "Sol Ring");
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertPowerToughness(playerA, "Protector of the Wastes", 8, 8);
++        assertExileCount(playerB, "Sol Ring", 1);
++    }
++}

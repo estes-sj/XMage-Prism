@@ -103,6 +103,7 @@ export const CHANGES: Version[] = [
       fix('The computer player mad suspends cards like Ancestral Vision'),
       fix('A game no longer stops when Sinister Concierge exiles a token'),
       fix('A game no longer stops when an aura loses all its abilities, as with Immovable Rod'),
+      fix('A game with Protector of the Wastes no longer breaks off, and the dragon also exiles when another card brings it onto the battlefield'),
       fix('The computer player mad still plays its other cards when one card in its hand has an error. Before, it passed the whole turn'),
       fix('The computer players play Command Tower and Exotic Orchard early. Before, they played a basic land first, even when they missed a color'),
       fix('Computer players need less memory and time for each move they think about'),
