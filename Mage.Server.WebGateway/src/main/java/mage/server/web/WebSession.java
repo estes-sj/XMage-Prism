@@ -647,6 +647,7 @@ final class WebSession {
                 reply(id, p -> {
                     p.set("messages", Json.MAPPER.valueToTree(out));
                     p.put("version", Main.getVersion().toString());
+                    p.put("released", Release.news(java.time.Instant.now()));
                 });
                 break;
             }

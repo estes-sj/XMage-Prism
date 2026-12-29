@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import pkg from './package.json' with { type: 'json' }
 
 // The dev server proxies the socket to a running gateway, e.g. GATEWAY=localhost:8080 npm run dev
 const gateway = process.env.GATEWAY ?? 'localhost:8080'
@@ -30,7 +31,8 @@ const textSize = {
 }
 
 export default defineConfig({
-  plugins: [react()],
+  // the server reads the version here, to announce a new one
+  plugins: [react(), { name: 'version', generateBundle() { this.emitFile({ type: 'asset', fileName: 'info/version.txt', source: pkg.version }) } }],
   css: { postcss: { plugins: [textSize] } },
   // the notices the bundled packages ask for, linked from #/terms
   build: { license: { fileName: 'info/web-licenses.txt' } },

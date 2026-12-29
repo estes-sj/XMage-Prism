@@ -85,6 +85,7 @@ public final class WebGateway {
             staticDir = "";
         }
         final String clientDir = staticDir;
+        if (!clientDir.isEmpty()) Release.started(java.nio.file.Path.of(clientDir, "info", "version.txt"), java.nio.file.Path.of("saved", "release.txt"), java.time.Instant.now());
 
         app = Javalin.create(config -> {
             config.showJavalinBanner = false;

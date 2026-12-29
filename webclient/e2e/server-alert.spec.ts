@@ -1,9 +1,10 @@
 import { type Page } from '@playwright/test'
 import { login, newDuel, uniqueName } from './helpers'
 import { expect, test } from './test'
+import pkg from '../package.json' with { type: 'json' }
 
 /** the server's messages as this test sets them, asked again every half second */
-async function serverSays(page: Page, messages: () => string[]) {
+async function serverSays(page: Page, messages: () => string[], released = () => '') {
   await page.routeWebSocket(/\/ws$/, (ws) => {
     const server = ws.connectToServer()
     const asked = new Set<string>()
@@ -14,7 +15,7 @@ async function serverSays(page: Page, messages: () => string[]) {
     })
     server.onMessage((m) => {
       const reply = JSON.parse(String(m))
-      if (asked.delete(reply.id)) reply.payload.messages = messages()
+      if (asked.delete(reply.id)) Object.assign(reply.payload, { messages: messages(), released: released() })
       ws.send(JSON.stringify(reply))
     })
   })
@@ -42,6 +43,22 @@ test('a server message that starts with ! is a banner on every lobby page, and c
 
   messages = ['Welcome']
   await expect(alert).toHaveCount(0)
+})
+
+test('a new version is a banner that leads to its changes, or loads them on a page from before it', async ({ page }) => {
+  let released: string = pkg.version
+  await serverSays(page, () => [], () => released)
+  await login(page, uniqueName('news'))
+  const banner = page.getByTestId('released')
+  await expect(banner).toContainText(`Version ${pkg.version} has been released`)
+  await banner.getByRole('button', { name: /see what’s changed/ }).click()
+  await expect(page.getByTestId('whats-changed')).toBeVisible()
+  await expect(banner).toHaveCount(0)
+  await page.getByTestId('nav-tables').click()
+  released = '99.0.0'
+  await expect(banner.getByRole('button', { name: /load it/ })).toBeVisible()
+  released = ''
+  await expect(banner).toHaveCount(0)
 })
 
 test('a game shows the alert for a server update once, and no other alert', async ({ page }) => {

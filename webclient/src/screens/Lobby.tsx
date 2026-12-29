@@ -1289,7 +1289,7 @@ export function Lobby() {
   const [account, setAccount] = useState<'' | 'own' | 'new'>('')
   const openAccount = () => setAccount(useStore.getState().registered ? 'own' : 'new')
   const notice = useLobbyNotice()
-  const { alerts, motd } = useServerMessages()
+  const { alerts, motd, released } = useServerMessages()
   // each page opens at its top, not where the last one was scrolled to
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -1328,6 +1328,17 @@ export function Lobby() {
           <Rich html={a} />
         </div>
       ))}
+      {released && page !== 'new' && (
+        <div className="ip-note arrive" role="status" data-testid="released">
+          Version {released} has been released.{' '}
+          {/* a page opened before the update does not have its changes */}
+          {released === CHANGES[0].version ? (
+            <button className="link" onClick={() => go('new')}>Click here to see what’s changed</button>
+          ) : (
+            <button className="link" onClick={() => location.reload()}>Click here to load it</button>
+          )}
+        </div>
+      )}
       <header className="topnav">
         <a className="brand" href="./" onClick={(e) => (e.preventDefault(), go('play'))} title="Play">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={30} height={30} />

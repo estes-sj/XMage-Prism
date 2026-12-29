@@ -189,6 +189,9 @@ docker compose exec server sed -i '/^!/d' server.msg.txt
 A new container starts without it. With your own file mounted, edit that file in place instead: `sed -i` cannot replace a
 mounted file.
 
+A new version needs no alert: for eight hours after it first starts, the lobby shows a banner that leads to What's changed.
+The server keeps the version and its first start in `saved/release.txt`.
+
 ## Card images
 
 Card pictures and mana symbols come from Scryfall, but the browser never asks Scryfall itself. It asks the gateway
