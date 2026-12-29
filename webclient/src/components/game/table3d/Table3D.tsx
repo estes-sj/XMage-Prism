@@ -1432,7 +1432,8 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
   const poses = useMemo(() => Array.from({ length: n }, (_, i) => seatPose(i, n, fine)), [n, fine])
   const bounds = useMemo(() => tableBounds(n, fine), [n, fine])
   // the stack hangs beside the table, clear of the portrait at its corner
-  const stackX = bounds.maxX + 0.7
+  // four players fill the width of the view: nearer, or the pile runs off the screen
+  const stackX = bounds.maxX + (n === 4 ? 0.25 : 0.7)
   const face = useCamera((s) => viewAngle(s.view, n))
   // creatures meet in the middle once the blocks are made. While you choose blockers they stay where you
   // click them, and once they have met they stay together until the combat ends

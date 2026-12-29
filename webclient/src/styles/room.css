@@ -250,6 +250,36 @@
   /* cards and the room lie right behind the text */
   background: linear-gradient(#0b0b0df2, #0b0b0df2);
 }
+/* with four players your own seat is the one at the right, down to this line: the stack stays below it, or it would hide the
+   lands and artifacts you pay its spell with. The whole card lies on the table and shows under the pointer */
+.in-room.hand3d[data-seats='4'] .sidebar:not(.log-full) {
+  padding-top: 69vh;
+}
+.in-room.hand3d[data-seats='4'] .sidebar:not(.log-full):has(.stack-panel.has-items) .log-panel:not(.folded) {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 104px;
+}
+/* no room for both on a lower screen: the log keeps its tabs until the stack is empty */
+@media (max-height: 950px) {
+  .in-room.hand3d[data-seats='4'] .sidebar:not(.log-full):has(.stack-panel.has-items) .log-panel:not(.folded) {
+    flex: 0 0 36px;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+.in-room.hand3d[data-seats='4'] .stack-item.next {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.in-room.hand3d[data-seats='4'] .stack-item.next .stack-art .card-tile {
+  zoom: 0.61;
+}
+.in-room.hand3d[data-seats='4'] .stack-item.next .stack-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
 /* the page's own color would cover what lies behind the board */
 html:has(.in-room) {
   background: #07090b;

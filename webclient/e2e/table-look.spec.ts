@@ -13,7 +13,8 @@ async function open(page: Page, fixture: string, query = '?noprompt', ui: Record
   await page.goto('about:blank')
   await page.goto(`/#/demo/${fixture}${query}`)
   await expect(page.getByTestId('board')).toBeVisible()
-  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  // the 3D table draws its cards itself
+  if (ui.view !== '3d') await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
   await page.waitForTimeout(600)
 }
 
@@ -202,3 +203,28 @@ test('at 200% zoom (1366x768 seen as 683x384) the table keeps its action bar and
   await expect(page.locator('body')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
 })
+
+for (const height of [768, 1080])
+  test(`in a 3D room with four players the stack stays below your lands and artifacts, ${height} px high`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width: Math.round((height * 16) / 9), height })
+    await open(page, 'board', '?noprompt&players=4', { view: '3d', highDetail: true, animations: true, calm: false, arena: 'skytemple', roomLogFolded: false })
+    const mine = await page.evaluate(() => {
+      const store = (globalThis as any).__xmageStore
+      const g = store.getState().game
+      const me = g.state.players.find((p: any) => p.you)
+      const stack = me.battlefield.slice(0, 3).map((c: any, i: number) => ({ ...c, id: `st-${i}`, targets: [] }))
+      // as a real game: only there the camera rises to the view from above
+      store.setState({ demo: false, game: { ...g, arena: 'skytemple', state: { ...g.state, stack } } })
+      return me.battlefield.map((c: any) => c.id) as string[]
+    })
+    await expect(page.getByTestId('stack-item')).toHaveCount(3)
+    // from the middle of your lowest card
+    const gap = () =>
+      page.evaluate((ids) => {
+        const low = Math.max(...ids.map((id) => window.__table3d?.screenOf(id)?.y ?? Infinity))
+        return document.querySelector('[data-testid=stack]')!.getBoundingClientRect().top - low
+      }, mine)
+    await expect.poll(gap, { timeout: 45_000 }).toBeGreaterThan(height * 0.04)
+    await expect(page.getByTestId('stack-item').first().locator('.stack-name')).toBeInViewport()
+  })
