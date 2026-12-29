@@ -1,11 +1,12 @@
 import { Ray, Vector3 } from 'three'
 import { expect, test } from 'vitest'
-import { makePokes, thingsOf, type Walls } from './poke'
+import { canKnock, makePokes, thingOf, thingsOf, type Walls } from './poke'
 import type { SolidMark } from './solid'
 
 // in the file's axes, where z is up: a candle at x 2, and a pond around x -3
 const candle = { kind: 'flame', at: [[2, 0, 1], [2, 0, 1.3]] } as unknown as SolidMark
 const pond = { kind: 'water', at: [[-4, -1, 0], [-2, -1, 0], [-2, 1, 0], [-4, 1, 0]] } as unknown as SolidMark
+type Box = Parameters<typeof canKnock>[0]
 const seed = (i: number) => (i * 0.618) % 1
 const look = (x: number, y: number) => new Ray(new Vector3(0, 4, 8), new Vector3(x, y, 0).sub(new Vector3(0, 4, 8)).normalize())
 
@@ -64,4 +65,37 @@ test('a loose thing rocks on its foot, and hides what stands behind it', () => {
 
 test('a mark whose corners are missing is left out', () => {
   expect(thingsOf([{ ...pond, at: pond.at.slice(0, 2) }, { ...pond, at: [] }])).toEqual([])
+})
+
+test('only what stands free can be knocked: no wall, door, shelf, beam or paving', () => {
+  const box = (wide: number, tall: number, deep: number, foot = 0): Box => [0, foot, 0, wide, foot + tall, deep]
+  const table = box(1.6, 0.8, 1)
+  const alone = (b: Box) => canKnock(b, [b])
+  expect(alone(box(0.6, 0.9, 0.6))).toBe(true) // a barrel
+  expect(alone(box(0.9, 2.1, 0.1))).toBe(false) // a door
+  expect(alone(box(1.9, 0.07, 0.9, 1))).toBe(false) // a shelf
+  expect(alone(box(0.3, 0.3, 2, 1))).toBe(false) // a beam
+  expect(alone(box(0.8, 0.1, 0.8))).toBe(false) // a flagstone
+  const cup = box(0.1, 0.15, 0.1, 0.8)
+  expect(alone(cup)).toBe(false) // a hook on the wall
+  expect(canKnock(cup, [table, cup])).toBe(true) // on the table it is a cup
+  const [stone, next] = [box(0.8, 0.5, 0.6), box(0.8, 0.5, 0.6, 0.5)]
+  expect(canKnock(stone, [stone, next])).toBe(false)
+  expect(canKnock(stone, [stone, box(0.8, 0.05, 0.6, 0.5)])).toBe(true) // a lid
+})
+
+test('a barrel rocks with all its staves, a wall of planks stays', () => {
+  const plank = (x: number, z = 0): Box => [x, 0, z, x + 0.1, 1, z + 0.02]
+  const barrel = [plank(0), plank(0.1), plank(0.2), plank(0, 0.3), plank(0.2, 0.3), [0, 0.5, 0, 0.3, 0.55, 0.32] as Box]
+  expect(thingOf(barrel[1], barrel)).toEqual([0, 0, 0, expect.closeTo(0.3), 1, 0.32])
+  const wall = Array.from({ length: 40 }, (_, i) => plank(i * 0.1))
+  expect(thingOf(wall[20], wall)).toBeNull()
+  const door = wall.slice(0, 9)
+  expect(thingOf(door[4], door)).toBeNull()
+})
+
+test('mist over the ground and light on a whole floor are no things', () => {
+  const sheet = (kind: string, wide: number, deep: number) => ({ kind, at: [[0, 0, 0], [wide, 0, 0], [wide, deep, 0], [0, deep, 0]] }) as unknown as SolidMark
+  expect(thingsOf([sheet('pulse', 6.4, 2), sheet('water', 18, 11), sheet('bloom', 3, 3)])).toEqual([])
+  expect(thingsOf([sheet('pulse', 2, 2), sheet('water', 3, 7)]).map((t) => t.kind)).toEqual(['pulse', 'water'])
 })

@@ -30,7 +30,6 @@ const REACH: Partial<Record<Mark['kind'], Reach>> = {
   fan: { span: 0.1, sound: 'hum' },
   bubbles: { span: 0.1, sound: 'bubble' },
   jelly: { span: 0.1, sound: 'bubble' },
-  bloom: { span: 0.1, sound: 'chime' },
   ghost: { span: 0.1, sound: 'moan' },
   rumble: { span: 0.1, sound: 'dig' },
   hand: { span: 0.1, sound: 'dig' },
@@ -112,8 +111,14 @@ export function thingsOf(marks: SolidMark[]): Thing[] {
         const small = Math.min(p[0].distanceTo(p[1]), p[1].distanceTo(p[2]))
         return [thing(middle, { ball: Math.max(0.3, Math.min(1, small * 0.5)) })]
       }
-      default:
-        return p.length < 4 ? [] : [thing(between(p[0], p[2]), { sheet: p.slice(0, 4) })]
+      default: {
+        // mist over the ground and light on a whole floor are no things
+        const long = p.length < 4 ? Infinity : Math.max(p[0].distanceTo(p[1]), p[1].distanceTo(p[2]))
+        if (long > (FLAT.has(m.kind) ? 8 : 4.5)) return []
+        const middle = between(p[0], p[2])
+        // a glow is drawn on a larger sheet than what glows
+        return [thing(middle, { sheet: p.slice(0, 4).map((q) => (m.kind === 'pulse' ? between(middle, q, 0.6) : q)) })]
+      }
     }
   })
 }
@@ -137,8 +142,72 @@ export interface Walls {
   cut: number
 }
 
-/** What the line of sight meets first of the room itself, and the thing it belongs to if that can be knocked: smaller than a wardrobe. */
-export function wallAt(ray: Ray, { place, index, piece, lo, size, cut }: Walls, from = 0.5): { far: number; loose: Loose | null } | null {
+type Box = [...P3, ...P3]
+const boxes = new WeakMap<object, Map<string, Box>>()
+const pieceKey = (piece: ArrayLike<number>, i: number) => `${piece[i * 4]},${piece[i * 4 + 1]},${piece[i * 4 + 2]},${piece[i * 4 + 3]}`
+/** The boxes around all pieces of a room, in meters: worked out at the first click. */
+function boxesOf({ place, piece, lo, size }: Walls): Map<string, Box> {
+  let all = boxes.get(piece)
+  if (all) return all
+  boxes.set(piece, (all = new Map()))
+  for (let i = 0; i < piece.length / 4; i++) {
+    const k = pieceKey(piece, i)
+    const b = all.get(k) ?? [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
+    if (!all.has(k)) all.set(k, b)
+    for (let j = 0; j < 3; j++) {
+      const v = lo[j] + (place[i * 3 + j] / 65535) * size[j]
+      b[j] = Math.min(b[j], v)
+      b[j + 3] = Math.max(b[j + 3], v)
+    }
+  }
+  return all
+}
+
+/**
+ * Whether a piece is something one can knock: compact, within reach, and standing on the floor or on another piece. Walls,
+ * doors, windows, shelves, beams, paving and what is fixed to a wall are not, nor is a stone with the next one on top.
+ */
+export function canKnock(b: Box, all: Box[]): boolean {
+  const [wide, tall, deep] = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]
+  const [thin, , long] = [wide, tall, deep].sort((x, y) => x - y)
+  if (long < 0.05 || tall > 1.5 || Math.max(wide, deep) > LARGEST || b[1] > 2.2 || b[4] < 0.2) return false
+  if (long > 0.5 && thin < long * 0.2) return false
+  const [x, z] = [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2]
+  let stands = b[1] < 0.25
+  for (const o of all) {
+    if (o === b || x < o[0] || x > o[3] || z < o[2] || z > o[5]) continue
+    if (Math.abs(o[4] - b[1]) < 0.06) stands = true
+    // a lid goes along, the next stone does not
+    if (Math.abs(o[1] - b[4]) < 0.03 && o[4] - o[1] > 0.15 && (o[3] - o[0]) * (o[5] - o[2]) > wide * deep * 0.7) return false
+  }
+  return stands
+}
+
+const LARGEST = 1.8
+/** The thing a piece belongs to: a barrel with all its staves, a chest with its lid, or the piece alone. Null if it cannot be knocked: the parts of a wall add up to more than a thing. */
+export function thingOf(b: Box, all: Box[]): Box | null {
+  const whole: Box = [...b]
+  const rest = new Set(all.filter((o) => o !== b && Math.max(o[3] - o[0], o[5] - o[2]) <= LARGEST))
+  for (let grew = true; grew; ) {
+    grew = false
+    for (const o of rest) {
+      if ([0, 1, 2].some((j) => o[j] > whole[j + 3] + 0.02 || o[j + 3] < whole[j] - 0.02)) continue
+      rest.delete(o)
+      for (let j = 0; j < 3; j++) {
+        whole[j] = Math.min(whole[j], o[j])
+        whole[j + 3] = Math.max(whole[j + 3], o[j + 3])
+      }
+      if (Math.max(whole[3] - whole[0], whole[5] - whole[2]) > LARGEST) return canKnock(b, all) ? b : null
+      grew = true
+    }
+  }
+  const others = all.filter((o) => rest.has(o) || Math.max(o[3] - o[0], o[5] - o[2]) > LARGEST)
+  return canKnock(whole, others) ? whole : canKnock(b, all) ? b : null
+}
+
+/** What the line of sight meets first of the room itself, and the thing it belongs to if that can be knocked. */
+export function wallAt(ray: Ray, walls: Walls, from = 0.5): { far: number; loose: Loose | null } | null {
+  const { place, index, piece, lo, size, cut } = walls
   // the ray on the room's own grid, so that no point needs to be worked out
   const k = size.map((v) => v / 65535)
   const [ox, oy, oz] = [0, 1, 2].map((i) => (ray.origin.getComponent(i) - lo[i]) / k[i])
@@ -169,20 +238,11 @@ export function wallAt(ray: Ray, { place, index, piece, lo, size, cut }: Walls, 
     }
   }
   if (corner < 0) return null
-  const at = corner * 4
-  if (!piece[at + 3]) return { far: near, loose: null }
-  const [min, max] = [[65535, 65535, 65535], [0, 0, 0]]
-  for (let i = 0; i < piece.length / 4; i++) {
-    if (piece[i * 4] !== piece[at] || piece[i * 4 + 1] !== piece[at + 1] || piece[i * 4 + 2] !== piece[at + 2]) continue
-    for (let j = 0; j < 3; j++) {
-      min[j] = Math.min(min[j], place[i * 3 + j])
-      max[j] = Math.max(max[j], place[i * 3 + j])
-    }
-  }
-  const [wide, tall, deep] = [0, 1, 2].map((j) => (max[j] - min[j]) * k[j])
-  const half = Math.max(wide, deep) / 2
-  const foot = new Vector3(lo[0] + ((min[0] + max[0]) / 2) * k[0], lo[1] + min[1] * k[1], lo[2] + ((min[2] + max[2]) / 2) * k[2])
-  return { far: near, loose: half > 1.3 || tall > 2.2 || Math.max(half, tall) < 0.03 ? null : { far: near, foot, half, tall } }
+  const all = boxesOf(walls)
+  const b = piece[corner * 4 + 3] ? thingOf(all.get(pieceKey(piece, corner))!, [...all.values()]) : null
+  if (!b) return { far: near, loose: null }
+  const foot = new Vector3((b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2)
+  return { far: near, loose: { far: near, foot, half: Math.max(b[3] - b[0], b[5] - b[2]) / 2, tall: b[4] - b[1] } }
 }
 
 const [spot, best] = [new Vector3(), new Vector3()]
