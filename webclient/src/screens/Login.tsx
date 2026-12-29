@@ -121,7 +121,9 @@ export function Login() {
     wasBusy.current = busy
   }, [busy])
   const [name, setName] = useState(savedName)
-  const [stay, setStay] = useState(false)
+  // a browser that stays signed in goes on doing so: signing in without the tick would end it
+  const [stay, setStay] = useState(() => savedSignIn() !== null)
+  const [otherTab, setOtherTab] = useState('')
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
   const turnstileKey = useTurnstileKey()
@@ -159,7 +161,11 @@ export function Login() {
     if (arrived) return
     arrived = true
     const saved = savedSignIn()
-    if (saved) void tabFree().then((free) => free && useStore.getState().status === 'idle' && connect(defaultGatewayUrl(), saved.name))
+    if (saved)
+      void tabFree().then((free) => {
+        if (!free) setOtherTab(saved.name)
+        else if (useStore.getState().status === 'idle') void connect(defaultGatewayUrl(), saved.name)
+      })
   }, [connect])
   const places = useSignInPlaces()
   const hosted = elsewhere(places.hostedUrl)
@@ -201,7 +207,7 @@ export function Login() {
   const passwordField = (
     <label>
       <span className="lbl">Password</span>
-      <input ref={pwRef} type="password" value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => touch('pw')} aria-invalid={!!(touched.pw && pwError)} aria-describedby={creating ? 'pw-help' : undefined} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : remote ? 'only if that server asks for one' : 'only if the name is registered'} />
+      <input ref={pwRef} type="password" value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => touch('pw')} aria-invalid={!!(touched.pw && pwError)} aria-describedby={creating ? 'pw-help' : undefined} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : remote ? 'only if that server asks for one' : tokenFor(name) ? 'not needed, saved on this device' : 'only if the name is registered'} />
       {creating && (
         <small id="pw-help" className={`lrule ${touched.pw && pwError ? 'bad' : ''}`} data-testid="pw-help" aria-live="polite">
           {touched.pw && pwError ? pwError : 'At least 8 characters'}
@@ -308,6 +314,11 @@ export function Login() {
           {checking && server !== 'hosted' && checkAsked && !turnstile && (
             <small className="lrule" role="status" data-testid="check-help">
               If Cloudflare asks, tick the box above: you go in as soon as it passes
+            </small>
+          )}
+          {otherTab && !creating && !remote && server === 'here' && name === otherTab && (
+            <small className="lrule" role="status" data-testid="other-tab">
+              {otherTab} is signed in in another tab. Enter the lobby moves you here, no password needed
             </small>
           )}
           <button className="play lgo" disabled={busy || waiting}>

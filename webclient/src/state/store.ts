@@ -587,6 +587,7 @@ let reactionKey = 0
         if (connected) {
           keepRestoreId(username, loginRemote, newRestoreId)
           if (signInToken) keepSignIn(username, signInToken)
+          holdTab()
           set({ reconnecting: false, retry: null, error: null })
           if (registered && !loginRemote) syncSettings(username, accountSettings ?? null)
           void get().refreshLobby()

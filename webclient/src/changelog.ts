@@ -53,6 +53,7 @@ export const CHANGES: Version[] = [
       feature('The lobby says once when the Terms or Privacy page changed, with a short list of what is new'),
       feature('You have an inbox: when the people who run the server answer your feedback, only you see it there. Open it from the menu under your name. A guest finds an answer in the same browser, for 30 days'),
       feature('Feedback also sends your browser, screen size and graphics settings, so problems are easier to find. The form shows what goes along'),
+      fix('Stay signed in also works on a refresh when another tab was signed in before. The tick stays on where you used it, and the sign-in page says when another tab has your name'),
       fix('On a phone, your hand no longer slides off the screen when your box fills up with mana or commander damage'),
       fix('On a phone held upright, the button that moves your commander to the command zone is no longer cut off'),
       fix('Hand card size now works on the flat board: the hand gets higher and its cards larger'),

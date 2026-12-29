@@ -38,7 +38,8 @@ let letGo: (() => void) | null = null
 
 export function holdTab() {
   if (letGo || typeof navigator === 'undefined') return
-  void navigator.locks?.request(LOCK, { ifAvailable: true }, (lock) => (lock ? new Promise<void>((done) => (letGo = done)) : undefined)).catch(() => undefined)
+  // steal: the name moved here, so the tab it left must not keep this one waiting after a reload. That tab ends in the catch
+  void navigator.locks?.request(LOCK, { steal: true }, () => new Promise<void>((done) => (letGo = done))).catch(() => (letGo = null))
 }
 
 export function releaseTab() {

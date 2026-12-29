@@ -330,9 +330,16 @@ test('a second tab waits, and signing out everywhere else ends the other browser
   await tab.waitForTimeout(2500)
   await expect(tab.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
   await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
+  await expect(tab.getByTestId('other-tab')).toContainText(name)
+  await expect(tab.getByLabel('Stay signed in on this device')).toBeChecked()
   // one press is enough, with no password
   await tab.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(tab.getByText(`Signed in as ${name}`)).toBeAttached()
+  // now this is the signed-in tab: a refresh comes back by itself while the first one is still open
+  for (let i = 0; i < 2; i++) {
+    await tab.reload()
+    await expect(tab.getByText(`Signed in as ${name}`)).toBeAttached()
+  }
   await page.close()
 
   const other = await browser.newContext()
