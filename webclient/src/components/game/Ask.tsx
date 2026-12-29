@@ -181,7 +181,8 @@ function Panel({ card, under, title, question, children, footer, testId, low, ba
       <header className={`ask-top ${card ? '' : 'bare'} ${under ? 'two' : ''}`} onClick={() => place === 'sheet' && folded && setFolded(false)}>
         {picture}
         <div className="ask-said" {...drag}>
-          <h2 id={head}>{name ?? title}</h2>
+          {/* a whole sentence of rules is set as text: in title letters it left no room for the answers on a low screen */}
+          <h2 id={head} ref={(e) => void e?.classList.toggle('long', (e.textContent ?? '').length > 70)}>{name ?? title}</h2>
           {(name || question !== title) && question && <p>{question}</p>}
         </div>
         {place === 'window' && (

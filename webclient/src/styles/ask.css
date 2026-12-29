@@ -60,6 +60,9 @@
   text-transform: none;
   overflow-wrap: anywhere;
 }
+.ask-panel .ask-top .ask-said h2.long {
+  font: 600 17px/1.35 var(--ui);
+}
 .ask-top p {
   margin: 3px 0 0;
   color: var(--muted);
