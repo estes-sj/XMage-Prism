@@ -67,6 +67,26 @@ function useHash(): string {
   return hash
 }
 
+/**
+ * The browser's Back button, or a swipe on a phone, would leave the site in the middle of a game: it stays, and says how to
+ * leave. One entry of our own lies on top of the history for that; an address after the # still opens as always.
+ */
+function useStayInGame(on: boolean) {
+  useEffect(() => {
+    if (!on) return
+    const hold = () => (history.state as { game?: true } | null)?.game || history.pushState({ game: true }, '')
+    hold()
+    const { hash } = location
+    const back = () => {
+      if (location.hash !== hash) return
+      hold()
+      useStore.setState({ notice: { ok: true, text: 'You are still in the game. To leave it, open the Game menu.', at: Date.now() } })
+    }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [on])
+}
+
 type Screen = 'login' | 'lobby' | 'editor' | 'game'
 
 /**
@@ -93,6 +113,7 @@ export default function App() {
   const reconnecting = useStore((s) => s.reconnecting)
   const username = useStore((s) => s.username)
   const inGame = useStore((s) => s.game !== null)
+  useStayInGame(inGame && !demo)
   const editing = useUi((s) => s.deckEditorOpen)
   const closeEditor = useUi((s) => s.setDeckEditorOpen)
   const setupOpen = useUi((s) => s.setupOpen)

@@ -374,6 +374,10 @@ test('a reload in a game comes straight back to the board for a player who stays
   }
   await page.reload()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  // and the browser's Back still stays in the game
+  await page.goBack()
+  await expect(page.getByTestId('notice')).toContainText('still in the game')
+  await expect(page.getByTestId('board')).toBeVisible()
   // a slow start may still show the opening hand, which covers the bar
   await expect(page.locator(':is(.hand, [data-testid=opening-hand]) .card-tile:visible').first()).toBeVisible({ timeout: 20_000 })
 })

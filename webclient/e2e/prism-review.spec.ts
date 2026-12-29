@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { type Page } from '@playwright/test'
+import { CHANGES } from '../src/changelog'
 import { expect, test } from './test'
 import { login, playStep, uniqueName } from './helpers'
 
@@ -973,11 +974,14 @@ test('H2: release notes open short, expand per release, and keep the chosen page
   const top = panel.locator('.wc-day').first()
   await expect(top.locator('figure')).toHaveCount(3)
   await expect(top.locator('.wc-summary dt').first()).toBeVisible()
-  await expect(top.locator('li')).toHaveCount(5)
-  const more = top.getByTestId('wc-more')
-  const n = Number(/Show (\d+) more/.exec((await more.textContent()) ?? '')?.[1])
-  await more.click()
-  await expect(top.locator('li')).toHaveCount(5 + n)
+  const lines = CHANGES[0].items.length
+  await expect(top.locator('li')).toHaveCount(Math.min(5, lines))
+  if (lines > 5) {
+    const more = top.getByTestId('wc-more')
+    await expect(more).toContainText(`Show ${lines - 5} more`)
+    await more.click()
+    await expect(top.locator('li')).toHaveCount(lines)
+  }
   await expect(top.getByTestId('wc-more')).toHaveCount(0)
   // the pager is under the notes as well, and the chosen page survives a visit to the gallery
   await older.click()
