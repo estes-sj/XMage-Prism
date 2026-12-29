@@ -174,12 +174,18 @@ final class Metrics {
             }
             long now = System.nanoTime();
             Turns turns = game.getActivePlayerId() == null ? null : run.bots.get(game.getActivePlayerId());
-            if (turns != null && !game.hasEnded()) turns.add(game.getTurnNum(), (now - run.last) / 1e9);
+            if (turns != null && !game.hasEnded()) turns.add(game.getTurnNum(), waitsForPeople(run) ? 0 : (now - run.last) / 1e9);
             run.last = now;
             if (game.hasEnded()) finish(run);
         } catch (IOException | RuntimeException e) {
             logger.warn("could not count a game", e); // counting must never stop the saved boards
         }
+    }
+
+    /** The game waits for a person's answer: no bot's time. An outside bot is a person to the engine, but not to the count. */
+    private static boolean waitsForPeople(Run run) {
+        return run.game.getPlayers().values().stream()
+                .anyMatch(p -> !run.bots.containsKey(p.getId()) && Boolean.TRUE.equals(GameSnapshots.field(p, "responseOpenedForAnswer")));
     }
 
     /** The games that are still there: any other is over, also when it went without an end. */
@@ -242,8 +248,8 @@ final class Metrics {
                 run.people.add(p.getName());
             } else {
                 run.bots.put(p.getId(), new Turns());
-                // the computers of the engine keep only their time limit, a multiple of the skill
-                int skill = "mad".equals(kind) ? number(GameSnapshots.field(p, "maxThinkTimeSecs")) / 3
+                // the computers of the engine keep only their time limit, which follows from the skill
+                int skill = "mad".equals(kind) ? number(GameSnapshots.field(p, "maxThinkTimeSecs")) // our patch: a second for each skill
                         : "montecarlo".equals(kind) ? number(GameSnapshots.field(p, "maxThinkTime")) / 2
                         : botSkills.getOrDefault(p.getName(), 0);
                 seat.put("skill", skill);

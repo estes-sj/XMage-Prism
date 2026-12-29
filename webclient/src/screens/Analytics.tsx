@@ -133,7 +133,7 @@ export default function Analytics() {
             </select>
           </label>
           <div className="an-tables">
-            <Table title="Computer players" head={['Bot', 'Skill', 'Games', 'Won', 'Seconds a turn', 'Slowest turn']} rows={data.bots.map((b) => [b.kind, b.skill, b.games, share(b.won, b.games), b.secondsPerTurn, `${b.slowestTurn} s`])} note="A turn's time includes waiting for people to block or answer." />
+            <Table title="Computer players" head={['Bot', 'Skill', 'Games', 'Won', 'Seconds a turn', 'Slowest turn']} rows={data.bots.map((b) => [b.kind, b.skill, b.games, share(b.won, b.games), b.secondsPerTurn, `${b.slowestTurn} s`])} note="A turn's time leaves out the wait for a person's answer. Version 0.10.0 still counted that wait, and showed mad's skill as a third of the real one." />
             <Table
               title="Rooms"
               note={`“Random” came up by chance, the others were chosen by the host. “Flat” means nobody saw the room.${unnamed ? ` Left out: ${unnamed} older ${unnamed === 1 ? 'game' : 'games'} in a random room, counted before its name was kept.` : ''}`}

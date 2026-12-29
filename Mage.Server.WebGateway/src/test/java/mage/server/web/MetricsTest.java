@@ -127,7 +127,8 @@ class MetricsTest {
     void madStillSaysWhatIsCounted() throws Exception {
         Path patch = Path.of("..", "patches", "ComputerPlayer6.patch");
         Assumptions.assumeTrue(Files.exists(patch));
-        assertThat(Files.readString(patch)).contains(Metrics.MAD_SAYS.get("memory"));
+        assertThat(Files.readString(patch)).contains(Metrics.MAD_SAYS.get("memory"))
+                .contains("+        maxThinkTimeSecs = skill;"); // Metrics reads the skill from it
     }
 
     @Test
