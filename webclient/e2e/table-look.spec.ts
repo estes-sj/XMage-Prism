@@ -110,15 +110,17 @@ test('the zone piles sit beside the hand, the library shows the card back', asyn
 })
 
 test('in a room a large hand leaves its buttons free, and the piles stand whole on a low screen too', async ({ page }) => {
-  for (const [width, height] of [[1500, 860], [1280, 720], [1366, 640]]) {
+  for (const [width, height, textSize] of [[1500, 860, 1], [1280, 720, 1], [1366, 640, 1], [1024, 780, 1.3]]) {
     await page.setViewportSize({ width, height })
-    await open(page, 'board', '?noprompt', { arena: 'grove', showRooms: true, highDetail: false, view: '2d' })
+    await open(page, 'board', '?noprompt', { arena: 'grove', showRooms: true, highDetail: false, view: '2d', textSize })
     // a click only lands when no card lies over the button
     await page.getByTestId('hand-tools-open').click({ position: { x: 4, y: 10 }, timeout: 5000 })
     for (const pile of await page.locator('.zone-piles .pile').all()) {
       const box = (await pile.boundingBox())!
       expect(box.y + box.height, `${width}x${height}`).toBeLessThanOrEqual(height)
     }
+    // no name runs into the next pile, with large text neither
+    for (const name of await page.locator('.zone-piles .pile-name').all()) expect(await name.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
   }
 })
 

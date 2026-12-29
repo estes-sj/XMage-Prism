@@ -566,11 +566,13 @@ html:has(.in-room) :is(body, #root) {
   border-radius: 6px;
   background: linear-gradient(#2a2420, #120f0d);
   color: color-mix(in srgb, var(--edge-hi) 45%, #fff);
-  font: 700 9.5px/1.25 'Xm Display', serif;
+  /* engraved on a plate of one width: calc keeps it out of the Comfort setting's larger text, which ran into the next pile */
+  font: 700 calc(11px)/1.25 'Xm Display', serif;
+  letter-spacing: -0.03em;
 }
 :is(.in-room, .in-flat) .zone-piles .pile-name b {
   color: #fff;
-  font: 700 14px/1.1 'Xm Text', sans-serif;
+  font: 700 calc(15px)/1.1 'Xm Text', sans-serif;
 }
 :is(.in-room, .in-flat) .pile-cards.empty {
   border: 1px solid var(--edge);
@@ -601,9 +603,9 @@ html:has(.in-room) :is(body, #root) {
   border-radius: 7px;
   background: linear-gradient(color-mix(in srgb, var(--edge) 20%, #0b0b0dcc), #0b0b0dcc);
 }
-/* on a low screen the card shrinks, so the tray keeps its foot above the bottom edge */
+/* where the hand is low the card shrinks with it, so the tray keeps its foot above the bottom edge */
 :is(.in-room, .in-flat) .zone-piles .pile-cards {
-  width: min(52px, 8.5vh - 18px);
+  width: min(52px, (var(--dock-row) - 121px) * 0.71);
 }
 :is(.in-room, .in-flat) .zone-piles button.pile:hover {
   border-color: var(--edge-hi);
