@@ -5,7 +5,7 @@ Scripts that drive a running server. Node 22 or newer, no dependencies.
 | Script | What it checks |
 |---|---|
 | `metrics.mjs <folder> [days]` | What the server counted, without names (`saved/metrics`): players and tables online, peaks and averages, games per player, how long games and bots take, commanders, who comes back. The file says how to fetch the folder |
-| `answer.mjs <container> <name> <title> <answer>` | Puts an answer to feedback into the inbox of a registered player, without an account in `FEEDBACK_NAMES` |
+| `answer.mjs <container> <name> <title> <answer>` | Puts an answer to feedback into the inbox of a registered player, or of a guest by the number in the Discord post, without an account in `FEEDBACK_NAMES` |
 | `smoke.mjs [url] [name]` | Login, server state, game types |
 | `scryfall-bulk.mjs` | Reads Scryfall's Default Cards bulk file and writes the deck editor's tables: `webclient/src/images/foreign-prints.json` (printings with no English version) and `card-tokens.json` (the tokens each card makes). Rerun after a set update. The server reads the same file on its own once a week for picture addresses (see `ScryfallPrints.java`), but these two tables are built into the client, so they still need this script |
 | `image-load.mjs [base] [list]` | Times a cold board: asks the picture proxy for every card of `krenko-prints.txt` the way the client does, six at a time. Run it on a stack with an empty image volume |

@@ -15,7 +15,7 @@ export function EndFeedback({ gameId, about }: { gameId: string; about: string }
     setBusy(true)
     setProblem('')
     try {
-      await useStore.getState().rpc('feedback', { type: 'After a game', title: about, message: now.text, device: await aboutDevice() })
+      await useStore.getState().sendFeedback({ type: 'After a game', title: about, message: now.text, device: await aboutDevice() })
       change({ sent: true })
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e))

@@ -155,6 +155,7 @@ final class GameSnapshots {
             lastPrune = System.currentTimeMillis();
             pruneOld();
             FinishedStore.pruneReplays();
+            InboxStore.pruneGuests();
         }
     }
 

@@ -1,10 +1,11 @@
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
 import { login, uniqueName } from './helpers'
 
 // Needs a server whose FEEDBACK_NAMES holds this name, still free: it is registered here
 const BOSS = process.env.FEEDBACK_NAME ?? ''
-test.skip(!BOSS, 'set FEEDBACK_NAME to a free name from the server\'s FEEDBACK_NAMES')
 
 async function register(page: Page, name: string) {
   await page.addInitScript(() => localStorage.setItem('xmage.setupDone', '1'))
@@ -21,6 +22,7 @@ const rpc = (page: Page, what: string, payload: object) =>
   page.evaluate(([w, p]) => (globalThis as any).__xmageStore.getState().rpc(w, p).then(() => 'ok', (e: Error) => e.message), [what, payload] as const)
 
 test('an answer to feedback reaches the inbox of its player only', async ({ page, browser }) => {
+  test.skip(!BOSS, 'set FEEDBACK_NAME to a free name from the server\'s FEEDBACK_NAMES')
   const [ann, bob, guest] = [uniqueName('an'), uniqueName('bo'), uniqueName('gu')]
   const [other, visitor, boss] = await Promise.all([1, 2, 3].map(async () => (await browser.newContext()).newPage()))
   await register(page, ann)
@@ -58,4 +60,43 @@ test('an answer to feedback reaches the inbox of its player only', async ({ page
   await expect(page.getByTestId('inbox-bar')).toHaveCount(0)
   await expect(other.getByTestId('inbox-bar')).toHaveCount(0)
   expect(await other.evaluate(() => (globalThis as any).__xmageStore.getState().inbox.messages)).toEqual([])
+})
+
+test('a guest finds the answer in the same browser under any name, and an account made there keeps it', async ({ page, browser }) => {
+  const box = process.env.DEV_CONTAINER ?? ''
+  test.skip(!box, 'set DEV_CONTAINER to the server\'s container')
+  const ann = uniqueName('gu')
+  await login(page, ann)
+  await page.getByTestId('user-menu').click()
+  await page.getByRole('menuitem', { name: 'Send feedback' }).click()
+  const form = page.getByTestId('feedback')
+  await expect(form).toContainText('in this browser, for 30 days')
+  await form.getByLabel('Title').fill('My hand')
+  await form.getByLabel(/Message|What happened/).fill('I cannot click it')
+  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-guest.png` })
+  // the server takes one message every five seconds
+  await expect(async () => {
+    if (await page.getByTestId('feedback-send').isVisible()) await page.getByTestId('feedback-send').click()
+    await expect(page.getByTestId('feedback-done')).toBeVisible({ timeout: 2000 })
+  }).toPass({ intervals: [3000], timeout: 30_000 })
+  const key = await page.evaluate(() => localStorage.getItem('xmage.guestInbox')!)
+  const number = `guest-${createHash('sha256').update(key).digest('hex').slice(0, 16)}`
+  execFileSync('node', ['../Mage.Server.WebGateway/tools/answer.mjs', box, number, 'My hand', 'Fixed in 0.10.0'])
+
+  // the next one to take the name reads nothing
+  await page.evaluate(() => (globalThis as any).__xmageStore.getState().disconnect())
+  const other = await (await browser.newContext()).newPage()
+  await login(other, ann)
+  await other.waitForTimeout(1000)
+  await expect(other.getByTestId('inbox-bar')).toHaveCount(0)
+
+  // the same browser does, also under another name, and the account made there takes it along
+  await login(page, uniqueName('gv'))
+  await expect(page.getByTestId('inbox-bar')).toBeVisible()
+  await page.evaluate(() => (globalThis as any).__xmageStore.getState().disconnect())
+  await register(page, uniqueName('ac'))
+  await page.getByTestId('inbox-bar').getByRole('button', { name: 'Read' }).click()
+  await expect(page.getByTestId('inbox-message')).toContainText('Fixed in 0.10.0')
+  await expect(page.getByTestId('inbox')).toContainText('Only you see this')
+  await expect.poll(() => rpc(page, 'inbox', {})).toBe('ok')
 })

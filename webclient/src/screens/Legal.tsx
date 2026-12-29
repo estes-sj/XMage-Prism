@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { FAN_NOTICE, useContact } from '../lib/useDocs'
 
 /** the day the words below last changed */
-const DATE = 'December 27, 2026'
+const DATE = 'December 28, 2026'
 
 /** Who to write to: the server's SERVER_CONTACT, or the Feedback dialog, which a guest can use too. */
 function Contact() {
@@ -78,7 +78,7 @@ const KEPT: [string, string, string][] = [
   ['Saved boards of running games', 'To bring a game back after a restart', '30 days'],
   ['Chat', 'To show it to the others. Lines between you and a player go along when one of you reports the other', 'Not saved, except in a report'],
   ['Feedback and reports: your text, pictures, name, IP address and the contact you typed; with feedback also your browser, device, screen size and graphics settings', 'To answer you and to fix things', 'Until you delete the account or ask us to delete them'],
-  ['Answers to your feedback, in your inbox', 'So only you read them', 'The last 50, until you delete the account'],
+  ['Answers to your feedback, in your inbox', 'So only you read them', 'The last 50, until you delete the account. A guest’s belong to the browser and go 30 days after the last feedback or answer'],
   ['Your IP address', 'To limit wrong passwords and spam, and to check that you are a person', 'In memory while the server runs; saved only with feedback'],
   ['Errors of the page: what broke, the browser and version', 'To fix bugs. No name and no IP address', 'Until newer ones take their place'],
   [
@@ -117,7 +117,7 @@ function Privacy() {
       <p>Backups, and the logs of a web server in front of this one, may hold some of this a while longer.</p>
       <h2>In your browser</h2>
       <p>
-        Your settings, a guest’s decks, your name and the saved sign-in are kept in your browser’s storage, because the page needs them. We set no tracking cookies. Clearing the site’s data in your browser removes them.
+        Your settings, a guest’s decks, your name, the saved sign-in and the key to a guest’s inbox are kept in your browser’s storage, because the page needs them. We set no tracking cookies. Clearing the site’s data in your browser removes them.
       </p>
       <h2>Who else gets something</h2>
       <p>Which of these are in use depends on how this server is set up.</p>

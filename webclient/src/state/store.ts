@@ -1,3 +1,4 @@
+import { guestInbox, openGuestInbox } from '../lib/guestInbox'
 import { seatsNow } from '../lib/botSeats'
 import { confirmBox } from '../lib/ask'
 import { boardSet, usePuzzle } from '../lib/puzzle'
@@ -267,6 +268,8 @@ interface Store {
   /** an account's inbox; null until asked for */
   inbox: Inbox | null
   inboxCall: (what: 'inbox' | 'inboxRead') => Promise<void>
+  /** sends feedback; a guest's opens an inbox for this browser */
+  sendFeedback: (feedback: { type: string; title: string; message: string; contact?: string; device?: string; images?: { data: string }[] }) => Promise<void>
   /** friends, friendAsk, friendAnswer or friendEnd: each answers with the new list */
   friendCall: (what: string, payload?: Record<string, unknown>) => Promise<void>
   /** asks the engine why a card in the hand cannot be played now, and shows it with the prompt */
@@ -1360,8 +1363,13 @@ let reactionKey = 0
       set({ friends: (await client.call<{ friends: Friends }>(what, payload)).friends })
     },
 
+    async sendFeedback(feedback) {
+      await client.call('feedback', get().registered ? feedback : { ...feedback, key: openGuestInbox() })
+      if (!get().remote) void get().inboxCall('inbox').catch(() => undefined)
+    },
+
     async inboxCall(what) {
-      set({ inbox: await client.call<Inbox>(what, {}) })
+      set({ inbox: await client.call<Inbox>(what, { key: guestInbox() }) })
     },
 
     async whyNot(cardId) {
