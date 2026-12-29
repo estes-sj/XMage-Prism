@@ -530,6 +530,16 @@ function softPicture(kind: 'cloud' | 'beam') {
 /** The spells and abilities that wait: the next to resolve in front in a gold frame, the rest behind it with their names in sight, over a lit ring. */
 export function FloatingStack({ stack, x, z }: { stack: Game['stack']; x: number; z: number }) {
   const ref = useFacing()
+  // seen from above with four players the table fills the view: the pile comes in as far as its right edge would be cut off
+  useFrame(({ camera }) => {
+    const g = ref.current
+    if (!g?.parent) return
+    g.position.set(0, 2.35, 0)
+    const at = g.parent.localToWorld(spot.copy(g.position)).applyMatrix4(camera.matrixWorldInverse)
+    const m = camera.projectionMatrix.elements
+    const over = at.x + 1.4 + (at.z * (0.985 + m[8])) / m[0]
+    if (over > 0) g.position.addScaledVector(spot.setFromMatrixColumn(camera.matrixWorld, 0), -over)
+  })
   const hover = useHover((s) => s.cardId)
   // the state lists the entry that resolves next first
   const shown = stack.slice(0, 5)
@@ -555,8 +565,11 @@ export function FloatingStack({ stack, x, z }: { stack: Game['stack']; x: number
         {shown.map((card, k) => (
           <StackCard key={card.id} card={card} k={k} up={hover === card.id} />
         ))}
+        {/* under the front card, and along with it; its right end stays within the card's, or it runs off the view */}
+        <group position={[-0.9, -2.3, 0.05]}>
+          {stack.length > 1 && <Chip text={more ? `${stack.length} waiting, 5 shown` : `${stack.length} on the stack`} x={0} z={0} h={0.42} />}
+        </group>
       </group>
-      {stack.length > 1 && <Chip text={more ? `${stack.length} waiting, 5 shown` : `${stack.length} on the stack`} x={0} z={1.5} h={0.42} />}
     </group>
   )
 }

@@ -41,6 +41,7 @@ export const CHANGES: Version[] = [
     ],
     items: [
       feature('Things in the 3D rooms answer a click, each with its own sound: fires flare up, candles nearly go out, ponds make rings, gears spin, the bard strums, and loose things such as vases and chests rock. Needs High detail and animations'),
+      fix('The pile of spells at the 3D table is no longer cut off at the right edge, and the label that counts them is always readable'),
       fix('The gauntlet, sealed and draft runs, and your solved puzzles belong to your account: another account in the same browser no longer sees them. A guest who creates an account takes them along'),
     ],
   },
