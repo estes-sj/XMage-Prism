@@ -44,7 +44,7 @@ export interface LayoutOptions {
   shareRows?: boolean
   /** lands grouped by name in a row behind the other permanents, see the top of the file */
   rows?: boolean
-  /** artifacts that are not creatures go in the lands' row */
+  /** artifacts that are not creatures go in the lands' row, to the right of them */
   artifactsWithLands?: boolean
   /** height over width of a card, default CARD_ASPECT; a compact landscape tile is turned only a little when tapped */
   aspect?: number
@@ -217,8 +217,10 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
     return { cards: [card], attachments: 0, columns: 0 }
   }
 
-  const allLands = options.rows ? landPiles() : createStacks('land')
-  const allCreatures = createStacks('creature')
+  // artifacts in the lands' row stay to the right of the lands, whatever came down first
+  const allLands = (options.rows ? landPiles() : createStacks('land')).sort((a, b) => Number(isLand(b.cards[0])) - Number(isLand(a.cards[0])))
+  // in rows a land that is a creature stands with the lands (landPiles), and must not hold a second place here
+  const allCreatures = createStacks('creature').filter((s) => !options.rows || !isLand(s.cards[0]))
   const allOthers = createStacks('other')
 
   /** rows: every land of a name in one pile, tapped and untapped apart, and apart from lands that carry attachments */

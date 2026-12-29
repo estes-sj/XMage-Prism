@@ -367,3 +367,27 @@ describe('fitBattlefield', () => {
     expect(fitBattlefield(crowd, { ...options, height: 60 }, 35).cardWidth).toBe(56)
   })
 })
+
+describe('the order in a row', () => {
+  const box: LayoutOptions = { width: 1400, height: 500, top: false, minCardWidth: 40, maxCardWidth: 120, rows: true, artifactsWithLands: true, shareRows: false }
+  const ring = card({ name: 'Sol Ring' })
+  const walker = card({ name: 'Liliana', types: ['Planeswalker'] })
+  const study = card({ name: 'Rhystic Study', types: ['Enchantment'] })
+  // the artifact, the enchantment and the planeswalker came down before the last land and the last creature
+  const cards = [land('Swamp'), ring, land('Island'), walker, creature('Bear'), study, creature('Elf')]
+  for (const [name, over] of [['by default', {}], ['on one line', { shareRows: true, width: 3000 }], ['for the player at the top', { top: true }], ['with the classic rows', { rows: false }]] as const)
+    it(`keeps artifacts right of the lands, and enchantments and planeswalkers right of the creatures, ${name}`, () => {
+      const l = layoutBattlefield(cards, { ...box, ...over })
+      const x = (c: Card) => l.placed.get(c.id)!.x
+      expect(x(ring)).toBeGreaterThan(Math.max(x(cards[0]), x(cards[2])))
+      expect(l.placed.get(ring.id)!.y).toBe(l.placed.get(cards[0].id)!.y)
+      if ('rows' in over) return
+      for (const c of [walker, study]) expect(x(c)).toBeGreaterThan(Math.max(x(cards[4]), x(cards[6])))
+    })
+
+  it('lays a land that is a creature once', () => {
+    const arbor = card({ name: 'Dryad Arbor', types: ['Land', 'Creature'] })
+    const l = layoutBattlefield([land(), arbor, creature()], box)
+    expect(l.stacks.flatMap((st) => st.ids).filter((id) => id === arbor.id)).toHaveLength(1)
+  })
+})
