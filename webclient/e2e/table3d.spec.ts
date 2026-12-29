@@ -171,6 +171,8 @@ test('a card that leaves the hand while it is held lets go of the camera', async
   }, bolt)
   await expect(page.locator(`.hand .card-tile[data-card-id="${bolt}"]`)).toHaveCount(0)
   await page.mouse.up()
+  // the camera starts locked
+  await page.getByTestId('camera-lock').click()
   const before = await spot()
   const box = (await page.getByTestId('table3d').locator('canvas').first().boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
@@ -333,6 +335,8 @@ test('a middle drag orbits the table and the camera stays there until H', async 
   const slow = { timeout: process.env.FINE ? 40_000 : 5_000 }
   test.setTimeout(120_000)
   await open(page)
+  // the camera starts locked
+  await page.getByTestId('camera-lock').click()
   // a permanent: the high-detail hand moves with the camera
   const land = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield[0].id as string)
   // once the room is there and the camera has come to rest
@@ -534,7 +538,7 @@ test('a locked camera is moved by the view buttons only, and free orbit unlocks 
     await page.mouse.move(width * 0.3, height * 0.3, { steps: 5 })
     await page.mouse.up({ button: 'right' })
   }
-  await page.getByTestId('camera-lock').click()
+  // it starts locked
   await expect(page.getByTestId('camera-lock')).toHaveAttribute('aria-pressed', 'true')
   expect(await moved(drag)).toBeLessThan(0.02)
   expect(await moved(() => page.locator('.camera-bar button').nth(1).click())).toBeGreaterThan(0.5)

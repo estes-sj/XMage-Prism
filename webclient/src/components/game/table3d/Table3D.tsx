@@ -1091,11 +1091,11 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
     const down = (e: PointerEvent) => {
       if (e.button !== 1) return
       e.preventDefault() // no autoscroll
-      setLoose(true)
+      if (!locked) setLoose(true)
     }
     el.addEventListener('pointerdown', down)
     return () => el.removeEventListener('pointerdown', down)
-  }, [gl])
+  }, [gl, locked])
 
   useEffect(() => {
     set({ controls: controls as unknown as EventDispatcher })

@@ -99,6 +99,8 @@ test('3D table on a live game: a land dragged from the hand bar is played, and a
   const card = (await myCardOnTable(page))!
   const spot = () => page.evaluate((id) => window.__table3d?.screenOf(id) ?? null, card)
   await expect.poll(spot).not.toBeNull()
+  // the camera starts locked
+  await page.getByTestId('camera-lock').click()
   const seated = (await spot())!
   const box = (await page.getByTestId('table3d').locator('canvas').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)

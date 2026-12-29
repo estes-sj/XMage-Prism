@@ -138,14 +138,14 @@ test('the Look step can keep a room still under the mouse', async ({ page }) => 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui.roomFollows)).toBe(false)
 })
 
-test('the Board step explains the 3D camera lock, which starts off', async ({ page }) => {
+test('the Board step explains the 3D camera lock, which starts on', async ({ page }) => {
   await login(page, uniqueName('setup'))
   while (!(await page.getByTestId('camera-lock-setting').isVisible())) await page.getByTestId('setup-next').click()
   const lock = page.getByTestId('camera-lock-setting')
-  await expect(lock).not.toBeChecked()
-  await lock.check()
+  await expect(lock).toBeChecked()
+  await lock.uncheck()
   if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-lock.png` })
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui.cameraLock)).toBe(true)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui.cameraLock)).toBe(false)
 })
 
 test('Finish goes to the lobby without building the sample table again', async ({ page }) => {

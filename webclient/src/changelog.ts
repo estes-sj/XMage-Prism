@@ -74,7 +74,7 @@ export const CHANGES: Version[] = [
       feature('Before the server restarts for an update, a banner in the lobby and a message in your game say when'),
       feature('In 3D, bats and flying books have real bodies, the folded log and chat show their last lines, and the stack shows its text'),
       feature('While the log is folded, revealed and exiled cards open in a small window over the table instead of pushing the side column open'),
-      feature('A lock beside the 3D view buttons keeps the camera where it is while you drag and scroll'),
+      feature('The 3D camera is locked from the start: dragging and scrolling leave it where it is, the view buttons move it, and the lock beside them frees it'),
       feature('A card you play shows larger in the middle of the table. The light that flies to you with priority is now off; Settings, Sound & motion turns it on'),
       feature('High detail, a new choice in Settings and in the first-time setup, for computers with a good graphics card: the page tests yours and recommends one'),
       feature('Twenty rooms to play in, such as a tavern, a dragon’s hoard, a moonlit shrine and the deck of a pirate ship. In 3D you can look around in them, and they react to the game: the crowd in the colosseum roars after a great hit, and buds open in the grove when life is gained. Starships pass the windows and the glass floor of the star deck, and sometimes they fire at each other'),
