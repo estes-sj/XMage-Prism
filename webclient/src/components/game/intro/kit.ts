@@ -77,9 +77,15 @@ export function timeline(end: number, speed: number, draw: (t: number) => void, 
   let last = performance.now()
   let raf = 0
   let running = true
+  /** how far the scene is behind the clock on the wall */
+  let behind = 0
   const frame = (now: number) => {
     if (!running) return
-    t = Math.min(end, t + Math.min(0.05, (now - last) / 1000) * speed)
+    // a hitch holds the picture for a moment, but a device that is always slow still ends the scene in its time
+    const dt = Math.min(0.5, (now - last) / 1000)
+    const step = Math.max(Math.min(0.05, dt), behind + dt - 0.5)
+    behind += dt - step
+    t = Math.min(end, t + step * speed)
     last = now
     draw(t)
     if (t >= end) {
