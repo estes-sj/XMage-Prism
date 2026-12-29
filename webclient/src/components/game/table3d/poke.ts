@@ -141,26 +141,32 @@ export interface Walls {
 export function wallAt(ray: Ray, { place, index, piece, lo, size, cut }: Walls, from = 0.5): { far: number; loose: Loose | null } | null {
   // the ray on the room's own grid, so that no point needs to be worked out
   const k = size.map((v) => v / 65535)
-  const o = [0, 1, 2].map((i) => (ray.origin.getComponent(i) - lo[i]) / k[i])
-  const d = [0, 1, 2].map((i) => ray.direction.getComponent(i) / k[i])
+  const [ox, oy, oz] = [0, 1, 2].map((i) => (ray.origin.getComponent(i) - lo[i]) / k[i])
+  const [dx, dy, dz] = [0, 1, 2].map((i) => ray.direction.getComponent(i) / k[i])
   let near = Infinity
   let corner = -1
+  // a quarter of a million triangles in the largest room: plain numbers, as small arrays here cost a visible hitch
   for (let i = 0; i < index.length; i += 3) {
-    const [a, b, c] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3]
-    const [ax, ay, az] = [place[a], place[a + 1], place[a + 2]]
-    const [ux, uy, uz] = [place[b] - ax, place[b + 1] - ay, place[b + 2] - az]
-    const [vx, vy, vz] = [place[c] - ax, place[c + 1] - ay, place[c + 2] - az]
-    const [px, py, pz] = [d[1] * vz - d[2] * vy, d[2] * vx - d[0] * vz, d[0] * vy - d[1] * vx]
+    const a = index[i] * 3
+    const b = index[i + 1] * 3
+    const c = index[i + 2] * 3
+    const ax = place[a], ay = place[a + 1], az = place[a + 2]
+    const ux = place[b] - ax, uy = place[b + 1] - ay, uz = place[b + 2] - az
+    const vx = place[c] - ax, vy = place[c + 1] - ay, vz = place[c + 2] - az
+    const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx
     const det = ux * px + uy * py + uz * pz
     if (!det) continue
-    const [sx, sy, sz] = [o[0] - ax, o[1] - ay, o[2] - az]
+    const sx = ox - ax, sy = oy - ay, sz = oz - az
     const u = (sx * px + sy * py + sz * pz) / det
     if (u < 0 || u > 1) continue
-    const [qx, qy, qz] = [sy * uz - sz * uy, sz * ux - sx * uz, sx * uy - sy * ux]
-    const v = (d[0] * qx + d[1] * qy + d[2] * qz) / det
+    const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux
+    const v = (dx * qx + dy * qy + dz * qz) / det
     if (v < 0 || u + v > 1) continue
     const t = (vx * qx + vy * qy + vz * qz) / det
-    if (t > from && t < near && ray.origin.z + ray.direction.z * t < cut) (near = t), (corner = index[i])
+    if (t > from && t < near && ray.origin.z + ray.direction.z * t < cut) {
+      near = t
+      corner = index[i]
+    }
   }
   if (corner < 0) return null
   const at = corner * 4
@@ -168,7 +174,10 @@ export function wallAt(ray: Ray, { place, index, piece, lo, size, cut }: Walls, 
   const [min, max] = [[65535, 65535, 65535], [0, 0, 0]]
   for (let i = 0; i < piece.length / 4; i++) {
     if (piece[i * 4] !== piece[at] || piece[i * 4 + 1] !== piece[at + 1] || piece[i * 4 + 2] !== piece[at + 2]) continue
-    for (let j = 0; j < 3; j++) (min[j] = Math.min(min[j], place[i * 3 + j])), (max[j] = Math.max(max[j], place[i * 3 + j]))
+    for (let j = 0; j < 3; j++) {
+      min[j] = Math.min(min[j], place[i * 3 + j])
+      max[j] = Math.max(max[j], place[i * 3 + j])
+    }
   }
   const [wide, tall, deep] = [0, 1, 2].map((j) => (max[j] - min[j]) * k[j])
   const half = Math.max(wide, deep) / 2
@@ -192,7 +201,10 @@ export function hitBy(ray: Ray, things: Thing[]): { thing: Thing; at: Vector3 } 
     }
     // a candle before a window is meant, not the window
     const far = hit ? hit.distanceTo(ray.origin) - (t.sheet ? 0 : 0.5) : Infinity
-    if (far < near) (near = far), (found = t), best.copy(hit!)
+    if (!hit || far >= near) continue
+    near = far
+    found = t
+    best.copy(hit)
   }
   return found && { thing: found, at: best.clone() }
 }
