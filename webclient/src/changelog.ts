@@ -45,6 +45,11 @@ export const CHANGES: Version[] = [
       { title: 'Fixes', text: 'Large armies and attack taxes such as Propaganda no longer stop a game, and quick clicks on attackers all count.' },
     ],
     items: [
+      feature('New portrait frames: laurels, sun rays, flames, thorns, castle towers and more, one for each milestone'),
+      feature('Sliders in Settings have a button that puts them back to the default'),
+      feature('Feedback also sends your browser, screen size and graphics settings, so problems are easier to find. The form shows what goes along'),
+      fix('Hand card size now works on the flat board: the hand gets higher and its cards larger'),
+      fix('On a phone, a slow tap on your hand opens it too. Before, only a very quick one did'),
       feature('Create an account in a browser that already has settings, and the page asks: keep them, or start fresh with the first-time setup'),
       feature('Before the server restarts for an update, a banner in the lobby and a message in your game say when'),
       feature('In 3D, bats and flying books have real bodies, the folded log and chat show their last lines, and the stack shows its text'),

@@ -113,6 +113,7 @@ export function GameScreen() {
   const tableSize = useElementSize(tableRef)
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const split = useSettings((s) => s.ui.boardSplit)
+  const handScale = useSettings((s) => s.ui.handScale)
   const shareRows = useSettings((s) => s.ui.rowSharing)
   const boardRows = useSettings((s) => s.ui.boardRows)
   const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
@@ -306,7 +307,7 @@ export function GameScreen() {
   const inFlat = !inRoom && arena !== 'felt' && (phone || (highDetail && view !== '3d'))
 
   return (
-    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''} ${inRoom ? 'in-room' : inFlat ? 'in-flat' : ''}`} style={inFlat ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined} ref={root} data-testid="board" data-room={inRoom ? arena : undefined} data-night={state.dayNight === 'night' || undefined}>
+    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''} ${inRoom ? 'in-room' : inFlat ? 'in-flat' : ''}`} style={{ '--hand-scale': handScale, ...(inFlat && { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` }) } as CSSProperties} ref={root} data-testid="board" data-room={inRoom ? arena : undefined} data-night={state.dayNight === 'night' || undefined}>
       {inRoom && (view !== '3d' || phone) && <LiveArena dim={0.67} still={phone} />}
       <ForgeDefs />
       <Bubbles />

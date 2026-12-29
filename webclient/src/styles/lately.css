@@ -62,7 +62,7 @@
 
 /* ---------- nobody's hand to show: the boards have its room ---------- */
 .game.no-hand:not(.phone) {
-  --dock-h: auto;
+  --dock-row: auto;
 }
 .game.no-hand .dock {
   padding-bottom: 6px;
@@ -192,7 +192,7 @@
   /* the name over its control, which gets the whole width */
   .basics .slider {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 48px;
+    grid-template-columns: minmax(0, 1fr) 48px 28px;
     gap: 4px 10px;
   }
   .basics .slider > span {

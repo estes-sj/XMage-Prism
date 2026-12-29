@@ -369,7 +369,7 @@
     zoom: 0.62;
   }
   :root .modal .basics .slider {
-    grid-template-columns: 120px minmax(0, 1fr) 44px;
+    grid-template-columns: 120px minmax(0, 1fr) 44px 28px;
   }
 
   /* ---------- deck editor: its bar is one row that slides ---------- */

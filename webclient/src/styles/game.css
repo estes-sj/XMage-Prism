@@ -3,11 +3,13 @@
 .game {
   --sidebar-w: clamp(260px, 21vw, 340px);
   --dock-h: clamp(176px, 23vh, 262px);
+  /* the action bar, and under it the hand, as high as the player's hand size asks */
+  --dock-row: calc(62px + clamp(104px, (var(--dock-h) - 62px) * var(--hand-scale, 1), 45vh));
   --pp-w: clamp(168px, 12.5vw, 206px);
   height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--sidebar-w);
-  grid-template-rows: 34px minmax(0, 1fr) var(--dock-h);
+  grid-template-rows: 34px minmax(0, 1fr) var(--dock-row);
   grid-template-areas:
     'top top'
     'table side'
@@ -1384,10 +1386,20 @@ button.chip.action:hover {
 }
 .slider {
   display: grid;
-  grid-template-columns: 180px 1fr 48px;
+  grid-template-columns: 180px 1fr 48px 28px;
   align-items: center;
   gap: 10px;
   color: var(--text);
+}
+.slider-reset {
+  width: 28px;
+  min-width: 0;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
 }
 .result-line {
   font-size: 16px;
@@ -2823,4 +2835,18 @@ button.icon-btn.view-toggle {
     opacity: 0;
     translate: 0 14px;
   }
+}
+
+/* the setup's panel is narrow: the label stands over its control, which gets the width */
+.lobby.setup .settings-col .slider,
+.lobby.setup .settings-col .row-field.volume-field,
+.lobby.setup .slider {
+  grid-template-columns: minmax(0, 1fr) 48px 28px;
+  gap: 4px 10px;
+}
+.lobby.setup :is(.slider, .volume-field) > :is(span:first-child, select) {
+  grid-column: 1 / -1;
+}
+.lobby.setup .slider > select {
+  width: 100%;
 }

@@ -2520,7 +2520,7 @@ kbd {
 }
 /* the class twice: the build joins the two selectors above into one :is(), which weighs more */
 .settings-col .row-field.volume-field {
-  grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 3.4em;
+  grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 3.4em 28px;
 }
 .settings-col .volume-field input,
 .settings-col > .row-field > select {

@@ -6,7 +6,7 @@ import { askForTilt } from '../../lib/foil'
 import { SeatFrame } from '../SeatFrame'
 import { matUrl, SEAT_ART, sleeveUrl } from '../../lib/seatArt'
 import { useState } from 'react'
-import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardLook, type HandView } from '../../lib/useSettings'
+import { DEFAULT_ENGINE, DEFAULT_UI, useSettings, type BoardLayout, type CardLook, type HandView } from '../../lib/useSettings'
 import { BOARD_LAYOUTS } from '../../lib/boardFocus'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
@@ -231,6 +231,19 @@ function LayoutPick() {
   )
 }
 
+type Slid = 'battlefieldScale' | 'handScale' | 'volume' | 'sfxVolume' | 'uiVolume' | 'voiceVolume' | 'musicVolume' | 'roomVolume'
+
+/** Puts a slider back to its default; out of sight while it stands there. */
+function Reset({ of, label }: { of: Slid; label: string }) {
+  const changed = useSettings((s) => s.ui[of] !== DEFAULT_UI[of])
+  const title = `Back to the default, ${Math.round(DEFAULT_UI[of] * 100)}%`
+  return (
+    <button type="button" className="slider-reset" style={changed ? undefined : { visibility: 'hidden' }} title={title} aria-label={`${label}: ${title}`} onClick={() => useSettings.getState().setUi({ [of]: DEFAULT_UI[of] })}>
+      ↺
+    </button>
+  )
+}
+
 /** How large cards on the battlefield are. The 3D table sizes its own; there you zoom. */
 function CardSizePick() {
   const scale = useSettings((s) => s.ui.battlefieldScale)
@@ -240,8 +253,9 @@ function CardSizePick() {
     <>
         <label className="slider">
           <span>Battlefield card size</span>
-          <input type="range" min={0.6} max={1.8} step={0.05} value={scale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
+          <input type="range" min={0.6} max={1.8} step={0.05} value={scale} aria-label="Battlefield card size" onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
           <output>{Math.round(scale * 100)}%</output>
+          <Reset of="battlefieldScale" label="Battlefield card size" />
         </label>
         {on3d && <p className="muted small-text">On the 3D table cards grow only while a player’s rows leave room. Zoom in with the wheel to see all of it larger.</p>}
     </>
@@ -294,8 +308,9 @@ export function BasicsSection() {
         <MotionPick />
         <label className="slider">
           <span>Volume</span>
-          <input type="range" min={0} max={1} step={0.05} value={ui.sound ? ui.volume : 0} onChange={(e) => setUi({ sound: Number(e.target.value) > 0, volume: Number(e.target.value) || ui.volume })} data-testid="basics-volume" />
+          <input type="range" min={0} max={1} step={0.05} value={ui.sound ? ui.volume : 0} aria-label="Volume" onChange={(e) => setUi({ sound: Number(e.target.value) > 0, volume: Number(e.target.value) || ui.volume })} data-testid="basics-volume" />
           <output>{Math.round((ui.sound ? ui.volume : 0) * 100)}%</output>
+          <Reset of="volume" label="Volume" />
         </label>
         <TapLandsCheck />
         <AutoPassCheck />
@@ -569,8 +584,9 @@ export function HandPicks() {
           <HandViewPick />
           <label className="slider">
             <span>Hand card size</span>
-            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} disabled={useHandFan3d()} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
+            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} aria-label="Hand card size" disabled={useHandFan3d()} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
             <output>{Math.round(ui.handScale * 100)}%</output>
+            <Reset of="handScale" label="Hand card size" />
           </label>
     </>
   )
@@ -781,6 +797,7 @@ export function MotionSoundSection() {
               <span>{label}</span>
               <input type="range" min={0} max={1} step={0.05} value={ui[key]} disabled={!ui.sound} onChange={(e) => setUi({ [key]: Number(e.target.value) })} aria-label={label} />
               <output>{Math.round(ui[key] * 100)}%</output>
+              <Reset of={key} label={label} />
             </label>
           ))}
           <NowPlaying className="settings-note" />
