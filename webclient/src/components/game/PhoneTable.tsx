@@ -179,7 +179,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
           {myTurn && <b className="ph-mine" data-testid="ph-mine">Your turn</b>}
           <PlayerPanel player={me} everyone={everyone} />
         </div>
-        <PhoneFan hand={hand} interaction={handInteraction} raise={() => setHandWindow(true)} />
+        <PhoneFan hand={hand} count={me.handCount} interaction={handInteraction} raise={() => setHandWindow(true)} />
         <div className="ph-act">
           {game.replay ? (
             <ReplayBar />
