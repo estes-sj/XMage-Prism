@@ -186,7 +186,7 @@ async function layTable(players: number, paying = false) {
   s.loadFixture(paying ? { ...game, stack: [SPELL] } : game, null, { paying })
   const { arena, showRooms } = useSettings.getState().ui
   // in High detail a game stands in a room, also for who has not picked one yet
-  useStore.setState((now) => ({ ...(guest && { username: 'You' }), game: now.game && { ...now.game, looks: LOOKS, arena: isRoom(arena) || !showRooms ? undefined : 'tavern' } }))
+  useStore.setState((now) => ({ ...(guest && { username: 'You' }), game: now.game && { ...now.game, looks: LOOKS, arena: isRoom(arena) || !showRooms ? undefined : 'manor' } }))
 }
 
 const creature = (c: Card) => c.types.includes('Creature')
