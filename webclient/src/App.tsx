@@ -160,7 +160,9 @@ export default function App() {
   if (hash === '#/learn') return <Part><Learn /></Part>
   // needs a signed-in name the server lets in; before that the sign-in page shows
   if (hash === '#/analytics' && signedInNow && !inGame) return <Part><Analytics /></Part>
-  if (hash === '#/setup') return <Part><TableSetup /></Part>
+  // shown only once, so it cannot wait for the end of a new account's first setup
+  const code = signedInNow && recoveryCode && <RecoveryCodeDialog code={recoveryCode} />
+  if (hash === '#/setup') return <><Part><TableSetup /></Part>{code}</>
   if (hash === '#/terms' || hash === '#/privacy') return <Part><Legal key={hash} page={hash === '#/terms' ? 'terms' : 'privacy'} /></Part>
 
   const signedIn = signedInNow
@@ -176,7 +178,7 @@ export default function App() {
       {signIn !== null && (
         <Loading overlay delay label="Signing in" steps={['Connecting to the server', `Signing in as ${signIn.name}`, 'Getting tables and players']} at={signIn.step} />
       )}
-      {signedIn && recoveryCode && <RecoveryCodeDialog code={recoveryCode} />}
+      {code}
       {reconnecting && <ReconnectBanner />}
       {shown !== 'game' && <InstallTip />}
       <Toasts

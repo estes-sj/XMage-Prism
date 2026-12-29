@@ -512,6 +512,18 @@ test.describe('first setup', () => {
     await page.addInitScript(() => localStorage.removeItem('xmage.setupDone'))
   })
 
+  test('a new account sees its recovery code before the setup, not after it', async ({ page }) => {
+    await registerUntilCode(page)
+    await expect(page.getByTestId('first-setup')).toBeVisible()
+    await page.getByTestId('recovery-saved').check()
+    await page.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByTestId('recovery-code')).toHaveCount(0)
+    await page.getByTestId('setup-next').click()
+    await page.getByTestId('first-setup').getByRole('button', { name: 'Finish now' }).click()
+    await expect(page.getByTestId('nav-decks')).toBeVisible()
+    await expect(page.getByTestId('recovery-code')).toHaveCount(0)
+  })
+
   test('B1: after Next the keyboard is on the new step, the stops fold away and open at 200% zoom, Back keeps choices', async ({ page }) => {
     await login(page, uniqueName('b1'))
     const setup = page.getByTestId('first-setup')

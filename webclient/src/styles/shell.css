@@ -1036,8 +1036,8 @@
   --sidebar-w: var(--setup-w) !important;
 }
 /* the panel is over the side column: nothing below it takes the keyboard */
-/* beside the panel the bar is short: what to pay comes before the hint how */
-.setup-live .dock .prompt-buttons .prompt-hint {
+/* beside the panel the bars are short: what to pay comes before the hint how, and the panel's edge cut the link in two */
+.setup-live :is(.docs-link, .dock .prompt-buttons .prompt-hint) {
   display: none;
 }
 .setup-live .game > .sidebar {
