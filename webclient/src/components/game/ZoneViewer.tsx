@@ -1,5 +1,5 @@
 import { deckLeft, landChance } from '../../lib/deckLeft'
-import { zoneTitle } from '../../lib/exileZone'
+import { isPlainExile, zoneTitle } from '../../lib/exileZone'
 import { useEffect, useMemo, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -402,8 +402,7 @@ export function AutoWindows() {
     // a hand played revealed is on the table every update: its owner's hand count opens it instead
     ...(shown?.revealed ?? state.revealed ?? []).filter((g) => !isRevealedHand(g)).map((g) => ({ kind: 'Revealed', g })),
     ...(shown?.lookedAt ?? state.lookedAt ?? []).map((g) => ({ kind: 'Looked at', g })),
-    // "Permanent" is the engine's name for plain exile: each player's exile pile shows it already
-    ...(state.exileZones ?? []).filter((g) => g.name !== 'Permanent').map((g) => ({ kind: 'Exile', g })),
+    ...(state.exileZones ?? []).filter((g) => !isPlainExile(g)).map((g) => ({ kind: 'Exile', g })),
     ...(state.companions ?? []).map((g) => ({ kind: 'Companion', g })),
   ]
     .map(({ kind, g }) => ({ kind, g, key: `${kind}|${g.name}`, signature: g.cards.map((c) => c.id).join(',') }))
