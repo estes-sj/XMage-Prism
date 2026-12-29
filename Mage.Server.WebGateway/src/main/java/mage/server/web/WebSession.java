@@ -2,6 +2,7 @@ package mage.server.web;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.javalin.websocket.WsContext;
 import mage.MageException;
@@ -626,6 +627,10 @@ final class WebSession {
             case "serverState":
                 reply(id, p -> {
                     JsonNode state = Json.raw(server.getServerState());
+                    if (state.path("playerTypes") instanceof ArrayNode types) {
+                        // not offered while nobody tests it; its plugin stays, as Oxide's look-ahead runs on it (BotSim)
+                        for (int i = types.size() - 1; i >= 0; i--) if ("COMPUTER_MONTE_CARLO".equals(types.get(i).asText())) types.remove(i);
+                    }
                     if (state instanceof ObjectNode && remote == null) ((ObjectNode) state).set("bots", Json.MAPPER.valueToTree(BotRegistry.BOTS.idle()));
                     p.set("state", state);
                 });
@@ -1084,7 +1089,10 @@ final class WebSession {
                 reply(id, p -> {
                     p.put("roomId", room.toString());
                     p.set("tables", Json.MAPPER.valueToTree(tables));
-                    if (remote == null) p.set("bots", Json.MAPPER.valueToTree(BotRegistry.BOTS.idle()));
+                    if (remote == null) {
+                        p.set("bots", Json.MAPPER.valueToTree(BotRegistry.BOTS.idle()));
+                        p.putObject("computers").put("used", ServerLimits.computersNow(managers)).put("limit", ServerLimits.MAX_AI);
+                    }
                 });
                 break;
             }
@@ -1285,11 +1293,11 @@ final class WebSession {
             case "addAi": {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
-                PlayerType kind = aiType(payload.path("aiType").asText(""));
+                PlayerType kind = PlayerType.COMPUTER_MAD;
                 if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "The computer's deck");
                 if (remote == null) ServerLimits.checkComputers(managers, 1);
-                boolean ok = remote == null ? fillSeat(table, kind, aiSkill(payload, kind), deck)
-                        : server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), deck, "");
+                boolean ok = remote == null ? fillSeat(table, kind, aiSkill(payload), deck)
+                        : server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
             }
@@ -1648,17 +1656,9 @@ final class WebSession {
         return free.isEmpty() ? "Computer " + (taken.size() + 1) : free.get(0);
     }
 
-    private static PlayerType aiType(String name) {
-        return "COMPUTER_MONTE_CARLO".equals(name) ? PlayerType.COMPUTER_MONTE_CARLO : PlayerType.COMPUTER_MAD;
-    }
-
-    /** Monte Carlo plays badly on short think times (skill x 2 seconds), the lobby offers it from this skill up too. */
-    private static final int MONTE_CARLO_MIN_SKILL = 4;
-
     /** The original client's 1 to 10 skill, 4 by default: the mad computer thinks up to skill x 3 seconds a decision. */
-    private static int aiSkill(JsonNode payload, PlayerType type) {
-        int min = type == PlayerType.COMPUTER_MONTE_CARLO ? MONTE_CARLO_MIN_SKILL : 1;
-        return Math.min(10, Math.max(min, payload.path("skill").asInt(4)));
+    private static int aiSkill(JsonNode payload) {
+        return Math.min(10, Math.max(1, payload.path("skill").asInt(4)));
     }
 
     private static <E extends Enum<E>> E option(JsonNode payload, String field, Class<E> type, E fallback) {
@@ -1668,7 +1668,7 @@ final class WebSession {
 
     /**
      * Creates the table with the options of the Swing client's New Table dialog. `seats` lists the other seats
-     * ("HUMAN", "COMPUTER_MAD", "COMPUTER_MONTE_CARLO"); computer seats are filled at once with `aiDeckText`, or
+     * ("HUMAN", "COMPUTER_MAD"); computer seats are filled at once with `aiDeckText`, or
      * with the creator's deck. `vsAi` stays as the short form of one computer seat.
      */
     /** Plays the last table again with the people who sat there: the first to ask makes it, the others join it. */
@@ -1858,7 +1858,7 @@ final class WebSession {
                     seatOptions.add(null);
                     continue;
                 }
-                others.add("HUMAN".equals(kind) ? PlayerType.HUMAN : aiType(kind));
+                others.add("HUMAN".equals(kind) ? PlayerType.HUMAN : PlayerType.COMPUTER_MAD); // also for a saved setup with Monte Carlo, see serverState
                 seatOptions.add(seat.isObject() ? seat : null);
             }
         } else {
@@ -1937,7 +1937,7 @@ final class WebSession {
                 server.tableRemove(sessionId, room, table.getTableId());
                 throw e;
             }
-            int skill = own != null && own.has("skill") ? aiSkill(own, type) : aiSkill(payload, type);
+            int skill = own != null && own.has("skill") ? aiSkill(own) : aiSkill(payload);
             joined = server.roomJoinTable(sessionId, room, table.getTableId(), aiName(room, table.getTableId()), type, skill, DeckSupport.forType(aiDeck, deckType), "");
         }
         if (!joined) {

@@ -1285,11 +1285,11 @@ let reactionKey = 0
 
     async refreshLobby() {
       try {
-        const { tables, bots } = await client.call<{ tables: Table[]; bots?: string[] }>('lobby')
+        const { tables, bots, computers } = await client.call<{ tables: Table[]; bots?: string[]; computers?: ServerState['computers'] }>('lobby')
         set({ tables })
         // the outside bots come and go with the games they play
         const state = get().serverState
-        if (state && bots && String(bots) !== String(state.bots)) set({ serverState: { ...state, bots } })
+        if (state && bots && (String(bots) !== String(state.bots) || computers?.used !== state.computers?.used)) set({ serverState: { ...state, bots, computers } })
       } catch {
         // polled in the background, a missed refresh is harmless
       }

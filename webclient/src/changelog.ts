@@ -57,6 +57,7 @@ export const CHANGES: Version[] = [
       fix('Hand card size now works on the flat board: the hand gets higher and its cards larger'),
       fix('On a phone, a slow tap on your hand opens it too. Before, only a very quick one did'),
       feature('Create an account in a browser that already has settings, and the page asks: keep them, or start fresh with the first-time setup'),
+      feature('New game shows how many bots are available, and the list of tables how many are in use, as the server seats only so many at once'),
       feature('Before the server restarts for an update, a banner in the lobby and a message in your game say when'),
       feature('In 3D, bats and flying books have real bodies, the folded log and chat show their last lines, and the stack shows its text'),
       feature('While the log is folded, revealed and exiled cards open in a small window over the table instead of pushing the side column open'),

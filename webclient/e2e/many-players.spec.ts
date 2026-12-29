@@ -1,13 +1,13 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { login, newDuel, playUntil, uniqueName, concede } from './helpers'
+import { login, playUntil, uniqueName, concede } from './helpers'
 
 // A free for all with computers: the seats, the panels on the 3D table, a few turns, and a concession.
 test.describe.configure({ timeout: 400_000 })
 // random computer decks hold cards whose picture Scryfall does not have, the 3D table asks for those directly and a 404 is the answer
 test.use({ allowErrors: /HTTP 404: https:\/\/api\.scryfall\.com\// })
 
-async function freeForAll(page: Page, total: number, kind = 'COMPUTER_MAD') {
+async function freeForAll(page: Page, total: number) {
   page.on('dialog', (d) => void d.accept())
   await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
   await login(page, uniqueName('ffa'))
@@ -18,7 +18,6 @@ async function freeForAll(page: Page, total: number, kind = 'COMPUTER_MAD') {
   await page.getByLabel('Game type').selectOption(ffa!)
   await page.getByLabel('Deck rules').selectOption('Constructed - Freeform')
   await page.getByTestId('seats').getByLabel('Computer opponents').fill(String(total - 1))
-  if (kind !== 'COMPUTER_MAD') await page.getByLabel('Kind of computer player').selectOption(kind)
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
 }
@@ -56,23 +55,3 @@ for (const total of [4, 5, 6, 8]) {
     await expect(page.getByTestId('game-over')).toContainText('You left on turn', { timeout: 60_000 })
   })
 }
-
-test('the lobby offers both kinds of computer, and a duel against Monte Carlo plays on', async ({ page }) => {
-  page.on('dialog', (d) => void d.accept())
-  await login(page, uniqueName('kind'))
-  const kinds = page.getByLabel('Kind of computer player')
-  await expect(kinds).toBeVisible()
-  expect(await kinds.locator('option').allTextContents()).toEqual(['Computer', 'Computer, slow thinker'])
-  await page.getByRole('button', { name: /Load: Mono red/ }).click()
-  await newDuel(page)
-  await kinds.selectOption('COMPUTER_MONTE_CARLO')
-  // Monte Carlo plays badly on short think times, so its skill starts at 4
-  const skill = page.getByLabel('Computer skill')
-  await expect(skill).toHaveValue('4')
-  expect(await skill.locator('option').first().textContent()).toBe('4, steady')
-  await page.getByTestId('create-table').click()
-  await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
-  await playUntil([page], async () => (await turnOf(page)) >= 4, 240_000)
-  await concede(page)
-  await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 60_000 })
-})

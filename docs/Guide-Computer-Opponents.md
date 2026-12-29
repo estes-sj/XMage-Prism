@@ -11,8 +11,8 @@ picks its deck. **Set each computer…** (or **More computer settings…** with 
 computer its own kind, skill, deck, bracket and colors. On a table waiting for players, a computer can also be added to
 an open seat.
 
-There are two kinds of computer player, Mad and Monte Carlo, both from upstream XMage. A server can also let an outside
-program play as a computer, see [Bots](Architecture-Wire-Protocol#bots). This page explains how each one decides and
+The computer player is Mad, from upstream XMage. A server can also let an outside
+program play as a computer, see [Bots](Architecture-Wire-Protocol#bots). This page explains how it decides and
 what the skill changes.
 
 ## Decks for the computer
@@ -53,6 +53,8 @@ Mad (`ComputerPlayer6` / `ComputerPlayer7` in `Mage.Server.Plugins/Mage.Player.A
 
 ## Monte Carlo
 
+Not offered since 0.10.0: the lobby lists only Mad, and the server seats Mad when an old setup asks for Monte Carlo. The plugin stays installed, as outside bots look ahead with its game copies.
+
 Monte Carlo (`ComputerPlayerMCTS` in `Mage.Server.Plugins/Mage.Player.AIMCTS`) is a Monte Carlo tree search.
 
 - For each decision it plays many quick games from each choice to the end of the game, and takes the choice that wins most
@@ -70,7 +72,7 @@ Monte Carlo (`ComputerPlayerMCTS` in `Mage.Server.Plugins/Mage.Player.AIMCTS`) i
 ## Skill
 
 The skill goes to the engine unchanged. The gateway keeps it between 1 and 10 and uses 4 when none is sent (the
-original client: 2). Monte Carlo has a lower limit of 4: the lobby offers it from 4 up, and the gateway raises a lower value to 4.
+original client: 2).
 
 | Skill | Mad search depth | Mad longest think time | Monte Carlo longest think time |
 |---|---|---|---|

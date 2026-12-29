@@ -272,6 +272,7 @@ function EmptyLobby() {
 /** Open and running tables with the original's filters: state, format, skill, rated, and passworded. */
 /** join: the Play page's "Join a table" heading; showMine: the waiting card of your own table above the list. */
 export function TablesPanel({ join = false, showMine = true }: { join?: boolean; showMine?: boolean }) {
+  const bots = useStore((s) => s.serverState?.computers)
   const tables = useStore((s) => s.tables)
   const username = useStore((s) => s.username)
   // the table you sit at while it fills is a card above the list, not a row in it
@@ -380,6 +381,11 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
             <button className="link" onClick={clearFilters}>
               Clear filters
             </button>
+          </span>
+        )}
+        {bots && (
+          <span className="muted small-text bots-used" title="Computer players at all tables, and the most this server seats at once" data-testid="bots-used">
+            {bots.used}/{bots.limit} bots in use
           </span>
         )}
         <div className="seg tables-view" role="group" aria-label="Show tables as">

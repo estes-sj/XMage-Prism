@@ -443,6 +443,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setSeeded(true)
     if (!serverState.gameTypes.some((g) => g.name === COMMANDER_GAME)) setGameType('Two Player Duel')
   }, [serverState, seeded])
+  // the server seats only so many at once, over all tables
+  const seatsFree = serverState?.computers ? Math.max(0, serverState.computers.limit - serverState.computers.used) : null
   // computer players the server has: another XMage server may have none (the public beta only has the draft bot)
   const aiKinds = ['COMPUTER_MAD', 'COMPUTER_MONTE_CARLO'].filter((k) => !serverState?.playerTypes || serverState.playerTypes.includes(k))
   // the outside bots such as Oxide, while they are signed in and free
@@ -759,6 +761,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               ))}
             </select>
           </label>
+          {vsAi && seatsFree !== null && (
+            <p className={`small-text think-time ${seatsFree < computers ? 'bad' : 'muted'}`} data-testid="bots-free">
+              {seatsFree} bot{seatsFree === 1 ? '' : 's'} available{seatsFree < computers && '. Pick fewer, or try again in a few minutes'}
+            </p>
+          )}
           {vsAi && !each && (
             <label title="Higher thinks deeper and longer: up to 3 seconds a decision per level">
             Skill

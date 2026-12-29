@@ -56,6 +56,8 @@ export interface ServerState {
   playerTypes?: string[]
   /** the outside bots (such as Oxide) free for a new table, each name as often as it has seats free; a 'BOT:Oxide' seat invites one */
   bots?: string[]
+  /** computer players at all tables, outside bots among them, and the most the server seats; not known on another server */
+  computers?: { used: number; limit: number }
 }
 
 export type { Game }
