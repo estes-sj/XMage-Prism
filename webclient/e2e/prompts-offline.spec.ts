@@ -304,11 +304,26 @@ test.describe('on a phone', () => {
     await page.getByTestId('ph-fan').tap()
     await expect(page.getByTestId('hand-window')).toBeVisible()
   })
+  test('your turn shows on your own bar, also while another player has priority', async ({ page }) => {
+    await open(page)
+    for (const [width, height] of [[393, 793], [740, 360]]) {
+      await page.setViewportSize({ width, height })
+      for (const mine of [true, false]) {
+        await prompt(page, 'GAME_SELECT', `me.active = ${mine}; them.active = ${!mine}; state.activePlayerId = (${mine} ? me : them).id; me.command = [{ ...me.battlefield[0], id: '00000000-0000-4000-8000-000000000009' }]`)
+        await expect(page.getByTestId('ph-mine')).toHaveCount(mine ? 1 : 0)
+        await expect(page.locator('.ph-bottom.my-turn')).toHaveCount(mine ? 1 : 0)
+        if (mine) await expect(page.getByTestId('ph-mine')).toBeInViewport({ ratio: 1 })
+        if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-turn${width}${mine}.png` })
+      }
+    }
+  })
   test('both answers about a commander that dies show in full', async ({ page }) => {
     await open(page)
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 664 })
-      await prompt(page, 'GAME_ASK', `event.message = 'Move Krenko, Mob Boss to the command zone or leave it in current zone (graveyard)?'; event.options = { 'UI.left.btn.text': 'Move to command', 'UI.right.btn.text': 'Leave in current zone (graveyard)' }`)
+      await prompt(page, 'GAME_ASK', `event.message = 'Move Krenko, Mob Boss to the command zone or leave it in current zone (graveyard)?'; event.options = { 'UI.left.btn.text': 'Move to command', 'UI.right.btn.text': 'Leave in current zone (GRAVEYARD)', originalId: 'a', autoAnswerMessage: 'Move it?' }`)
+      await expect(page.getByTestId('ask-always')).toBeVisible()
+      if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-ask${width}.png` })
       for (const id of ['ask-left', 'ask-right']) {
         const button = page.getByTestId(id)
         await expect(button).toBeInViewport({ ratio: 1 })

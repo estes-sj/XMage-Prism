@@ -97,11 +97,12 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
 
   const shown = pod ? opponents : opponents.length > 1 ? (front ? [front] : opponents) : opponents
   const active = everyone.find((p) => p.id === state.activePlayerId)
+  const myTurn = me.you && me.active && !me.left
   const seat = (p: Player) => ({ '--seat': seatColor(p.id), ...seatLook(p).css }) as CSSProperties
 
   return (
     <>
-      <header className="ph-top">
+      <header className={`ph-top ${myTurn ? 'my-turn' : ''}`}>
         <GameMenu />
         <div className="ph-opps" role="group" aria-label="Opponents">
           {opponents.map((o) => (
@@ -173,8 +174,9 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         <Opening />
       </main>
 
-      <footer className="ph-bottom">
+      <footer className={`ph-bottom ${myTurn ? 'my-turn' : ''}`}>
         <div className="ph-me" style={seat(me)}>
+          {myTurn && <b className="ph-mine" data-testid="ph-mine">Your turn</b>}
           <PlayerPanel player={me} everyone={everyone} />
         </div>
         <PhoneFan hand={hand} interaction={handInteraction} raise={() => setHandWindow(true)} />

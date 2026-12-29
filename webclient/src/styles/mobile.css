@@ -100,6 +100,34 @@
 .game.phone .seat[data-turn]::before {
   display: none;
 }
+/* your turn, not only your priority: the bar with your box turns gold for as long as it lasts, and says so */
+.game.phone .ph-bottom.my-turn {
+  background: linear-gradient(color-mix(in srgb, var(--acc-hi) 34%, #0b100e), color-mix(in srgb, var(--acc-hi) 10%, #0b100e));
+  box-shadow: 0 -2px 0 var(--acc-hi), 0 -8px 22px color-mix(in srgb, var(--acc-hi) 30%, transparent);
+}
+.game.phone .ph-bottom.my-turn .player-panel {
+  background: #0b100ed9;
+  box-shadow: 0 0 0 2px var(--acc-hi), 0 0 14px color-mix(in srgb, var(--acc-hi) 55%, transparent);
+}
+.game.phone .ph-top.my-turn .ph-turn {
+  color: var(--acc-hi);
+}
+.phone .ph-me {
+  position: relative;
+}
+.phone .ph-mine {
+  position: absolute;
+  bottom: 100%;
+  left: 10px;
+  padding: 3px 10px 2px;
+  border-radius: 6px 6px 0 0;
+  background: var(--acc-hi);
+  color: #251802;
+  font: 700 11px/1.2 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 
 @media (pointer: coarse) {
   :root .lobby .deck-links button,

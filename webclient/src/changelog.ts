@@ -47,6 +47,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('New portrait frames in sculpted metal with glowing gems: a crown of fire, breaking waves, wings, horns, a castle and more, one for each milestone'),
       feature('Sliders in Settings have a button that puts them back to the default'),
+      feature('On a phone and in the Compact layout, the bar with your box turns gold and says Your turn for as long as your turn lasts'),
       feature('The room behind the flat board (2D) can stay still while you move the mouse: a switch under Look, in Settings and the first-time setup'),
       feature('The 3D camera lock is also a switch under Board, in Settings and the first-time setup'),
       feature('The lobby says once when the Terms or Privacy page changed, with a short list of what is new'),
