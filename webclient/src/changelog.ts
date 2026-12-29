@@ -95,6 +95,7 @@ export const CHANGES: Version[] = [
       feature('The computer player mad sees what your next attack can do. It casts the creature that can block your flyer, removes the attacker it cannot stop, and saves Fog for the attack that would kill it'),
       fix('The computer player mad keeps a strong removal spell like Swords to Plowshares for a creature that is worth it. Before, it spent it on a 1/1 token'),
       fix('The computer player mad no longer puts a curse like Maddening Hex on itself'),
+      fix('The computer player mad weighs coin flips and die rolls by their usual result. Before, it risked its best creature on one lucky flip'),
       fix('The computer player mad no longer trades nearly all its life for one creature with a huge toughness, as with Tree of Redemption'),
       fix('The computer player mad attacks and blocks well with creatures that deal damage equal to their toughness, as with Arcades, the Strategist. Before, it left its walls at home'),
       fix('The computer player mad no longer destroys its own best creature with a board wipe because it expected the creature to survive'),
