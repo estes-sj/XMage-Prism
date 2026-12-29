@@ -1,9 +1,9 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayingAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayingAITest.java
 new file mode 100644
-index 0000000..408290d
+index 0000000..3363ea3
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/PayingAITest.java
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,95 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
@@ -85,5 +85,17 @@ index 0000000..408290d
 +        execute();
 +        assertPermanentCount(playerA, "Arcane Signet", 1);
 +        assertTapped("Intrepid Paleontologist", false);
++    }
++
++    @Test
++    public void test_ALandDoesNotTapItselfToAttack() {
++        addCard(Zone.BATTLEFIELD, playerA, "Inkmoth Nexus"); // {1}: becomes a 1/1 creature until end of turn
++        addCard(Zone.BATTLEFIELD, playerA, "Tropical Island");
++        addCard(Zone.HAND, playerA, "Force Spike"); // makes the other land worth more
++        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{1}: {this} becomes");
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertTapped("Inkmoth Nexus", false);
++        assertTapped("Tropical Island", true);
 +    }
 +}

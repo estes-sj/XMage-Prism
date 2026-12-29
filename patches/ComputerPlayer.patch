@@ -1,13 +1,12 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
-index 1aa2865..bbe9ae4 100644
+index 1aa2865..98d56db 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
-@@ -2,9 +2,12 @@ package mage.player.ai;
+@@ -2,9 +2,11 @@ package mage.player.ai;
  
  import mage.*;
  import mage.abilities.*;
 +import mage.abilities.costs.SacrificeCost;
-+import mage.abilities.costs.common.TapSourceCost;
  import mage.abilities.costs.mana.*;
  import mage.abilities.mana.ActivatedManaAbilityImpl;
  import mage.abilities.mana.ManaOptions;
@@ -15,7 +14,7 @@ index 1aa2865..bbe9ae4 100644
  import mage.cards.Card;
  import mage.cards.Cards;
  import mage.cards.RateCard;
-@@ -12,13 +15,17 @@ import mage.cards.decks.Deck;
+@@ -12,13 +14,17 @@ import mage.cards.decks.Deck;
  import mage.cards.decks.DeckValidator;
  import mage.cards.decks.DeckValidatorFactory;
  import mage.choices.Choice;
@@ -33,7 +32,7 @@ index 1aa2865..bbe9ae4 100644
  import mage.players.ManaPoolItem;
  import mage.players.Player;
  import mage.players.PlayerImpl;
-@@ -27,6 +34,9 @@ import mage.players.net.UserGroup;
+@@ -27,6 +33,9 @@ import mage.players.net.UserGroup;
  import mage.target.Target;
  import mage.target.TargetAmount;
  import mage.target.TargetCard;
@@ -43,7 +42,7 @@ index 1aa2865..bbe9ae4 100644
  import mage.util.*;
  import mage.utils.LimitedDeckBuilder;
  import org.apache.log4j.Logger;
-@@ -35,6 +45,8 @@ import java.io.Serializable;
+@@ -35,6 +44,8 @@ import java.io.Serializable;
  import java.util.*;
  import java.util.Map.Entry;
  import java.util.function.Consumer;
@@ -52,7 +51,7 @@ index 1aa2865..bbe9ae4 100644
  import java.util.stream.Collectors;
  
  /**
-@@ -49,6 +61,20 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -49,6 +60,20 @@ public class ComputerPlayer extends PlayerImpl {
  
      private static final Logger logger = Logger.getLogger(ComputerPlayer.class);
  
@@ -73,7 +72,7 @@ index 1aa2865..bbe9ae4 100644
      protected static final int PASSIVITY_PENALTY = 5; // Penalty value for doing nothing if some actions are available
  
      // debug only: set TRUE to debug simulation's code/games (on false sim thread will be stopped after few secs by timeout)
-@@ -109,15 +135,41 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -109,15 +134,41 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public boolean chooseMulligan(Game game) {
@@ -120,7 +119,7 @@ index 1aa2865..bbe9ae4 100644
      }
  
      @Override
-@@ -133,6 +185,11 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -133,6 +184,11 @@ public class ComputerPlayer extends PlayerImpl {
      /**
       * Default choice logic for any choose dialogs due effect's outcome and possible target priority
       */
@@ -132,7 +131,7 @@ index 1aa2865..bbe9ae4 100644
      private boolean makeChoice(Outcome outcome, Target target, Ability source, Game game, Cards fromCards) {
          // choose itself for starting player all the time
          if (target.getMessage(game).equals("Select a starting player")) {
-@@ -152,7 +209,13 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -152,7 +208,13 @@ public class ComputerPlayer extends PlayerImpl {
              return false;
          }
  
@@ -147,7 +146,7 @@ index 1aa2865..bbe9ae4 100644
          possibleTargetsSelector.findNewTargets(fromCards);
  
          // nothing to choose, e.g. no valid targets
-@@ -173,8 +236,33 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -173,8 +235,33 @@ public class ComputerPlayer extends PlayerImpl {
          // doesn't check this. After each pick, skip the candidates that are no longer possible.
          Set<UUID> stillPossible = null;
  
@@ -182,7 +181,7 @@ index 1aa2865..bbe9ae4 100644
              if (stillPossible != null && !stillPossible.contains(item.getId())) {
                  continue;
              }
-@@ -185,7 +273,7 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -185,7 +272,7 @@ public class ComputerPlayer extends PlayerImpl {
              stillPossible = target.possibleTargets(abilityControllerId, source, game, fromCards);
          }
          // bad targets -- choose as low as possible
@@ -191,7 +190,7 @@ index 1aa2865..bbe9ae4 100644
              if (target.isChosen(game)) {
                  break;
              }
-@@ -199,6 +287,135 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -199,6 +286,135 @@ public class ComputerPlayer extends PlayerImpl {
          return target.isChosen(game) && !target.getTargets().isEmpty();
      }
  
@@ -327,7 +326,7 @@ index 1aa2865..bbe9ae4 100644
      /**
       * Default choice logic for X or amount values
       */
-@@ -223,6 +440,12 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -223,6 +439,12 @@ public class ComputerPlayer extends PlayerImpl {
          if (isManaPay) {
              // as X mana payment - due available mana
              xValue = Math.max(0, getAvailableManaProducers(game).size() - source.getManaCostsToPay().getUnpaid().manaValue());
@@ -340,7 +339,7 @@ index 1aa2865..bbe9ae4 100644
          } else {
              // as X actions
              xValue = RandomUtil.nextInt(realMax + 1);
-@@ -240,6 +463,14 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -240,6 +462,14 @@ public class ComputerPlayer extends PlayerImpl {
  
      @Override
      public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
@@ -355,7 +354,7 @@ index 1aa2865..bbe9ae4 100644
          return makeChoice(outcome, target, source, game, null);
      }
  
-@@ -434,7 +665,7 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -434,7 +664,7 @@ public class ComputerPlayer extends PlayerImpl {
          if (unpaid instanceof ManaCosts) {
              ManaCosts<ManaCost> manaCosts = (ManaCosts<ManaCost>) unpaid;
              cost = manaCosts.get(manaCosts.size() - 1);
@@ -364,7 +363,7 @@ index 1aa2865..bbe9ae4 100644
          } else {
              cost = unpaid;
              producers = this.getAvailableManaProducers(game);
-@@ -742,12 +973,16 @@ public class ComputerPlayer extends PlayerImpl {
+@@ -742,12 +972,16 @@ public class ComputerPlayer extends PlayerImpl {
       * produce only one type of mana and save the multi-mana producers for those
       * costs that can't be paid by any other producers
       *
@@ -382,19 +381,7 @@ index 1aa2865..bbe9ae4 100644
          Map<MageObject, Integer> scored = new HashMap<>();
          for (MageObject mageObject : unsorted) {
              int score = 0;
-@@ -765,11 +1000,27 @@ public class ComputerPlayer extends PlayerImpl {
-             if (score > 0) { // score mana producers that produce other mana types and have other uses higher
-                 score += mageObject.getAbilities().getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, playerId, game).size();
-                 score += mageObject.getAbilities().getActivatedAbilities(Zone.BATTLEFIELD).size();
-+                List<Mana> made = mageObject.getAbilities().getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, playerId, game).stream()
-+                        .flatMap(ability -> ability.getNetMana(game).stream()).collect(Collectors.toList());
-+                for (ColoredManaSymbol color : ColoredManaSymbol.values()) {
-+                    if (needed.getColor(color) > 0 && made.stream().anyMatch(mana -> mana.getColor(color) > 0 || mana.getAny() > 0)) {
-+                        score++;
-+                    }
-+                }
-                 if (!mageObject.getCardType(game).contains(CardType.LAND)) {
-                     score += 2;
+@@ -770,6 +1004,23 @@ public class ComputerPlayer extends PlayerImpl {
                  } else if (mageObject.getCardType(game).contains(CardType.CREATURE)) {
                      score += 2;
                  }
@@ -403,9 +390,17 @@ index 1aa2865..bbe9ae4 100644
 +                        .allMatch(ability -> ability.getCosts().stream().anyMatch(SacrificeCost.class::isInstance))) {
 +                    score += 100;
 +                }
-+                // The Soul Stone, {6}{B}, {T}: tapped for its own mana it can't pay its {T} any more
-+                if (mageObject.getId().equals(paidFor.getSourceId()) && paidFor.getCosts().stream().anyMatch(TapSourceCost.class::isInstance)) {
++                // tapped for its own ability The Soul Stone can't pay the {T} in it, and Inkmoth Nexus can't attack
++                if (mageObject.getId().equals(paidFor.getSourceId())) {
 +                    score += 1000;
++                }
++                score *= 10; // the colors only decide between equals: a land that can attack stays worth more than a basic land
++                List<Mana> made = mageObject.getAbilities().getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, playerId, game).stream()
++                        .flatMap(ability -> ability.getNetMana(game).stream()).collect(Collectors.toList());
++                for (ColoredManaSymbol color : ColoredManaSymbol.values()) {
++                    if (needed.getColor(color) > 0 && made.stream().anyMatch(mana -> mana.getColor(color) > 0 || mana.getAny() > 0)) {
++                        score++;
++                    }
 +                }
              }
              scored.put(mageObject, score);

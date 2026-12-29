@@ -1,5 +1,5 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java
-index 4cef32c..cf40aa5 100644
+index 4cef32c..63ced95 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/ArtificialScoringSystem.java
 @@ -1,5 +1,6 @@
@@ -51,7 +51,7 @@ index 4cef32c..cf40aa5 100644
          if (card.getCardType(game).contains(CardType.CREATURE)) {
              return score + (card.getPower().getValue() + card.getToughness().getValue()) * 10;
          } else {
-@@ -67,6 +81,7 @@ public final class ArtificialScoringSystem {
+@@ -67,10 +81,12 @@ public final class ArtificialScoringSystem {
  
          int score = permanent.getCounters(game).getCount(CounterType.CHARGE) * 30;
          score += permanent.getCounters(game).getCount(CounterType.LEVEL) * 30;
@@ -59,3 +59,9 @@ index 4cef32c..cf40aa5 100644
          score -= permanent.getDamage() * 2;
          if (permanent.getCardType(game).contains(CardType.CREATURE)) {
              final int power = permanent.getPower().getValue();
+-            final int toughness = permanent.getToughness().getValue();
++            // no limit made a 0/167 wall worth more than 158 life (Tree of Redemption)
++            final int toughness = Math.min(20, permanent.getToughness().getValue());
+             int abilityScore = 0;
+             for (Ability ability : permanent.getAbilities(game)) {
+                 abilityScore += MagicAbility.getAbilityScore(ability);
