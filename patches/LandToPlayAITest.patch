@@ -1,9 +1,9 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/LandToPlayAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/LandToPlayAITest.java
 new file mode 100644
-index 0000000..db8e027
+index 0000000..65b02e3
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/LandToPlayAITest.java
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,112 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
@@ -99,5 +99,20 @@ index 0000000..db8e027
 +        setStopAt(1, PhaseStep.END_TURN);
 +        execute();
 +        assertPermanentCount(playerA, "Forest", 1);
++    }
++
++    @Test
++    public void test_LandOfManyColorsBeforeABasicOne() {
++        addCard(Zone.BATTLEFIELD, playerB, "Plains");
++        addCard(Zone.BATTLEFIELD, playerB, "Island");
++        addCard(Zone.HAND, playerA, "Craw Wurm"); // {4}{G}{G}
++        addCard(Zone.HAND, playerA, "Air Elemental"); // {3}{U}{U}
++        addCard(Zone.HAND, playerA, "Exotic Orchard"); // {T}: Add one mana of any color that a land an opponent controls could produce
++        addCard(Zone.HAND, playerA, "Swamp");
++
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++
++        assertPermanentCount(playerA, "Exotic Orchard", 1);
 +    }
 +}

@@ -1,0 +1,44 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/OwnWipeAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/OwnWipeAITest.java
+new file mode 100644
+index 0000000..519ac5a
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/OwnWipeAITest.java
+@@ -0,0 +1,38 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseWithAIHelps;
++
++/**
++ * Fork: a spell that hits all creatures, while the computer's own creature is the better one. The search played a land
++ * before it looked for lethal damage: Rubblehulk grew and "survived", and the computer killed its best creature.
++ */
++public class OwnWipeAITest extends CardTestPlayerBaseWithAIHelps {
++
++    private void play(boolean land) {
++        addCard(Zone.BATTLEFIELD, playerA, "Rubblehulk"); // power and toughness: number of own lands
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 12);
++        addCard(Zone.HAND, playerA, "Wave of Reckoning"); // each creature deals damage to itself equal to its power
++        if (land) {
++            addCard(Zone.HAND, playerA, "Mountain");
++        }
++        addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears");
++        addCard(Zone.BATTLEFIELD, playerB, "Air Elemental");
++        aiPlayStep(1, PhaseStep.PRECOMBAT_MAIN, playerA);
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertPermanentCount(playerA, "Rubblehulk", 1);
++    }
++
++    @Test
++    public void test_KeepsItsBigCreature() {
++        play(false);
++    }
++
++    @Test
++    public void test_KeepsItsBigCreatureWithALandToPlay() {
++        play(true);
++    }
++}

@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index b78dcef..4867358 100644
+index b78dcef..f9d7b7f 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -80,6 +80,8 @@ import mage.watchers.Watcher;
@@ -209,7 +209,33 @@ index b78dcef..4867358 100644
          state.applyEffects(this);
      }
  
-@@ -4362,7 +4445,8 @@ public abstract class GameImpl implements Game {
+@@ -2551,6 +2634,15 @@ public abstract class GameImpl implements Game {
+         return somethingHappened;
+     }
+ 
++    /**
++     * Fork: only the state-based actions, for the computer's search between two moves. Triggers wait as they do there.
++     */
++    public void checkStateOnly() {
++        while (!isPaused() && !checkIfGameIsOver() && checkStateBasedActions()) {
++            processAction();
++        }
++    }
++
+     /**
+      * Sets the waiting triggered abilities (if there are any) to the stack in
+      * the chosen order by player
+@@ -2908,6 +3000,9 @@ public abstract class GameImpl implements Game {
+                             spellAbility = perm.getAbilities().get(0); // Can happen for created tokens (e.g. Estrid, the Masked)
+                         }
+                     }
++                    if (spellAbility == null) {
++                        continue; // it lost all abilities (Immovable Rod): nothing says what it may enchant, it stays. The game broke off here
++                    }
+                     if (spellAbility.getTargets().isEmpty()) {
+                         for (Ability ability : perm.getAbilities(this)) {
+                             if ((ability instanceof SpellAbility)
+@@ -4362,7 +4457,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {

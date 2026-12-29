@@ -1,5 +1,5 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java
-index 9c96a61..cc38c67 100644
+index 9c96a61..e1139b8 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java
 @@ -1,19 +1,30 @@
@@ -34,13 +34,14 @@ index 9c96a61..cc38c67 100644
   */
  public final class GameStateEvaluator2 {
  
-@@ -22,41 +33,44 @@ public final class GameStateEvaluator2 {
+@@ -22,41 +33,45 @@ public final class GameStateEvaluator2 {
      public static final int WIN_GAME_SCORE = 100000000;
      public static final int LOSE_GAME_SCORE = -WIN_GAME_SCORE;
  
 -    public static final int HAND_CARD_SCORE = 5;
 +    /** more than the penalty for a pass, or nothing is gained by drawing cards; at 200 it keeps cards it should cast */
 +    public static final int HAND_CARD_SCORE = 50;
++    public static final int SUSPENDED_CARD_SCORE = 2 * HAND_CARD_SCORE;
 +    /** cards above the hand size are discarded at the end of the turn */
 +    public static final int USEFUL_HAND = 7;
  
@@ -91,7 +92,7 @@ index 9c96a61..cc38c67 100644
          }
  
          int playerPermanentsScore = 0;
-@@ -79,12 +93,14 @@ public final class GameStateEvaluator2 {
+@@ -79,12 +94,14 @@ public final class GameStateEvaluator2 {
                  logger.debug(sbPlayer);
              }
  
@@ -112,7 +113,7 @@ index 9c96a61..cc38c67 100644
                  }
              }
              if (logger.isDebugEnabled()) {
-@@ -109,8 +125,8 @@ public final class GameStateEvaluator2 {
+@@ -109,8 +126,11 @@ public final class GameStateEvaluator2 {
          // - additional improve: use revealed data to score opponent's hand:
          //   * known card by card evaluator;
          //   * unknown card by max value (so AI will use reveal to make opponent's total score lower -- is it helps???)
@@ -120,10 +121,13 @@ index 9c96a61..cc38c67 100644
 -        int opponentHandScore = opponent.getHand().size() * HAND_CARD_SCORE;
 +        int playerHandScore = Math.min(USEFUL_HAND, player.getHand().size()) * HAND_CARD_SCORE;
 +        int opponentHandScore = opponents.stream().mapToInt(opponent -> Math.min(USEFUL_HAND, opponent.getHand().size())).sum() * HAND_CARD_SCORE;
++        // a suspended card is a spell that comes for free: it counted nothing, so Ancestral Vision stayed in hand all game
++        playerHandScore += (int) game.getExile().getCardsOwned(game, playerId).stream()
++                .filter(card -> card.getCounters(game).getCount(CounterType.TIME) > 0).count() * SUSPENDED_CARD_SCORE;
  
          int score = (playerLifeScore - opponentLifeScore)
                  + (playerPermanentsScore - opponentPermanentsScore)
-@@ -125,16 +141,65 @@ public final class GameStateEvaluator2 {
+@@ -125,16 +145,65 @@ public final class GameStateEvaluator2 {
                  opponentLifeScore, opponentHandScore, opponentPermanentsScore);
      }
  

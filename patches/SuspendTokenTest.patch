@@ -1,0 +1,44 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/cards/abilities/keywords/SuspendTokenTest.java b/Mage.Tests/src/test/java/org/mage/test/cards/abilities/keywords/SuspendTokenTest.java
+new file mode 100644
+index 0000000..4d52714
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/cards/abilities/keywords/SuspendTokenTest.java
+@@ -0,0 +1,38 @@
++package org.mage.test.cards.abilities.keywords;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBase;
++
++/**
++ * Fork: a token that is exiled and would get time counters. The game broke off.
++ */
++public class SuspendTokenTest extends CardTestPlayerBase {
++
++    @Test
++    public void test_SinisterConciergeExilesAToken() {
++        // When Sinister Concierge dies, you may exile it and put three time counters on it. If you do, exile up to one
++        // target creature and put three time counters on it.
++        addCard(Zone.BATTLEFIELD, playerA, "Sinister Concierge");
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 1);
++        addCard(Zone.HAND, playerA, "Lightning Bolt");
++        addCard(Zone.BATTLEFIELD, playerB, "Swamp", 3);
++        addCard(Zone.BATTLEFIELD, playerB, "Plains", 3);
++        addCard(Zone.HAND, playerB, "Raise the Alarm"); // two 1/1 Soldier tokens
++
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerB, "Raise the Alarm");
++        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Lightning Bolt", "Sinister Concierge");
++        setChoice(playerA, true);
++        addTarget(playerA, "Soldier Token");
++
++        setStrictChooseMode(true);
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++
++        assertPermanentCount(playerB, "Soldier Token", 1);
++        assertExileCount(playerA, "Sinister Concierge", 1);
++        assertCounterOnExiledCardCount("Sinister Concierge", mage.counters.CounterType.TIME, 3);
++    }
++}

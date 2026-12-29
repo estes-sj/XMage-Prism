@@ -1,9 +1,9 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/CombatPlanAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CombatPlanAITest.java
 new file mode 100644
-index 0000000..b096c1e
+index 0000000..3ba6e7b
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CombatPlanAITest.java
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,144 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
@@ -129,5 +129,22 @@ index 0000000..b096c1e
 +        setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
 +        execute();
 +        Assert.assertTrue("the bigger army attacks", playerB.getLife() < 40);
++    }
++
++    /** seen in a race: two creatures ran into walls that deal damage equal to their toughness */
++    @Test
++    public void test_WallsThatDealDamageEqualToToughness() {
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant"); // 3/3
++        addCard(Zone.BATTLEFIELD, playerB, "Wall of Wood", 2); // 0/3
++        addCard(Zone.BATTLEFIELD, playerB, "Assault Formation"); // your creatures deal combat damage equal to their toughness
++        attack(20);
++        assertTapped("Hill Giant", false);
++    }
++
++    @Test
++    public void test_OwnWallsThatDealDamageEqualToToughness() {
++        addCard(Zone.BATTLEFIELD, playerA, "Dragon's Eye Savants"); // 0/6
++        addCard(Zone.BATTLEFIELD, playerA, "Assault Formation");
++        attack(14);
 +    }
 +}

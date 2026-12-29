@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/TargetSide.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/TargetSide.java
 new file mode 100644
-index 0000000..70c4361
+index 0000000..4db8aea
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/TargetSide.java
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,82 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
@@ -57,9 +57,13 @@ index 0000000..70c4361
 +                return outcome;
 +            }
 +            OWN.put(effects, outcome.isGood()); // the try can come here again
-+            int onMine = gain(mine, source, playerId, simulation.apply(game));
-+            int onTheirs = gain(theirs, source, playerId, simulation.apply(game));
-+            own = onMine == onTheirs ? outcome.isGood() : onMine > onTheirs;
++            try {
++                int onMine = gain(mine, source, playerId, simulation.apply(game));
++                int onTheirs = gain(theirs, source, playerId, simulation.apply(game));
++                own = onMine == onTheirs ? outcome.isGood() : onMine > onTheirs;
++            } catch (RuntimeException e) {
++                own = outcome.isGood(); // Sinister Concierge on a token: an error in the card, and a real game asks here too
++            }
 +            OWN.put(effects, own);
 +        }
 +        return own == outcome.isGood() ? outcome : own ? Outcome.Benefit : Outcome.Removal;

@@ -1,0 +1,27 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/LifeForToughnessAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/LifeForToughnessAITest.java
+new file mode 100644
+index 0000000..7c4240a
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/LifeForToughnessAITest.java
+@@ -0,0 +1,21 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: the computer with 167 life exchanged it for the toughness of its Tree of Redemption: 9 life and a 0/167 wall.
++ */
++public class LifeForToughnessAITest extends CardTestPlayerBaseAI {
++
++    @Test
++    public void test_KeepsItsLife() {
++        addCard(Zone.BATTLEFIELD, playerA, "Tree of Redemption"); // 0/13, {T}: Exchange your life total with its toughness
++        setLife(playerA, 60);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerA, 60);
++    }
++}

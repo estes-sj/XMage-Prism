@@ -1,8 +1,8 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-index 26c5d58..14a7316 100644
+index 26c5d58..8ccc41d 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-@@ -3,24 +3,34 @@ package mage.player.ai;
+@@ -3,24 +3,35 @@ package mage.player.ai;
  import mage.MageObject;
  import mage.abilities.Ability;
  import mage.abilities.ActivatedAbility;
@@ -20,6 +20,7 @@ index 26c5d58..14a7316 100644
 +import mage.abilities.keyword.*;
 +import mage.cards.Card;
 +import mage.constants.Outcome;
++import mage.constants.SubType;
  import mage.game.Game;
  import mage.game.combat.Combat;
  import mage.game.events.GameEvent;
@@ -37,7 +38,7 @@ index 26c5d58..14a7316 100644
  
  /**
   * AI: helper class to simulate games with computer bot (each player replaced by simulated)
-@@ -33,6 +43,16 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -33,6 +44,16 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
  
      private static final boolean AI_SIMULATE_ALL_BAD_AND_GOOD_TARGETS = false; // TODO: enable and do performance test (it's increase calculations by x2, but is it useful?)
  
@@ -54,7 +55,7 @@ index 26c5d58..14a7316 100644
      private boolean isSimulatedPlayer;
      private Player originalPlayer; // copy of the original player, source of choices/results in tests
  
-@@ -71,6 +91,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -71,6 +92,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
      public List<Ability> simulatePriority(Game game) {
          Game sim = game.createSimulationForAI();
          List<Ability> allActions = simulateOptions(sim);
@@ -64,7 +65,7 @@ index 26c5d58..14a7316 100644
  
          if (logger.isTraceEnabled()) {
              for (Ability a : allActions) {
-@@ -98,24 +121,219 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -98,24 +122,219 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          return allActions;
      }
  
@@ -287,7 +288,7 @@ index 26c5d58..14a7316 100644
      @Override
      protected void addVariableXOptions(List<Ability> options, Ability ability, int targetNum, Game game) {
          // calculate the mana that can be used for the x part
-@@ -148,6 +366,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -148,6 +367,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
                          // find real X value after replace events
                          newAbility.addManaCostsToPay(new ManaCostsImpl<>(new StringBuilder("{").append(xAnnounceValue).append('}').toString()));
                          newAbility.getManaCostsToPay().setX(xAnnounceValue, xAnnounceValue * xInstancesCount);
@@ -296,7 +297,7 @@ index 26c5d58..14a7316 100644
                          if (varCost != null) {
                              varCost.setPaid();
                          }
-@@ -159,6 +379,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -159,6 +380,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
                      }
  
                  }
@@ -306,7 +307,20 @@ index 26c5d58..14a7316 100644
              }
  
          }
-@@ -207,7 +430,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -190,6 +414,12 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+                 good = false;
+             }
+         }
++        // eleven curses call themselves a boost: Maddening Hex and Curse of Chaos went on the computer itself
++        MageObject source = game.getObject(ability.getSourceId());
++        if (source != null && source.hasSubtype(SubType.CURSE, game)) {
++            bad = true;
++            good = false;
++        }
+ 
+         if (bad) {
+             // remove its own creatures, player itself for bad effects with one target
+@@ -207,7 +437,8 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
                  }
              }
          }
@@ -316,7 +330,7 @@ index 26c5d58..14a7316 100644
              // remove opponent creatures and opponent for only good effects with one target
              while (iterator.hasNext()) {
                  Ability ability1 = iterator.next();
-@@ -312,48 +536,31 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -312,50 +543,33 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
  
      @Override
      public boolean triggerAbility(TriggeredAbility source, Game game) {
@@ -330,10 +344,25 @@ index 26c5d58..14a7316 100644
 -            game.getStack().push(game, new StackAbility(ability, playerId));
 -            if (ability.activate(game, false) && ability.isUsesStack()) {
 -                game.fireEvent(new GameEvent(GameEvent.EventType.TRIGGERED_ABILITY, ability.getId(), ability, ability.getControllerId()));
--            }
++        ability.adjustTargets(game);
++        if (!ability.canChooseTarget(game, playerId)) {
++            return false;
++        }
++        StackAbility onStack = new StackAbility(ability, playerId);
++        if (ability.isUsesStack()) {
++            game.getStack().push(game, onStack);
++        }
++        if (!ability.activate(game, false)) {
++            if (ability.isUsesStack()) {
++                game.getStack().remove(onStack, game);
+             }
 -            game.applyEffects();
 -            game.getPlayers().resetPassed();
--        } else {
++            return false;
++        }
++        if (ability.isUsesStack()) {
++            game.fireEvent(new GameEvent(GameEvent.EventType.TRIGGERED_ABILITY, ability.getId(), ability, ability.getControllerId()));
+         } else {
 -            // many options - activate and add to sims tree
 -            // TODO: AI run all sims, but do not use best option for triggers yet
 -            SimulationNode2 parent = (SimulationNode2) game.getCustomData();
@@ -345,43 +374,30 @@ index 26c5d58..14a7316 100644
 -            for (Ability option : options) {
 -                addAbilityNode(parent, option, depth, game);
 -            }
-+        ability.adjustTargets(game);
-+        if (!ability.canChooseTarget(game, playerId)) {
-+            return false;
++            ability.resolve(game);
          }
--        return true;
--    }
--
++        game.applyEffects();
++        game.getPlayers().resetPassed();
+         return true;
+     }
+ 
 -    protected void addAbilityNode(SimulationNode2 parent, Ability ability, int depth, Game game) {
 -        Game sim = game.createSimulationForAI();
 -        sim.getStack().push(sim, new StackAbility(ability, playerId));
 -        if (ability.activate(sim, false) && ability.isUsesStack()) {
 -            sim.fireEvent(new GameEvent(GameEvent.EventType.TRIGGERED_ABILITY, ability.getId(), ability, ability.getControllerId()));
-+        StackAbility onStack = new StackAbility(ability, playerId);
-+        if (ability.isUsesStack()) {
-+            game.getStack().push(game, onStack);
-         }
+-        }
 -        sim.applyEffects();
 -        SimulationNode2 newNode = new SimulationNode2(parent, sim, depth, playerId);
 -        logger.debug("simulating -- node #:" + SimulationNode2.getCount() + " triggered ability option");
 -        for (Target target : ability.getTargets()) {
 -            for (UUID targetId : target.getTargets()) {
 -                newNode.getTargets().add(targetId); // save for info only (real targets in newNode.game.stack already)
-+        if (!ability.activate(game, false)) {
-+            if (ability.isUsesStack()) {
-+                game.getStack().remove(onStack, game);
-             }
-+            return false;
-+        }
-+        if (ability.isUsesStack()) {
-+            game.fireEvent(new GameEvent(GameEvent.EventType.TRIGGERED_ABILITY, ability.getId(), ability, ability.getControllerId()));
-+        } else {
-+            ability.resolve(game);
-         }
+-            }
+-        }
 -        parent.children.add(newNode);
-+        game.applyEffects();
-+        game.getPlayers().resetPassed();
-+        return true;
-     }
- 
+-    }
+-
      @Override
+     public boolean priority(Game game) {
+         // simulated player do nothing - it must pass until stack resolve to see final game score after action apply

@@ -1,0 +1,38 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/cards/enchantments/AuraWithoutAbilitiesTest.java b/Mage.Tests/src/test/java/org/mage/test/cards/enchantments/AuraWithoutAbilitiesTest.java
+new file mode 100644
+index 0000000..a55f8b2
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/cards/enchantments/AuraWithoutAbilitiesTest.java
+@@ -0,0 +1,32 @@
++package org.mage.test.cards.enchantments;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBase;
++
++/**
++ * Fork: an aura that loses all its abilities stays where it is. The game broke off.
++ */
++public class AuraWithoutAbilitiesTest extends CardTestPlayerBase {
++
++    @Test
++    public void test_ImmovableRodOnAnAura() {
++        // {3}{W}, {T}: For as long as Immovable Rod remains tapped, another target permanent loses all abilities and can't attack or block.
++        addCard(Zone.BATTLEFIELD, playerA, "Immovable Rod");
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 6);
++        addCard(Zone.BATTLEFIELD, playerA, "Silvercoat Lion");
++        addCard(Zone.HAND, playerA, "Holy Strength"); // enchanted creature gets +1/+2
++        addCard(Zone.BATTLEFIELD, playerA, "Glorious Anthem"); // creatures you control get +1/+1
++
++        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Holy Strength", "Silvercoat Lion");
++        activateAbility(1, PhaseStep.POSTCOMBAT_MAIN, playerA, "{3}{W}, {T}", "Holy Strength");
++
++        setStrictChooseMode(true);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++
++        assertPermanentCount(playerA, "Holy Strength", 1);
++        assertPowerToughness(playerA, "Silvercoat Lion", 3, 3);
++    }
++}

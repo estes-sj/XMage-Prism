@@ -1,13 +1,14 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/AuraSideAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AuraSideAITest.java
 new file mode 100644
-index 00000000..c916652e
+index 0000000..8c894af
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AuraSideAITest.java
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,105 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
 +import mage.constants.Zone;
++import org.junit.Assert;
 +import org.junit.Test;
 +import org.mage.test.serverside.base.CardTestPlayerBaseAI;
 +
@@ -90,5 +91,21 @@ index 00000000..c916652e
 +        execute();
 +
 +        assertAttachedTo(playerB, "Dead Man's Chest", "Silvercoat Lion", true);
++    }
++
++    @Test
++    public void test_CurseGoesOnTheOpponent() {
++        // Whenever enchanted player casts a noncreature spell, roll a d6. Maddening Hex deals damage to that player equal to the result.
++        addCard(Zone.HAND, playerA, "Maddening Hex");
++        // Whenever a player attacks enchanted player with one or more creatures, that attacking player may discard a card. If the player does, they draw a card.
++        addCard(Zone.HAND, playerA, "Curse of Chaos");
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 6);
++
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++
++        assertPermanentCount(playerA, "Maddening Hex", 1);
++        assertPermanentCount(playerA, "Curse of Chaos", 1);
++        Assert.assertEquals("both curses are on the opponent", 2, playerB.getAttachments().size());
 +    }
 +}

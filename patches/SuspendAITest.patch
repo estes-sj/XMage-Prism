@@ -1,0 +1,39 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/SuspendAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/SuspendAITest.java
+new file mode 100644
+index 0000000..2c2dd5a
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/SuspendAITest.java
+@@ -0,0 +1,33 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseWithAIHelps;
++
++/**
++ * Fork: cards with suspend. The computer never suspended one, so Ancestral Vision was never used.
++ */
++public class SuspendAITest extends CardTestPlayerBaseWithAIHelps {
++
++    @Test
++    public void test_SuspendsWithSpareMana() {
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 1);
++        addCard(Zone.HAND, playerA, "Ancestral Vision"); // Suspend 4-{U}, no mana cost
++        aiPlayStep(1, PhaseStep.PRECOMBAT_MAIN, playerA);
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertExileCount(playerA, "Ancestral Vision", 1);
++    }
++
++    @Test
++    public void test_CastsRatherThanSuspends() {
++        // Durkwood Baloth {4}{G}{G} 5/5, Suspend 5-{G}
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 6);
++        addCard(Zone.HAND, playerA, "Durkwood Baloth");
++        aiPlayStep(1, PhaseStep.PRECOMBAT_MAIN, playerA);
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertPermanentCount(playerA, "Durkwood Baloth", 1);
++    }
++}

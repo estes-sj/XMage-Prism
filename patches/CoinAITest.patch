@@ -1,0 +1,43 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/CoinAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CoinAITest.java
+new file mode 100644
+index 0000000..a4ebf18
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CoinAITest.java
+@@ -0,0 +1,37 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseWithAIHelps;
++
++/**
++ * Fork: the search flipped one coin, and a lucky one was taken for the result. The computer asks several times in a turn,
++ * so it nearly always gambled.
++ */
++public class CoinAITest extends CardTestPlayerBaseWithAIHelps {
++
++    private void play(String own, String other, boolean gambles) {
++        // {4}, {T}: Flip a coin. Won: destroy target creature an opponent controls. Lost: destroy target creature you control
++        addCard(Zone.BATTLEFIELD, playerA, "Crooked Scales");
++        addCard(Zone.BATTLEFIELD, playerA, "Wastes", 4);
++        addCard(Zone.BATTLEFIELD, playerA, own);
++        addCard(Zone.BATTLEFIELD, playerB, other);
++        for (int i = 0; i < 5; i++) {
++            aiPlayPriority(1, PhaseStep.PRECOMBAT_MAIN, playerA);
++        }
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++        assertTapped("Crooked Scales", gambles);
++    }
++
++    @Test
++    public void test_KeepsTheBetterCreature() {
++        play("Shivan Dragon", "Grizzly Bears", false);
++    }
++
++    @Test
++    public void test_RisksTheWorseCreature() {
++        play("Grizzly Bears", "Shivan Dragon", true);
++    }
++}

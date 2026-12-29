@@ -1,0 +1,15 @@
+diff --git a/Mage/src/main/java/mage/abilities/keyword/SuspendAbility.java b/Mage/src/main/java/mage/abilities/keyword/SuspendAbility.java
+index 47408ef..b7d0f95 100644
+--- a/Mage/src/main/java/mage/abilities/keyword/SuspendAbility.java
++++ b/Mage/src/main/java/mage/abilities/keyword/SuspendAbility.java
+@@ -237,6 +237,10 @@ public class SuspendAbility extends SpecialAction {
+         if (!Zone.EXILED.match(game.getState().getZone(card.getId()))) {
+             return false;
+         }
++        // an exiled token is gone, though its zone says exile: Suspend and Sinister Concierge broke the game off with one as the target
++        if (game.getExile().getCard(card.getMainCard().getId(), game) == null) {
++            return false;
++        }
+         Player owner = game.getPlayer(card.getOwnerId());
+         if (owner == null) {
+             return false;

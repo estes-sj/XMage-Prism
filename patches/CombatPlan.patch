@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
 new file mode 100644
-index 0000000..0e7f117
+index 0000000..0190206
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
-@@ -0,0 +1,641 @@
+@@ -0,0 +1,660 @@
 +package mage.player.ai.util;
 +
 +import mage.abilities.Ability;
@@ -44,6 +44,7 @@ index 0000000..0e7f117
 +
 +    private static final double WIN = 1000;
 +    private static final int LOW_LIFE = 10;
++    private static final double MOST_DANGER = 20;
 +    private static final long MAX_NANOS = 1_500_000_000L;
 +    /** every group of attackers is tried up to this many, above it one change at a time */
 +    private static final int MAX_EXACT = 8;
@@ -113,6 +114,11 @@ index 0000000..0e7f117
 +        double myTurns = foeLife / (double) Math.max(1, openDamage(mine, walls, wallStops));
 +        ahead = Math.max(0, Math.min(1, theirTurns / Math.max(1, myTurns) - 1));
 +        search();
++    }
++
++    /** Combat damage: the power, or the toughness with Felothar, Arcades or Assault Formation. Two creatures ran into such walls. */
++    public static int damageOf(Permanent creature, Game game) {
++        return Math.max(0, (game.getCombat().useToughnessForDamage(creature, game) ? creature.getToughness() : creature.getPower()).getValue());
 +    }
 +
 +    /** Lands that are creatures until end of turn, and creatures borrowed for the turn: no blockers in the next one. */
@@ -196,6 +202,19 @@ index 0000000..0e7f117
 +        Arrays.fill(sent, true);
 +        return (blocked ? plan.outcome(sent, blocks.stream().mapToInt(Integer::intValue).toArray())
 +                : plan.bestBlocks(sent, new int[blockers.size()])).score;
++    }
++
++    /** What the next attack of these creatures takes from a player who attacks with nothing more, in points: 0 when all is stopped. */
++    public static double danger(Game game, Player me, List<Permanent> raiders) {
++        Fighter[] team = fighters(raiders, me, game);
++        Fighter[] guard = fighters(me.getAvailableBlockers(game), null, game);
++        boolean[][] stops = stops(guard, team, game);
++        int life = me.getLife();
++        int after = life - openDamage(team, guard, goodStops(guard, team, stops));
++        if (after < LOW_LIFE) {
++            after = life - openDamage(team, guard, stops);
++        }
++        return Math.min(MOST_DANGER, lifeValue(life) - lifeValue(after));
 +    }
 +
 +    private void search() {
@@ -599,7 +618,7 @@ index 0000000..0e7f117
 +        /** @param target the player it attacks, null for a blocker */
 +        Fighter(Permanent permanent, Player target, Game game) {
 +            this.permanent = permanent;
-+            power = Math.max(0, permanent.getPower().getValue());
++            power = damageOf(permanent, game);
 +            toughness = permanent.getToughness().getValue() - permanent.getDamage();
 +            worth = (power + permanent.getToughness().getValue()) / 4.0 + permanent.getManaValue() / 2.0
 +                    + (permanent instanceof PermanentToken ? 0.5 : 1);

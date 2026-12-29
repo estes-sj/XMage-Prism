@@ -1,0 +1,71 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/DangerAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/DangerAITest.java
+new file mode 100644
+index 0000000..a1ad511
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/DangerAITest.java
+@@ -0,0 +1,65 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: the computer sees what the next attack of the opponent would do to it.
++ */
++public class DangerAITest extends CardTestPlayerBaseAI {
++
++    @Test
++    public void test_CastsTheBlockerThatCanStopIt() {
++        addCard(Zone.BATTLEFIELD, playerB, "Air Elemental"); // 4/4 flying
++        setLife(playerA, 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 6);
++        addCard(Zone.HAND, playerA, "Craw Wurm"); // 6/4
++        addCard(Zone.HAND, playerA, "Giant Spider"); // 2/4 reach
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Giant Spider", 1);
++    }
++
++    @Test
++    public void test_KillsTheAttackerItCannotBlock() {
++        addCard(Zone.BATTLEFIELD, playerB, "Air Elemental");
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm");
++        setLife(playerA, 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Wall of Stone"); // 0/8
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 3);
++        addCard(Zone.HAND, playerA, "Hero's Downfall"); // destroy target creature or planeswalker
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerB, "Craw Wurm", 1);
++    }
++
++    @Test
++    public void test_BigCreatureWhenThereIsNoDanger() {
++        addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears");
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 6);
++        addCard(Zone.HAND, playerA, "Craw Wurm");
++        addCard(Zone.HAND, playerA, "Giant Spider");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Craw Wurm", 1);
++    }
++
++    @Test
++    public void test_KillsTheOnlyBlockerForTheLastAttack() {
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant"); // 3/3
++        addCard(Zone.BATTLEFIELD, playerB, "Wall of Stone"); // the only one that can block
++        addCard(Zone.BATTLEFIELD, playerB, "Craw Wurm", 1, true); // 6/4, tapped
++        setLife(playerB, 3);
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 3);
++        addCard(Zone.HAND, playerA, "Hero's Downfall");
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerB, 0);
++    }
++}
