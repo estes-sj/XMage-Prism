@@ -133,6 +133,7 @@ export default function Analytics() {
             </select>
           </label>
           <div className="an-tables">
+            <Table title="Game types" head={['Game type', 'Games', 'Share', 'Typical']} rows={data.formats.map((f) => [f.format, f.games, share(f.games, data.formats.reduce((n, x) => n + x.games, 0)), `${f.minutes} min`])} />
             <Table title="Computer players" head={['Bot', 'Skill', 'Games', 'Won', 'Seconds a turn', 'Slowest turn']} rows={data.bots.map((b) => [b.kind, b.skill, b.games, share(b.won, b.games), b.secondsPerTurn, `${b.slowestTurn} s`])} note="A turn's time leaves out the wait for a person's answer. Version 0.10.0 still counted that wait, and showed mad's skill as a third of the real one." />
             <Table
               title="Rooms"
@@ -142,7 +143,6 @@ export default function Analytics() {
             />
             <Table title="Songs skipped" note={`${skipped} in all, each under the room it belongs to. Skips count at once, rooms when a game ends.`} head={['Song', 'Room', 'Skipped']} rows={skips.slice(0, 15).map(([song, n]) => [TRACKS[song]?.title ?? song, TRACKS[song] ? roomName(TRACKS[song].room) : '–', n])} />
             <Table title="Feedback" head={['Kind', 'Sent']} rows={feedback} />
-            <Table title="Formats" head={['Format', 'Games', 'Typical length']} rows={data.formats.map((f) => [f.format, f.games, `${f.minutes} min`])} />
             <Table title="Commanders people played" head={['Commander', 'Games', 'Won']} rows={data.commanders.map((c) => [c.name, c.games, share(c.won, c.games)])} />
           </div>
           <Table
