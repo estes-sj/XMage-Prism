@@ -17,6 +17,13 @@ class ServerLimitsTest {
     }
 
     @Test
+    void aTenthOfTheGameThreadsStaysFree() {
+        assertThat(ServerLimits.maxGames(44)).isEqualTo(40);
+        assertThat(ServerLimits.maxGames(10)).isEqualTo(9);
+        assertThat(ServerLimits.maxGames(1)).isEqualTo(1);
+    }
+
+    @Test
     void onlyPlayingComputersCount() {
         assertThat(ServerLimits.computers(Stream.of(PlayerType.HUMAN, PlayerType.COMPUTER_MAD,
                 PlayerType.COMPUTER_MONTE_CARLO, PlayerType.COMPUTER_DRAFT_BOT, null))).isEqualTo(2);

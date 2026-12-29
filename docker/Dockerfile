@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/root/.m2 \
  && (cd Mage.Server && mvn -B -q package assembly:single -DskipTests) \
  && mkdir /out \
  && (cd /out && jar xf /src/mage/Mage.Server/target/mage-server.zip) \
- && sed -i 's/secondaryBindPort="-1"/secondaryBindPort="17172"/; s/saveGameActivated="false"/saveGameActivated="true"/; s/maxGameThreads="10"/maxGameThreads="40"/' /out/config/config.xml \
+ && sed -i 's/secondaryBindPort="-1"/secondaryBindPort="17172"/; s/saveGameActivated="false"/saveGameActivated="true"/; s/maxGameThreads="10"/maxGameThreads="44"/' /out/config/config.xml \
  && sed -i '/name="Computer - mad"/{p;s/Computer - mad/Computer - monte carlo/;s/ai-mad/ai-mcts/;s/ComputerPlayerControllableProxy/ComputerPlayerMCTS/}' /out/config/config.xml \
  && (cd /src/Mage.Server.WebGateway \
      && mvn -B -q test \

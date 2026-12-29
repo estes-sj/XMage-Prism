@@ -99,18 +99,26 @@ final class ServerLimits {
     }
 
     /**
+     * How many games may start by hand. A tenth of the threads stays free: two tables that start at once both see the last
+     * free place, and the next game of a match or a tournament round starts without asking here.
+     */
+    static int maxGames(int threads) {
+        return threads - threads / 10;
+    }
+
+    /**
      * Refuses a new game when every game thread is busy: the engine would queue it and its players would wait on a frozen
      * table. A table whose match already started (one of only computers starts by itself) costs no new game.
      */
     static void checkGames(ManagerFactory managers, Table table) {
         if (table != null && table.getState() != TableState.WAITING && table.getState() != TableState.READY_TO_START) return;
-        int max = managers.configSettings().getMaxGameThreads();
+        int max = maxGames(managers.configSettings().getMaxGameThreads());
         makeRoom(managers, () -> managers.gameManager().getNumberActiveGames() >= max);
         int now = managers.gameManager().getNumberActiveGames();
         if (now >= max) {
             logger.info("game limit hit: " + now + " games, limit " + max);
             Metrics.refused("games");
-            alert("games", "Game limit hit", now + " games running, a new one was refused. Limit " + max + " (maxGameThreads).");
+            alert("games", "Game limit hit", now + " games running, a new one was refused. Limit " + max + " (nine tenths of maxGameThreads).");
             throw new IllegalArgumentException("The server is running its most games at once right now ("
                     + max + "). Try again in a few minutes.");
         }

@@ -44,6 +44,7 @@ export const CHANGES: Version[] = [
       fix('The browser’s Back button, or a back swipe on a phone, no longer throws you out of a running game'),
       fix('Long questions in a game are set as plain text: in large letters they could push the cards and buttons out of the window'),
       fix('Effects such as “Discarded” no longer lie over a question you are reading, and plain exile no longer opens a window of its own called “Permanent”'),
+      fix('A game started just as the server got full no longer hangs on “Waiting…” for good: some places stay free, and who comes too late is told'),
       fix('On a phone a replay and a game you watch say how many cards are hidden in the hand, not “No cards in hand”'),
       fix('The Game menu stays on top of the turn banner and of flying cards'),
       fix('Your name in the top bar no longer runs off the screen on a tablet: a long one is shortened'),
