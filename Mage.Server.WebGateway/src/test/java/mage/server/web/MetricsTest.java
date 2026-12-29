@@ -97,6 +97,31 @@ class MetricsTest {
         assertThat(day.path("mad").path("memory").asInt()).isEqualTo(1);
     }
 
+    @Test
+    void aDayBecomesADiscordMessageAndAPage() throws Exception {
+        Files.createDirectories(Metrics.dir);
+        Files.writeString(Metrics.dir.resolve("days.jsonl"), "{\"day\":\"2027-01-03\",\"mostOnline\":5,\"finished\":9}\ncut o\n");
+        Files.writeString(Metrics.dir.resolve("games-2027.jsonl"), """
+                {"day":"2027-01-02","format":"Old"}
+                {"day":"2027-01-04","format":"Duel","minutes":10.4,"seats":[{"kind":"mad","skill":4,"result":"won","ownTurns":4,"secondsPerTurn":2.5,"slowestTurn":6},{"kind":"human","commanders":["Krenko, Mob Boss"],"result":"lost"}]}
+                """);
+        Metrics.load(31, 61, 80);
+        Metrics.tick(List.of(guest("ann"), guest("bob")), 1);
+        Metrics.refused("computers");
+        List<JsonNode> days = Metrics.days(MONDAY.minusDays(1));
+        assertThat(days).hasSize(2);
+        JsonNode sums = Analytics.games(Metrics.games(MONDAY));
+        assertThat(sums.path("bots").toString()).isEqualTo("[{\"kind\":\"mad\",\"skill\":4,\"games\":1,\"won\":1,\"secondsPerTurn\":2.5,\"slowestTurn\":6.0}]");
+        assertThat(sums.path("formats")).hasSize(1);
+        JsonNode embed = Analytics.message(days.get(1), days.get(0), sums, 40).path("embeds").path(0);
+        JsonNode full = Json.parse("{\"day\":\"2027-01-05\",\"mostMemory\":90}");
+        assertThat(Analytics.message(full, null, sums, 40).toString()).contains("near its limits").doesNotContain("▲");
+        assertThat(embed.path("title").asText()).isEqualTo("Monday, January 4");
+        assertThat(embed.path("description").asText()).contains("1 table was refused");
+        assertThat(embed.toString()).contains("**2** online at the peak (▼ 3)", "**31** of 40 computers", "Memory 61%, processor 80%", "Krenko, Mob Boss (1)")
+                .doesNotContain("ann").doesNotContain("bob");
+    }
+
     /** Mad's log is what is counted, so a new wording there must change it here too. "late" is upstream's own line. */
     @Test
     void madStillSaysWhatIsCounted() throws Exception {

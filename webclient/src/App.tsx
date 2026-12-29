@@ -28,6 +28,7 @@ const TableSetup = lazy(() => import('./components/setup/TableSetup'))
 const Legal = lazy(() => import('./screens/Legal'))
 const Gallery = lazy(() => import('./screens/Gallery').then((m) => ({ default: m.Gallery })))
 const Songs = lazy(() => import('./screens/Songs'))
+const Analytics = lazy(() => import('./screens/Analytics'))
 
 /** how Chrome, Firefox and Safari word a file that did not come */
 const NOT_LOADED = /dynamically imported module|module script|preload CSS/i
@@ -157,6 +158,8 @@ export default function App() {
   if (hash === '#/gallery') return <Part><Gallery /></Part>
   if (hash === '#/music') return <Part><Songs /></Part>
   if (hash === '#/learn') return <Part><Learn /></Part>
+  // needs a signed-in name the server lets in; before that the sign-in page shows
+  if (hash === '#/analytics' && signedInNow && !inGame) return <Part><Analytics /></Part>
   if (hash === '#/setup') return <Part><TableSetup /></Part>
   if (hash === '#/terms' || hash === '#/privacy') return <Part><Legal key={hash} page={hash === '#/terms' ? 'terms' : 'privacy'} /></Part>
 

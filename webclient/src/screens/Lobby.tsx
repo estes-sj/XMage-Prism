@@ -1164,6 +1164,11 @@ function UserMenu({ onAccount, onRecord }: { onAccount: () => void; onRecord: ()
             Answer feedback
           </button>
         )}
+        {inbox?.answers && (
+          <button role="menuitem" onClick={pick(() => (location.hash = '#/analytics'))} data-testid="analytics-button">
+            Analytics
+          </button>
+        )}
         <button role="menuitem" onClick={pick(() => useUi.getState().setAboutOpen(true))}>
           About XMage Prism
         </button>

@@ -15,6 +15,7 @@ services:
       # never the real ones from .env
       SNAPSHOT_KEY: ""
       FEEDBACK_WEBHOOK: ""
+      ANALYTICS_WEBHOOK: ""
       OPENAI_API_KEY: ""
       TOKEN_ART_NAMES: "*"   # the token art specs upload as guests
       # production's .env turns these on; a test stack must not ask for the human check or accept its bot keys

@@ -1,0 +1,131 @@
+.analytics {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.an-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.an-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.an-tile,
+.an-chart {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.an-tile span {
+  display: block;
+  color: var(--text-secondary-strong);
+}
+.an-tile b {
+  font-size: 24px;
+  font-weight: 600;
+}
+.an-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 12px;
+}
+.an-chart {
+  display: grid;
+  grid-template: auto 150px auto / 34px minmax(0, 1fr);
+  gap: 8px 6px;
+}
+.an-chart figcaption {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.an-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-block: -8px;
+  text-align: right;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.an-plot {
+  position: relative;
+  display: flex;
+  /* the lines at the top and in the middle; the bottom one is the border */
+  background: linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+  border-bottom: 1px solid var(--line-2);
+}
+.an-plot > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+}
+.an-plot > span > i {
+  width: calc(100% - min(2px, 30%));
+  max-width: 24px;
+  background: var(--blue);
+  border-radius: min(4px, 30%) min(4px, 30%) 0 0;
+}
+.an-plot > .on {
+  background: var(--panel-3);
+}
+.an-limit {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1.5px dashed var(--text-secondary-strong);
+  font-style: normal;
+  pointer-events: none;
+}
+.an-times {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.an-chart b > span {
+  font-weight: 400;
+}
+.an-tables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 48px;
+}
+.an-table {
+  min-width: 0;
+  margin-top: 20px;
+}
+.an-table :is(h2, p) {
+  margin: 0 0 6px;
+}
+.an-table > div {
+  overflow-x: auto;
+}
+.an-table table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.an-table th,
+.an-table td {
+  padding: 5px 14px 5px 0;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.an-table th {
+  color: var(--text-secondary-strong);
+  font-weight: 500;
+}
+.an-table :is(th, td):first-child {
+  text-align: left;
+}

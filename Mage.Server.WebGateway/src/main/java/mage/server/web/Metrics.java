@@ -402,9 +402,9 @@ final class Metrics {
     static synchronized void load(int computers, int memory, int processor) {
         try {
             ObjectNode day = current();
-            most(day, "mostComputers", computers);
-            most(day, "mostMemory", memory);
-            most(day, "mostProcessor", processor);
+            peak(day, "mostComputers", computers);
+            peak(day, "mostMemory", memory);
+            peak(day, "mostProcessor", processor);
             mad.forEach((field, n) -> {
                 int now = n.getAndSet(0);
                 if (now > 0) add(now, "mad", field);
@@ -428,9 +428,8 @@ final class Metrics {
             add(1, "looks");
             add(names.size(), "onlineSum");
             add(tables, "tablesSum");
-            most(day, "mostOnline", names.size());
-            most(day, "mostTables", tables);
-            most(day.withObject("/mostOnlineByHour"), String.valueOf(hour()), names.size());
+            peak(day, "mostOnline", names.size());
+            peak(day, "mostTables", tables);
             for (Visitor who : online) {
                 // a guest who makes the name an account is seen as that too, or its last day would be missing
                 if (!counted.add(who.name() + (who.account() ? " account" : ""))) continue;
@@ -503,6 +502,12 @@ final class Metrics {
         if (n > in.path(field).asInt()) in.put(field, n);
     }
 
+    /** The most of the day, and of this hour (UTC). */
+    private static void peak(ObjectNode day, String field, int n) {
+        most(day, field, n);
+        most(day.withObject("/" + field + "ByHour"), String.valueOf(hour()), n);
+    }
+
     private static LocalDate day() {
         return clock != null ? clock : LocalDate.now(ZoneOffset.UTC);
     }
@@ -515,6 +520,7 @@ final class Metrics {
         }
         String now = day().toString();
         if (!now.equals(today.path("day").asText(""))) {
+            ObjectNode ended = today;
             if (today.has("day")) {
                 LocalDate over = LocalDate.parse(today.get("day").asText());
                 today.put("accounts7", accountsSince(over.minusDays(6)));
@@ -527,6 +533,7 @@ final class Metrics {
             played.clear();
             changed = false;
             write(dir.resolve("today.json"), today); // at once, or a restart would write the line again
+            if (ended.has("day")) Analytics.post(ended); // reads the days, so only now that the new one stands
         }
         return today;
     }
@@ -570,6 +577,44 @@ final class Metrics {
         } catch (IOException e) {
             logger.warn("could not count " + String.join(" ", path), e);
         }
+    }
+
+    // ---- for Analytics ----
+
+    /** The days since `from`, the oldest first, with the one being counted at the end. */
+    static synchronized List<JsonNode> days(LocalDate from) {
+        List<JsonNode> days = new ArrayList<>(lines("days.jsonl", from));
+        try {
+            days.add(current().deepCopy());
+        } catch (IOException e) {
+            logger.warn("could not read the day", e);
+        }
+        return days;
+    }
+
+    /** The finished games since `from`. shortcut: reads whole years, sum up old months once that takes seconds */
+    static List<JsonNode> games(LocalDate from) {
+        List<JsonNode> games = new ArrayList<>();
+        for (int year = from.getYear(); year <= day().getYear(); year++) games.addAll(lines("games-" + year + ".jsonl", from));
+        return games;
+    }
+
+    private static List<JsonNode> lines(String file, LocalDate from) {
+        List<JsonNode> found = new ArrayList<>();
+        if (!Files.isRegularFile(dir.resolve(file))) return found;
+        try (Stream<String> all = Files.lines(dir.resolve(file))) {
+            for (String line : (Iterable<String>) all::iterator) {
+                try {
+                    JsonNode node = Json.MAPPER.readTree(line);
+                    if (node.path("day").asText().compareTo(from.toString()) >= 0) found.add(node);
+                } catch (IOException e) {
+                    logger.warn("damaged line in " + file); // cut off by a crash: the others still count
+                }
+            }
+        } catch (IOException | java.io.UncheckedIOException e) {
+            logger.warn("could not read " + file, e);
+        }
+        return found;
     }
 
     // ---- files ----

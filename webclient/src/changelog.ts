@@ -39,7 +39,7 @@ export const CHANGES: Version[] = [
       { title: 'Rooms and music', text: 'Twenty rooms to play in, picked by the host for the whole table. Each has its own songs, and the music turns tense when a game nears its end. You can pause it or skip a song.' },
       { title: 'High detail', text: 'New card animations for computers with a good graphics card: creatures meet in the middle of the table to fight, commanders enter in their own painting, and spells and board wipes bring flames, smoke and light over the whole table.' },
       { title: 'The 3D table', text: 'Damage, marks and arrows now show as on the flat board, piles have signs you can read, and the camera can be locked.' },
-      { title: 'Computer players', text: 'Mad is clearly stronger in duels. It decides much faster on full boards, plans its attacks and blocks, and no longer plays a bad move by accident. At a table of four it now looks at all opponents. Up to three Oxide bots can join a table.' },
+      { title: 'Computer players', text: 'Mad is clearly stronger in duels. It decides much faster on full boards, plans its attacks and blocks, and makes fewer careless moves. At a table of four it now looks at all opponents. Up to three Oxide bots can join a table.' },
       { title: 'Setup and settings', text: 'The first-time setup shows every choice in a sample game, and Settings say what works on which board. A rematch can change your deck or the room.' },
       { title: 'Phones', text: 'A held card stays open to read, and counters no longer cover its name or its power and toughness.' },
       { title: 'Fixes', text: 'Large armies and attack taxes such as Propaganda no longer stop a game, and quick clicks on attackers all count.' },

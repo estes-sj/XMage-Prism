@@ -41,7 +41,8 @@ services:
       TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"   # addresses of your own proxies (nginx, cloudflared) as the server sees them, comma separated; only they may name the player's address. Empty: any private address (fine when the port is not reachable from a LAN)
       SNAPSHOT_KEY: "${SNAPSHOT_KEY:-}"   # encrypts the saved boards, set it in .env. Changing it makes older saves unreadable
       FEEDBACK_WEBHOOK: "${FEEDBACK_WEBHOOK:-}"   # a Discord webhook the Feedback dialog posts to, set it in .env; empty keeps feedback on the server only
-      FEEDBACK_NAMES: "${FEEDBACK_NAMES:-}"   # registered names that may read all feedback in the lobby and answer it, comma separated
+      FEEDBACK_NAMES: "${FEEDBACK_NAMES:-}"   # registered names that may read all feedback in the lobby and answer it, and see the analytics, comma separated
+      ANALYTICS_WEBHOOK: "${ANALYTICS_WEBHOOK:-}"   # a Discord webhook that gets a summary of each day at midnight UTC, set it in .env; empty sends none
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"   # the deck editor's replacements for cards XMage lacks, set it in .env; empty shows only Scryfall's card
       OPENAI_MODEL: "${OPENAI_MODEL:-gpt-4.1-mini}"
       SUGGEST_DAILY_LIMIT: "${SUGGEST_DAILY_LIMIT:-300}"   # paid suggestion requests per day for the whole server, answers are cached

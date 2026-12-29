@@ -231,7 +231,7 @@ final class WebSession {
     /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode", "accountData", "accountDelete",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
-            "look", "roomAsk", "roomAnswer", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "songSkipped", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "inbox", "inboxRead", "feedbackList", "feedbackAnswer", "sealedSets", "sealedOpen",
+            "look", "roomAsk", "roomAnswer", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "songSkipped", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "inbox", "inboxRead", "feedbackList", "feedbackAnswer", "analytics", "sealedSets", "sealedOpen",
             "puzzles", "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
 
     /**
@@ -905,6 +905,12 @@ final class WebSession {
                     list.add(new Dto.FeedbackEntry(key, f.getUsername(), f.getType(), f.getTitle(), f.getMessage(), f.getEmail(), f.getCreatedDate().getTime(), to != null, answered));
                 }
                 reply(id, p -> p.set("list", Json.MAPPER.valueToTree(list)));
+                break;
+            }
+            case "analytics": {
+                requireAnswers();
+                ObjectNode sums = Analytics.page(payload.path("days").asInt(7));
+                reply(id, p -> p.setAll(sums));
                 break;
             }
             case "feedbackAnswer": {
@@ -2476,7 +2482,7 @@ final class WebSession {
         return "*".equals(names == null ? null : names.trim()) ? !userName.isEmpty() : registered && TokenArtStore.listed(userName, names);
     }
 
-    /** A registered name listed in FEEDBACK_NAMES reads all feedback and may answer it. No "*" here: feedback is private. */
+    /** A registered name listed in FEEDBACK_NAMES reads all feedback, may answer it, and sees the analytics. No "*" here: feedback is private. */
     private boolean answersFeedback() {
         String names = System.getenv("FEEDBACK_NAMES");
         return registered && names != null && TokenArtStore.listed(userName, names);

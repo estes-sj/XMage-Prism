@@ -106,6 +106,7 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 | `inbox`, `inboxRead` | | The account's answers to its feedback: `messages` (`feedback`, `about`, `text`, `at`, `read`) and `answers`, whether this name may answer feedback. `inboxRead` marks all as read first. A new answer comes as an `inbox` event with the same fields |
 | `feedbackList` | | For names in `FEEDBACK_NAMES`: the newest 100 feedback messages |
 | `feedbackAnswer` | `id` (from that list), `text` | For the same names: puts the answer in that player's inbox. Refused for a guest |
+| `analytics` | `days` (1 to 365, today is the last) | For the same names: the days the server counted (`days`, the lines of `saved/metrics/days.jsonl`), the games of that time by format, bot and commander, and `limit`, the most computer players. No names of players |
 | `chatJoin`, `chatSend` | `chatId`, `message` (500 characters at most, 8 lines in 10 seconds) | `chatJoin`, `chatSendMessage` |
 | `background` | `gameId`, `arena` (a room or a flat background) | What this player has behind the table, for the counts in `saved/metrics`, without the name of the player |
 | `roomAsk` | `gameId`, `arena` | Asks the other players for another room. They get a `roomAsk` event with `arena` and `name`; alone with computers it changes at once. Replies with `changed` |

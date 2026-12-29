@@ -30,7 +30,8 @@ test('an answer to feedback reaches the inbox of its player only', async ({ page
   // the server takes one message every five seconds
   await expect.poll(() => rpc(page, 'feedback', { type: 'Question', title: `Hand of ${ann}`, message: 'I cannot click my hand' }), { timeout: 30_000, intervals: [3000] }).toBe('ok')
 
-  // nobody else may read or answer
+  // nobody else may read or answer, or see the analytics
+  expect(await rpc(other, 'analytics', { days: 7 })).toContain('Only the people who run this server')
   for (const p of [page, visitor]) expect(await rpc(p, 'feedbackList', {})).not.toBe('ok')
   expect(await rpc(other, 'feedbackAnswer', { id: 'x', text: 'y' })).toContain('Only the people who run this server')
   await other.getByTestId('user-menu').click()
@@ -58,4 +59,7 @@ test('an answer to feedback reaches the inbox of its player only', async ({ page
   await expect(page.getByTestId('inbox-bar')).toHaveCount(0)
   await expect(other.getByTestId('inbox-bar')).toHaveCount(0)
   expect(await other.evaluate(() => (globalThis as any).__xmageStore.getState().inbox.messages)).toEqual([])
+
+  await boss.goto('/#/analytics')
+  await expect(boss.getByTestId('analytics')).toContainText('Online at the peak')
 })
