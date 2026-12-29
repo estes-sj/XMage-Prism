@@ -127,6 +127,27 @@ test('the Graphics step says which look suits the device, and the choice is kept
   await expect(page.getByTestId('detail-high')).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('the Look step can keep a room still under the mouse', async ({ page }) => {
+  await login(page, uniqueName('setup'))
+  await page.getByTestId('setup-next').click()
+  await page.getByTestId('detail-high').click()
+  await page.getByTestId('setup-next').click()
+  await page.locator('.setup-arena').filter({ hasText: 'Library' }).click()
+  await page.getByTestId('room-follows').uncheck()
+  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-setup.png` })
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui.roomFollows)).toBe(false)
+})
+
+test('the Board step explains the 3D camera lock, which starts off', async ({ page }) => {
+  await login(page, uniqueName('setup'))
+  while (!(await page.getByTestId('camera-lock-setting').isVisible())) await page.getByTestId('setup-next').click()
+  const lock = page.getByTestId('camera-lock-setting')
+  await expect(lock).not.toBeChecked()
+  await lock.check()
+  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-lock.png` })
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui.cameraLock)).toBe(true)
+})
+
 test('Finish goes to the lobby without building the sample table again', async ({ page }) => {
   await login(page, uniqueName('setup'))
   await expect(page.getByTestId('board')).toBeVisible()

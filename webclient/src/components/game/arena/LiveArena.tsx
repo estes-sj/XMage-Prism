@@ -77,6 +77,7 @@ export function roomFiles(arena: string) {
 export function LiveArena({ dim, still = false }: { dim: number; still?: boolean }) {
   const arena = useTableArena()
   const live = useLive() && !still
+  const follows = useSettings((s) => s.ui.roomFollows) && live
   const ref = useRef<HTMLDivElement>(null)
   // a picture alone stands at once
   useEffect(() => void (still && useOpening.setState({ room: arena })), [still, arena])
@@ -104,18 +105,25 @@ export function LiveArena({ dim, still = false }: { dim: number; still?: boolean
     }
   }, [arena, live, dim])
   useEffect(() => {
-    if (!live) return
+    const box = ref.current
+    if (!follows || !box) return
     let frame = 0
     const move = (e: PointerEvent) => {
       if (frame || e.pointerType !== 'mouse') return
       frame = requestAnimationFrame(() => {
         frame = 0
-        ref.current?.style.setProperty('--px', ((e.clientX / innerWidth) * 2 - 1).toFixed(3))
-        ref.current?.style.setProperty('--py', ((e.clientY / innerHeight) * 2 - 1).toFixed(3))
+        box.style.setProperty('--px', ((e.clientX / innerWidth) * 2 - 1).toFixed(3))
+        box.style.setProperty('--py', ((e.clientY / innerHeight) * 2 - 1).toFixed(3))
       })
     }
     addEventListener('pointermove', move, { passive: true })
-    return () => (removeEventListener('pointermove', move), cancelAnimationFrame(frame))
-  }, [live])
+    return () => {
+      removeEventListener('pointermove', move)
+      cancelAnimationFrame(frame)
+      // back to the middle
+      box.style.removeProperty('--px')
+      box.style.removeProperty('--py')
+    }
+  }, [follows])
   return <div ref={ref} className="live-arena" style={{ backgroundImage: `linear-gradient(#0005, #0005), url(${arenaUrl(arena)})` }} aria-hidden="true" data-testid="live-arena" />
 }

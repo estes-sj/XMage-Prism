@@ -446,6 +446,18 @@ export function BoardSection() {
               <small>Every land of a name in one pile at the back, the rest in one row in front, so the cards can be much larger. Off gives the original client’s rows.</small>
             </span>
           </label>
+          {shown !== 'phone' && (
+            <>
+              <h4>Table (3D){shown === 'flat' && <small>not in use while you play on the flat board</small>}</h4>
+              <label className="check-row">
+                <input type="checkbox" checked={ui.cameraLock} onChange={() => setUi({ cameraLock: !ui.cameraLock })} data-testid="camera-lock-setting" />
+                <span>
+                  Lock the camera (3D)
+                  <small>Dragging and scrolling no longer move your view; the view buttons still do. The lock beside those buttons turns it on or off during a game.</small>
+                </span>
+              </label>
+            </>
+          )}
           <h4>Every view</h4>
           <label className="check-row">
             <input type="checkbox" checked={ui.followActive} disabled={shown === 'flat' && ui.boardLayout !== 'focus' && ui.boardLayout !== 'compact'} onChange={() => setUi({ followActive: !ui.followActive })} />

@@ -47,6 +47,8 @@ export const CHANGES: Version[] = [
     items: [
       feature('New portrait frames in sculpted metal with glowing gems: a crown of fire, breaking waves, wings, horns, a castle and more, one for each milestone'),
       feature('Sliders in Settings have a button that puts them back to the default'),
+      feature('The room behind the flat board (2D) can stay still while you move the mouse: a switch under Look, in Settings and the first-time setup'),
+      feature('The 3D camera lock is also a switch under Board, in Settings and the first-time setup'),
       feature('The lobby says once when the Terms or Privacy page changed, with a short list of what is new'),
       feature('You have an inbox: when the people who run the server answer your feedback, only you see it there. Open it from the menu under your name. A guest finds an answer in the same browser, for 30 days'),
       feature('Feedback also sends your browser, screen size and graphics settings, so problems are easier to find. The form shows what goes along'),
