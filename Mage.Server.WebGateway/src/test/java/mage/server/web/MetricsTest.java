@@ -116,7 +116,7 @@ class MetricsTest {
         JsonNode embed = Analytics.message(days.get(1), days.get(0), sums, 40).path("embeds").path(0);
         JsonNode full = Json.parse("{\"day\":\"2027-01-05\",\"mostMemory\":90}");
         assertThat(Analytics.message(full, null, sums, 40).toString()).contains("near its limits").doesNotContain("▲");
-        assertThat(embed.path("title").asText()).isEqualTo("Monday, January 4");
+        assertThat(embed.path("title").asText()).startsWith("Monday, January 4");
         assertThat(embed.path("description").asText()).contains("1 table was refused");
         assertThat(embed.toString()).contains("**2** online at the peak (▼ 3)", "**31** of 40 computers", "Memory 61%, processor 80%", "Krenko, Mob Boss (1)")
                 .doesNotContain("ann").doesNotContain("bob");
@@ -187,13 +187,36 @@ class MetricsTest {
     }
 
     @Test
+    void whatIsCountedKnowsItsVersion() throws Exception {
+        Metrics.tick(List.of(guest("ann")), 0);
+        Metrics.songSkipped("bard-jig");
+        Metrics.feedback("Feature or \"I need that function\"");
+        Metrics.feedback("Ann was here");
+        Metrics.tick(List.of(), 0);
+        JsonNode day = today();
+        assertThat(day.path("version").asText()).isEqualTo("0.10.0");
+        assertThat(day.path("skipped").path("0.10.0").path("bard-jig").asInt()).isEqualTo(1);
+        assertThat(day.path("feedback").path("0.10.0").toString()).isEqualTo("{\"Idea\":1,\"Other\":1}");
+        Files.writeString(Metrics.dir.resolve("games-2027.jsonl"), """
+                {"day":"2027-01-04","version":"0.9.9","people":1,"room":"random - tavern","roomChanges":["manor"]}
+                {"day":"2027-01-04","version":"0.10.0","people":2,"room":"tavern"}
+                {"day":"2027-01-04","version":"0.10.0","people":0,"room":"manor"}
+                """);
+        JsonNode sums = Analytics.games(Metrics.games(MONDAY));
+        assertThat(sums.path("rooms").toString())
+                .isEqualTo("[{\"room\":\"tavern\",\"games\":2,\"chosen\":1,\"left\":1,\"versions\":{\"0.9.9\":1,\"0.10.0\":1}}]");
+        assertThat(Analytics.message(day, Json.parse("{\"version\":\"0.9.9\"}"), sums, 40).toString())
+                .contains("New version: 0.10.0, before it was 0.9.9", "tavern: 2, chosen 1", "1 song skipped", "Idea: 1");
+    }
+
+    @Test
     void skippedSongsAreCountedByTheirFileOnly() throws Exception {
         Metrics.songSkipped("bard-jig");
         Metrics.songSkipped("bard-jig");
         Metrics.songSkipped("Ann was here");
         for (int i = 0; i < 2000; i++) Metrics.songSkipped("made-up-" + i);
         Metrics.tick(List.of(), 0);
-        JsonNode skipped = today().path("skipped");
+        JsonNode skipped = today().path("skipped").elements().next();
         assertThat(skipped.path("bard-jig").asInt()).isEqualTo(2);
         assertThat(skipped.has("Ann was here")).isFalse();
         assertThat(skipped.size()).isEqualTo(1500);

@@ -52,6 +52,9 @@ final class Metrics {
 
     private static final Logger logger = Logger.getLogger(Metrics.class);
     static final int VERSION = 1;
+    /** the kinds of feedback by their first word, see TYPES in Dialogs.tsx */
+    private static final Map<String, String> FEEDBACK = Map.of("Bug", "Bug", "Feature", "Idea", "Card", "Card request", "Thank", "Thanks",
+            "Question", "Question", "Player", "Player report");
     /** a bot's turn longer than this is counted as slow */
     private static final double SLOW_SECONDS = 30;
     private static final int MAX_VERSIONS = 20;
@@ -347,11 +350,16 @@ final class Metrics {
     static synchronized void songSkipped(String song) {
         if (!song.matches("[a-z0-9-]{1,40}")) return;
         try {
-            JsonNode all = current().path("skipped");
-            if (all.size() < MAX_SONGS || all.has(song)) add(1, "skipped", song);
+            JsonNode all = current().path("skipped").path(versionKey());
+            if (all.size() < MAX_SONGS || all.has(song)) add(1, "skipped", versionKey(), song);
         } catch (IOException e) {
             logger.warn("could not count a skipped song", e);
         }
+    }
+
+    /** Feedback was sent: only its kind is kept, and a page can send any word. */
+    static synchronized void feedback(String kind) {
+        add(1, "feedback", versionKey(), FEEDBACK.getOrDefault(kind.split(" ")[0], "Other"));
     }
 
     /** A new account: its first day is known, unlike that of one from before this was counted. */
@@ -439,6 +447,7 @@ final class Metrics {
                 if (!who.account()) add(1, "guests");
                 uses(who.page());
             }
+            if (!version.isEmpty()) day.put("version", version); // the last one of the day
             if (changed) {
                 write(dir.resolve("today.json"), day);
                 changed = false;
@@ -517,6 +526,7 @@ final class Metrics {
         if (today == null) {
             today = Json.loadShared(dir.resolve("today.json"), new TypeReference<ObjectNode>() {
             }, Json.MAPPER.createObjectNode());
+            if (version.isEmpty()) version = today.path("version").asText(""); // until somebody signs in after a restart
         }
         String now = day().toString();
         if (!now.equals(today.path("day").asText(""))) {
@@ -553,6 +563,10 @@ final class Metrics {
 
     private static String version(String text) {
         return text.matches("[0-9a-z.-]{1,20}") ? text : "";
+    }
+
+    private static String versionKey() {
+        return version.isEmpty() ? "unknown" : version;
     }
 
     private static void health(String build, String what) {

@@ -34,9 +34,14 @@ console.log('Most online at each hour (UTC):', hours)
 console.log('Games in a day, players with at least so many:', total('playedAtLeast'))
 console.log(`Came back after 1, 7, 30 days or more:`, total('back'), 'of new accounts:', sum(days, (d) => d.newAccounts))
 console.log('Seen on (players a day):', total('uses'))
-const health = {}
-for (const d of days) for (const [v, all] of Object.entries(d.health ?? {})) for (const [k, n] of Object.entries(all)) (health[v] ??= {})[k] = (health[v][k] ?? 0) + n
-console.table(health)
+const byVersion = (field) => { // by version and kind
+  const all = {}
+  for (const d of days) for (const [v, of] of Object.entries(d[field] ?? {})) for (const [k, n] of Object.entries(of)) (all[v] ??= {})[k] = (all[v][k] ?? 0) + n
+  return all
+}
+console.table(byVersion('health'))
+console.table(byVersion('feedback'))
+console.log('Songs skipped:', byVersion('skipped'))
 console.table(group(games, (g) => `${g.format}, ${g.players} players, ${g.people} people`).map(([what, g]) => ({
   what, games: g.length, 'minutes (middle)': middle(g.map((x) => x.minutes)), 'turns (middle)': middle(g.map((x) => x.turns)),
   'first seat wins': share(g.filter((x) => x.firstKnown && x.seats[0]?.result === 'won').length, g.filter((x) => x.firstKnown).length),

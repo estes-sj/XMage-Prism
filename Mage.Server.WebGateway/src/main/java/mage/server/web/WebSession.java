@@ -914,7 +914,7 @@ final class WebSession {
             }
             case "analytics": {
                 requireAnswers();
-                ObjectNode sums = Analytics.page(payload.path("days").asInt(7));
+                ObjectNode sums = Analytics.page(payload.path("days").asInt(7), payload.path("version").asText(""));
                 reply(id, p -> p.setAll(sums));
                 break;
             }
@@ -1243,6 +1243,7 @@ final class WebSession {
                 }
                 // the server's own list too, as the Swing client's Feedback dialog does
                 server.serverAddFeedbackMessage(sessionId, userName, title, kind, message, contact);
+                Metrics.feedback(kind);
                 String inbox = "";
                 if (!registered) {
                     try {

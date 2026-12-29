@@ -80,6 +80,14 @@
 .an-plot > .on {
   background: var(--panel-3);
 }
+.an-plot > .release {
+  box-shadow: -1px 0 var(--gold);
+}
+.an-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .an-limit {
   position: absolute;
   inset-inline: 0;

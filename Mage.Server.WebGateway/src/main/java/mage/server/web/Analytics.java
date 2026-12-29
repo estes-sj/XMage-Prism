@@ -37,22 +37,40 @@ final class Analytics {
     private Analytics() {
     }
 
-    /** The last `days` days, today among them, with the games of that time added up. */
-    static ObjectNode page(int days) {
+    /** The last `days` days, today among them, with the games of that time added up: those of one version, or all when it is empty. */
+    static ObjectNode page(int days, String version) {
         LocalDate from = LocalDate.now(ZoneOffset.UTC).minusDays(Math.max(1, Math.min(MAX_DAYS, days)) - 1L);
-        ObjectNode out = games(Metrics.games(from));
+        List<JsonNode> all = Metrics.games(from);
+        ObjectNode out = games(version.isEmpty() ? all : all.stream().filter(g -> version.equals(version(g))).toList());
+        ObjectNode versions = out.putObject("versions");
+        all.forEach(g -> versions.put(version(g), versions.path(version(g)).asInt() + 1));
         out.put("limit", ServerLimits.MAX_AI);
         out.set("days", Json.MAPPER.valueToTree(Metrics.days(from)));
         return out;
     }
 
-    /** Games by format, bots by kind and skill, and the commanders of people. */
+    private static String version(JsonNode game) {
+        String version = game.path("version").asText();
+        return version.isEmpty() ? "unknown" : version;
+    }
+
+    /** Games by format and room, bots by kind and skill, and the commanders of people. */
     static ObjectNode games(List<JsonNode> games) {
         ObjectNode out = Json.MAPPER.createObjectNode();
         ArrayNode formats = out.putArray("formats");
         most(games.stream().collect(Collectors.groupingBy(g -> g.path("format").asText()))).forEach((format, list) -> {
             List<Double> minutes = list.stream().map(g -> g.path("minutes").asDouble()).sorted().toList();
             formats.addObject().put("format", format).put("games", list.size()).put("minutes", minutes.get(minutes.size() / 2));
+        });
+        // "random - tavern" was picked by chance, "tavern" by the host, see TableArenas.startsIn
+        ArrayNode rooms = out.putArray("rooms");
+        most(games.stream().filter(g -> g.path("people").asInt() > 0 && !g.path("room").asText().isEmpty())
+                .collect(Collectors.groupingBy(g -> g.path("room").asText().replaceFirst("^random - ", "")))).forEach((room, list) -> {
+            ObjectNode line = rooms.addObject().put("room", room).put("games", list.size())
+                    .put("chosen", list.stream().filter(g -> !g.path("room").asText().startsWith("random")).count())
+                    .put("left", list.stream().filter(g -> !g.path("roomChanges").isEmpty()).count());
+            ObjectNode by = line.putObject("versions");
+            list.forEach(g -> by.put(version(g), by.path(version(g)).asInt() + 1));
         });
         List<JsonNode> seats = new ArrayList<>();
         games.forEach(g -> g.path("seats").forEach(seats::add));
@@ -128,12 +146,14 @@ final class Analytics {
         payload.put("username", "XMage Prism analytics");
         payload.putObject("allowed_mentions").putArray("parse");
         ObjectNode embed = payload.putArray("embeds").addObject();
-        embed.put("title", date.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH)));
-        embed.put("description", refused > 0 ? "⚠️ **" + count(refused, "table was", "tables were") + " refused** because the server was at its limit."
+        String version = day.path("version").asText();
+        String old = before == null ? "" : before.path("version").asText();
+        embed.put("title", date.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH)) + (version.isEmpty() ? "" : " · version " + version));
+        embed.put("description", (version.isEmpty() || old.isEmpty() || old.equals(version) ? "" : "🚀 New version: " + version + ", before it was " + old + ".\n") + (refused > 0 ? "⚠️ **" + count(refused, "table was", "tables were") + " refused** because the server was at its limit."
                 : late + memory > 0 ? "Mad had to cut " + count(late + memory, "decision", "decisions") + " short. No table was refused."
                 : n(day, "mostMemory") >= 85 || n(day, "mostProcessor") >= 90 || n(day, "mostComputers") * 10 >= limit * 9
                 ? "The server came near its limits, but no table was refused."
-                : "The server had room to spare all day.");
+                : "The server had room to spare all day."));
         embed.put("color", refused > 0 ? RED : GOLD);
         ArrayNode fields = embed.putArray("fields");
 
@@ -170,8 +190,22 @@ final class Analytics {
         });
         if (!commanders.isEmpty()) field(fields, "👑 Commanders people played", commanders);
 
-        Map<String, Integer> health = new TreeMap<>();
-        day.path("health").forEach(v -> v.fields().forEachRemaining(e -> health.merge(e.getKey(), e.getValue().asInt(), Integer::sum)));
+        List<String> rooms = new ArrayList<>();
+        sums.path("rooms").forEach(r -> {
+            if (rooms.size() < 5) rooms.add(r.path("room").asText() + ": " + r.path("games").asInt() + ", chosen " + r.path("chosen").asInt());
+        });
+        Map<String, Integer> skipped = sum(day.path("skipped"));
+        if (!skipped.isEmpty()) {
+            Map.Entry<String, Integer> top = Collections.max(skipped.entrySet(), Map.Entry.comparingByValue());
+            rooms.add(count(skipped.values().stream().mapToInt(i -> i).sum(), "song", "songs") + " skipped, most often " + top.getKey() + " (" + top.getValue() + ")");
+        }
+        if (!rooms.isEmpty()) field(fields, "🎵 Rooms and songs", rooms);
+
+        List<String> feedback = new ArrayList<>();
+        sum(day.path("feedback")).forEach((kind, n) -> feedback.add(kind + ": " + n));
+        if (!feedback.isEmpty()) field(fields, "💬 Feedback", feedback);
+
+        Map<String, Integer> health = sum(day.path("health"));
         List<String> problems = new ArrayList<>();
         if (health.containsKey("pageErrors")) problems.add(count(health.get("pageErrors"), "page error", "page errors"));
         if (health.containsKey("lost")) problems.add(count(health.get("lost"), "connection lost in a game", "connections lost in a game"));
@@ -180,6 +214,13 @@ final class Analytics {
 
         embed.putObject("footer").put("text", "The day runs from midnight to midnight UTC. More in the lobby: your name, Analytics");
         return payload;
+    }
+
+    /** Counts kept apart for each version, put together. */
+    private static Map<String, Integer> sum(JsonNode versions) {
+        Map<String, Integer> all = new TreeMap<>();
+        versions.forEach(v -> v.fields().forEachRemaining(e -> all.merge(e.getKey(), e.getValue().asInt(), Integer::sum)));
+        return all;
     }
 
     private static int n(JsonNode in, String... path) {

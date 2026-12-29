@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../state/store'
-import { axisTop, hourly, type Day, type Peak, type Point } from './analyticsPoints'
+import { ARENAS } from '../lib/looks'
+import { FINALES, SONGS } from '../lib/sound/bard'
+import { axisTop, counts, hourly, releases, type Day, type Peak, type Point } from './analyticsPoints'
 import '../styles/analytics.css'
 
 interface Data {
   /** the most computer players the server seats */
   limit: number
   days: Day[]
+  /** finished games by version, whichever is picked */
+  versions: Record<string, number>
+  /** `chosen` by the host, the others by chance; `left`: the table moved to another room */
+  rooms: { room: string; games: number; chosen: number; left: number; versions: Record<string, number> }[]
   formats: { format: string; games: number; minutes: number }[]
   bots: { kind: string; skill: number; games: number; won: number; secondsPerTurn: number; slowestTurn: number }[]
   commanders: { name: string; games: number; won: number }[]
@@ -23,16 +29,23 @@ const sum = (days: Day[], of: (d: Day) => number | undefined) => days.reduce((n,
 const refused = (d: Day) => (d.refused?.computers ?? 0) + (d.refused?.games ?? 0)
 const cut = (d: Day) => (d.mad?.late ?? 0) + (d.mad?.memory ?? 0)
 
+/** "tavern" and "flat - nebula" as the settings name them */
+const roomName = (id: string) => ARENAS.find((a) => a.id === id.replace('flat - ', ''))?.name ?? id
+/** a song's title and room by its file's name */
+const TRACKS = Object.fromEntries([SONGS, FINALES].flatMap((rooms) => Object.entries(rooms).flatMap(([room, list]) => list.map((t) => [t.file.slice('/music/'.length, -'.mp3'.length), { title: t.title, room }]))))
+const byVersion = (a: string, b: string) => b.localeCompare(a, undefined, { numeric: true })
+
 /** What the server counted, for the names in FEEDBACK_NAMES: how many play, what they play, and how full the server is. */
 export default function Analytics() {
   const rpc = useStore((s) => s.rpc)
   const [range, setRange] = useState<number>(7)
+  const [version, setVersion] = useState('')
   const [data, setData] = useState<Data | null>(null)
   const [problem, setProblem] = useState('')
   useEffect(() => {
     let current = true // a slow answer for the range before must not replace this one
     const load = () =>
-      void rpc<Data>('analytics', { days: range }).then(
+      void rpc<Data>('analytics', { days: range, version }).then(
         (d) => current && (setData(d), setProblem('')),
         (e: unknown) => current && setProblem(e instanceof Error ? e.message : String(e)),
       )
@@ -42,10 +55,17 @@ export default function Analytics() {
       current = false
       clearInterval(timer)
     }
-  }, [rpc, range])
+  }, [rpc, range, version])
   const days = data?.days ?? []
   const byHour = range <= 7
-  const peak = (field: Peak): Point[] => (byHour ? hourly(days, field) : days.map((d) => ({ at: new Date(d.day), value: d[field] ?? 0 })))
+  const begun = releases(days)
+  const versions = Object.keys(data?.versions ?? {}).sort(byVersion)
+  // a filter leaves one column of games, which the table has already
+  const columns = version ? [] : versions.slice(0, 5)
+  const skips = counts(days, 'skipped', version)
+  const skipsIn = (room: string) => skips.reduce((n, [song, times]) => n + (TRACKS[song]?.room === room ? times : 0), 0)
+  const feedback = counts(days, 'feedback', version)
+  const peak = (field: Peak): Point[] => (byHour ? hourly(days, field) : days.map((d) => ({ at: new Date(d.day), value: d[field] ?? 0, release: begun[d.day] })))
   const most = (field: Peak) => Math.max(0, ...days.map((d) => d[field] ?? 0))
   const chart = { byHour }
   return (
@@ -68,6 +88,7 @@ export default function Analytics() {
             <Tile label="Online at the peak" value={most('mostOnline')} />
             <Tile label="Games finished" value={sum(days, (d) => d.finished)} />
             <Tile label="New accounts" value={sum(days, (d) => d.newAccounts)} />
+            <Tile label="Feedback sent" value={counts(days, 'feedback').reduce((n, [, k]) => n + k, 0)} />
             <Tile label="Computers at the peak" value={`${most('mostComputers')} of ${data.limit}`} />
             <Tile label="Tables refused" value={sum(days, refused)} bad={sum(days, refused) > 0} />
             <Tile label="Mad's decisions cut short" value={sum(days, cut)} bad={sum(days, cut) > 0} />
@@ -78,21 +99,36 @@ export default function Analytics() {
             <Chart title="Computer players" points={peak('mostComputers')} limit={data.limit} {...chart} />
             <Chart title="Memory in use after a clean-up" points={peak('mostMemory')} unit="%" {...chart} />
             <Chart title="Processor" points={peak('mostProcessor')} unit="%" {...chart} />
-            {range > 1 && <Chart title="Games finished" points={days.map((d) => ({ at: new Date(d.day), value: d.finished ?? 0 }))} byHour={false} />}
+            {range > 1 && <Chart title="Games finished" points={days.map((d) => ({ at: new Date(d.day), value: d.finished ?? 0, release: begun[d.day] }))} byHour={false} />}
           </div>
-          <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC.</p>
+          <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC. A gold line marks the first day of a new version.</p>
+          <label className="an-version">
+            Version for the tables below
+            <select value={version} onChange={(e) => setVersion(e.target.value)} data-testid="an-version">
+              <option value="">All versions</option>
+              {versions.map((v) => <option key={v} value={v}>{v} ({data.versions[v]} games)</option>)}
+            </select>
+          </label>
           <div className="an-tables">
             <Table title="Computer players" head={['Bot', 'Skill', 'Games', 'Won', 'Seconds a turn', 'Slowest turn']} rows={data.bots.map((b) => [b.kind, b.skill, b.games, share(b.won, b.games), b.secondsPerTurn, `${b.slowestTurn} s`])} note="A turn's time includes waiting for people to block or answer." />
+            <Table
+              title="Rooms"
+              note="Chosen by the host, the others came up by chance. The share in a version tells whether a room is liked more now."
+              head={['Room', 'Games', 'Chosen', 'Moved away', 'Songs skipped', ...columns.map((v) => `Share in ${v}`)]}
+              rows={data.rooms.map((r) => [roomName(r.room), r.games, r.chosen, r.left, skipsIn(r.room), ...columns.map((v) => share(r.versions[v] ?? 0, data.rooms.reduce((n, x) => n + (x.versions[v] ?? 0), 0)))])}
+            />
+            <Table title="Songs skipped most" head={['Song', 'Room', 'Skipped']} rows={skips.slice(0, 15).map(([song, n]) => [TRACKS[song]?.title ?? song, TRACKS[song] ? roomName(TRACKS[song].room) : '–', n])} />
+            <Table title="Feedback" head={['Kind', 'Sent']} rows={feedback} />
             <Table title="Formats" head={['Format', 'Games', 'Typical length']} rows={data.formats.map((f) => [f.format, f.games, `${f.minutes} min`])} />
             <Table title="Commanders people played" head={['Commander', 'Games', 'Won']} rows={data.commanders.map((c) => [c.name, c.games, share(c.won, c.games)])} />
           </div>
           <Table
             title="Day by day"
-            head={['Day', 'Peak online', 'Accounts', 'Guests', 'New', 'Games', 'Peak tables', 'Peak computers', 'Memory', 'Processor', 'Refused', 'Mad: time', 'Mad: memory', 'Page errors']}
+            head={['Day', 'Version', 'Peak online', 'Accounts', 'Guests', 'New', 'Games', 'Peak tables', 'Peak computers', 'Memory', 'Processor', 'Refused', 'Mad: time', 'Mad: memory', 'Page errors', 'Songs skipped', 'Feedback']}
             rows={[...days].reverse().map((d) => [
-              d.day, d.mostOnline ?? 0, d.accounts ?? 0, d.guests ?? 0, d.newAccounts ?? 0, d.finished ?? 0, d.mostTables ?? 0, d.mostComputers ?? '–',
+              d.day, d.version ?? '–', d.mostOnline ?? 0, d.accounts ?? 0, d.guests ?? 0, d.newAccounts ?? 0, d.finished ?? 0, d.mostTables ?? 0, d.mostComputers ?? '–',
               d.mostMemory === undefined ? '–' : `${d.mostMemory}%`, d.mostProcessor === undefined ? '–' : `${d.mostProcessor}%`, refused(d), d.mad?.late ?? 0, d.mad?.memory ?? 0,
-              Object.values(d.health ?? {}).reduce((n, v) => n + (v.pageErrors ?? 0), 0),
+              Object.values(d.health ?? {}).reduce((n, v) => n + (v.pageErrors ?? 0), 0), ...(['skipped', 'feedback'] as const).map((f) => counts([d], f).reduce((n, [, k]) => n + k, 0)),
             ])}
           />
         </>
@@ -118,7 +154,7 @@ function Chart({ title, points, byHour, unit = '', limit }: { title: string; poi
   const when = (p: Point) =>
     byHour ? p.at.toLocaleString([], { weekday: 'short', day: 'numeric', hour: 'numeric' }) : p.at.toLocaleDateString([], { month: 'short', day: 'numeric', timeZone: 'UTC' })
   const told = points[over] ?? points[high]
-  const label = told && `${points[over] ? '' : 'Highest: '}${told.value}${unit}, ${when(told)}`
+  const label = told && `${points[over] ? '' : 'Highest: '}${told.value}${unit}, ${when(told)}${told.release ? `, ${told.release} began` : ''}`
   return (
     <figure className="an-chart">
       <figcaption>
@@ -143,7 +179,7 @@ function Chart({ title, points, byHour, unit = '', limit }: { title: string; poi
       >
         {limit !== undefined && <i className="an-limit" style={{ bottom: `${(100 * limit) / top}%` }} />}
         {points.map((p, i) => (
-          <span key={p.at.getTime()} className={i === over ? 'on' : ''}>
+          <span key={p.at.getTime()} className={`${i === over ? 'on' : ''} ${p.release ? 'release' : ''}`}>
             <i style={{ height: `${Math.min(100, (100 * p.value) / top)}%` }} />
           </span>
         ))}
