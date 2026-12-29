@@ -438,7 +438,7 @@ input[type='checkbox']:focus-visible {
 @media (pointer: coarse) {
   /* the bar is as high as its buttons */
   .game:not(.phone) {
-    grid-template-rows: 46px minmax(0, 1fr) var(--dock-h);
+    grid-template-rows: 46px minmax(0, 1fr) var(--dock-row);
   }
   .game .topbar button,
   .game .topbar select,
@@ -451,23 +451,21 @@ input[type='checkbox']:focus-visible {
 /* ---------- portraits, foils, borders ---------- */
 .seat-frame {
   position: absolute;
-  inset: -4px;
-  width: calc(100% + 8px);
-  height: calc(100% + 8px);
-  fill: none;
-  stroke-width: 1.8;
+  inset: -9%;
+  width: 118%;
+  height: 118%;
+  overflow: visible;
   pointer-events: none;
-  rotate: -90deg;
 }
 .frame-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 14px;
 }
 .frame-opt {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 64px;
+  height: 64px;
   min-height: 0;
   padding: 0;
   border-radius: 50%;
@@ -476,8 +474,8 @@ input[type='checkbox']:focus-visible {
   place-items: center;
 }
 .frame-opt img {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
 }
 .frame-opt .seat-frame {
@@ -486,7 +484,8 @@ input[type='checkbox']:focus-visible {
   height: 100%;
 }
 .frame-opt:disabled {
-  opacity: 0.38;
+  /* closed, and still worth wanting */
+  opacity: 0.6;
 }
 .frame-opt.on {
   outline: 2px solid var(--acc-hi);
