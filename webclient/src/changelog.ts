@@ -45,6 +45,7 @@ export const CHANGES: Version[] = [
       { title: 'Fixes', text: 'Large armies and attack taxes such as Propaganda no longer stop a game, and quick clicks on attackers all count.' },
     ],
     items: [
+      feature('Before the server restarts for an update, a banner in the lobby and a message in your game say when'),
       feature('In 3D, bats and flying books have real bodies, the folded log and chat show their last lines, and the stack shows its text'),
       feature('While the log is folded, revealed and exiled cards open in a small window over the table instead of pushing the side column open'),
       feature('A lock beside the 3D view buttons keeps the camera where it is while you drag and scroll'),
