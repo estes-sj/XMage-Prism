@@ -49,6 +49,7 @@ export const CHANGES: Version[] = [
       feature('In the setup, the 3D table opens with its camera move each time you switch to it from the flat board'),
       feature('The stag of light in the Grove is a body you can look at from every side'),
       fix('A puzzle no longer shows a hand of Plains for a moment before its board is set'),
+      fix('A crash of the server no longer loses the accounts and passwords made since it started'),
       fix('In the deck editor, Help and Settings stay on the screen on a tablet and with large text, and long pile names no longer run into the next pile'),
       fix('On a phone, a draft pack and sealed cards show three cards in a row, and no cards show through under the button that takes one'),
       fix('On a phone, the result of a game shows the table of players whole again, and the message about a lost connection takes the full width'),
