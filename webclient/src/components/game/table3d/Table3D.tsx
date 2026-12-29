@@ -11,7 +11,6 @@ import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'reac
 import { AdditiveBlending, RepeatWrapping, Box3, DoubleSide, Matrix4, MeshBasicMaterial, type MeshStandardMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Group, type Mesh, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
-import { playKey } from '../../../lib/sounds'
 import { CARD_CRACKS, woundLevel } from '../../../lib/shield'
 import { nudgeOffset, useNudge } from '../../../lib/fx/nudge'
 import { useSettings } from '../../../lib/useSettings'
@@ -543,7 +542,6 @@ function useSpread(layout: Layout, arranged: Record<string, Spot>, width: number
     const t = setTimeout(() => {
       setInside(false)
       setOpen(over)
-      if (over) playKey('fan')
     }, open && !over ? 180 : 260)
     return () => clearTimeout(t)
   }, [stays, over, open])
@@ -1052,6 +1050,10 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
   useEffect(() => {
     if (gameId && (setup || (real && !begun))) useCamera.setState({ view: { kind: 'seat' }, nonce: 0, slow: false })
   }, [real, setup, gameId, begun])
+  // back from the flat board the setup's table opens with its camera move again: a view left from before would skip it
+  useEffect(() => () => {
+    if (useUi.getState().setupOpen) useCamera.setState({ view: { kind: 'seat' }, nonce: 0, slow: false, orbit: false })
+  }, [])
   useEffect(() => {
     if (!(real || setup) || !begun || !gameId || led.current === gameId) return
     // in a game the kept hand flies down first
@@ -1156,11 +1158,15 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
   }, [controls, orbit, free, view, n, locked])
 
   const fitted = useRef('')
+  const opened = useRef(-Infinity)
   useEffect(() => {
     // only the followed seat changed: leave a camera you moved, or one held still while a card is dragged
     const key = JSON.stringify([size.width, size.height, n, view, nonce])
     const leanOnly = key === fitted.current
     const opening = !fitted.current && motionOn()
+    if (opening) opened.current = performance.now()
+    // the view gets its last size while the table opens: the move goes on to the new place instead of leaping there
+    const rising = motionOn() && performance.now() - opened.current < 3000
     fitted.current = key
     if (leanOnly && (moved.current || freeNow.current || !controls.enabled || !follow || view.kind !== 'seat')) return
     const scratch = camera.clone()
@@ -1190,8 +1196,8 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
     if (opening) {
       void controls.setLookAt(overhead.position.x, overhead.position.y, overhead.position.z, overhead.target.x, overhead.target.y, overhead.target.z, false)
     }
-    controls.smoothTime = slow ? 0.9 : 0.25
-    void controls.setLookAt(fit.position.x + dx, fit.position.y, fit.position.z + dz, fit.target.x + dx, fit.target.y, fit.target.z + dz, leanOnly ? motionOn() : opening || nonce > 0)
+    controls.smoothTime = slow ? 0.9 : setup && rising ? 0.6 : 0.25
+    void controls.setLookAt(fit.position.x + dx, fit.position.y, fit.position.z + dz, fit.target.x + dx, fit.target.y, fit.target.z + dz, leanOnly ? motionOn() : rising || nonce > 0)
     const kept = opening && !real && !setup && fine && view.kind === 'seat' ? keptCamera(n) : null
     if (kept) {
       // turned as you left it, which the limits of the seated camera would not allow

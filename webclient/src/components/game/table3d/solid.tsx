@@ -12,7 +12,7 @@ import { playingNow } from '../../../lib/sound/bard'
 import { useStore } from '../../../state/store'
 import { useLive } from '../arena/LiveArena'
 import type { Mark } from '../arena/live'
-import { KINDS, LIB, markShader } from '../arena/looks'
+import { KINDS, LIB, markShader, STAG_WAY } from '../arena/looks'
 import { armNow, poseAt } from '../arena/smith'
 import { stirNow } from '../arena/stir'
 import { CUT, useRichRoom } from './rich'
@@ -396,6 +396,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
     if (m.kind === 'flame' && tall < BOWL) return stand(a, tall * 2.6 * 1.3, tall * 0.7, tall * 1.9)
     const [foot, width, height] = m.kind === 'flame' ? [a, tall * 0.95, tall] : [mid(a, b), len(sub(b, a)), c[1] - a[1]]
     if (m.kind === 'flame' || m.kind === 'fire') return stand(foot, width * 1.5, height * 0.12, height * 1.33, 'fire')
+    if (m.kind === 'stag') return stand(foot, height * 1.3, height * 0.65, height * 0.65)
     stand(foot, width, 0, height)
   })
   const g = new BufferGeometry()
@@ -474,11 +475,16 @@ ${light}
   float w = max(wash.r, max(wash.g, wash.b)); c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
 ${end}
 }`
-const MARK_V = `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float unit, reach;
-in vec3 position, middle; in vec2 off; in vec3 q; in vec4 a; in vec3 c; out vec3 w; flat out vec4 s; flat out vec3 col;
-void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.);
+const MARK_V = `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float unit, reach, t;
+in vec3 position, middle; in vec2 off; in vec3 q; in vec4 a; in vec3 c; out vec3 w, spot, eye; flat out vec4 s; flat out vec3 col;
+${STAG_WAY}
+void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.); spot = eye = vec3(0);
   // no flame without its candle, see CLEAR_VIEW; by its middle, or a sheet with one corner near would be drawn askew
   if (-(viewMatrix * modelMatrix * vec4(middle, 1.)).z < reach * .53) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  // the stag is a body: its sheet goes with it and faces the camera, and the picture on it is worked out along the line of sight
+  if (s.x == ${KINDS.indexOf('stag')}.) { vec4 g = stagWay(t, s.y, s.w); vec3 foot = position + vec3(g.y * 2. - 1., 0, 0) * g.z * WALK * TALL; p = modelMatrix * vec4(foot + vec3(0, .62 * TALL, 0), 1.);
+    vec3 to = normalize(cameraPosition - p.xyz), side = normalize(cross(vec3(0, 1, 0), to + vec3(0, 0, 1e-4))); p.xyz += (side * off.x + cross(to, side) * off.y) * unit;
+    mat4 back = inverse(modelMatrix); spot = (back * p).xyz - foot; eye = (back * vec4(cameraPosition, 1.)).xyz - foot; gl_Position = projectionMatrix * viewMatrix * p; return; }
   // upright from the side, and leaning back a little toward a camera above it
   float tall = s.x == ${KINDS.indexOf('fire')}. || s.x == ${KINDS.indexOf('flame')}. ? 1. - .3 * smoothstep(.5, .95, normalize(cameraPosition - p.xyz).y) : 1.; // from above a fire is low and round
   vec3 to = normalize(cameraPosition - p.xyz), side = normalize(cross(vec3(0, 1, 0), to + vec3(0, 0, 1e-4))), up = normalize(mix(vec3(0, 1, 0), cross(to, side), .55)) * sign(modelMatrix[1][1]); // upside down in a mirror
@@ -503,7 +509,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
     }
     const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: roomF(), ...THIN })
     const marks = new RawShaderMaterial({
-      glslVersion: GLSL3, uniforms, vertexShader: MARK_V, fragmentShader: markShader(head.marks).replace('#version 300 es', ''), side: DoubleSide, transparent: true, depthWrite: false,
+      glslVersion: GLSL3, uniforms, vertexShader: MARK_V, fragmentShader: markShader(head.marks, true).replace('#version 300 es', ''), side: DoubleSide, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
     })
     return { uniforms, walls, marks, arm, quads: markQuads(head.marks) }

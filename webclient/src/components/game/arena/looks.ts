@@ -273,6 +273,37 @@ const LIMB = `// how far it is to a limb that tapers, and two bodies that grow t
 float limb(vec2 p, vec2 a, vec2 b, float ra, float rb) { vec2 q = b - a; float h = clamp(dot(p - a, q) / dot(q, q), 0., 1.); return length(p - a - q * h) - mix(ra, rb, h); }
 float blend(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 `
+/** where the stag of light is on its way, for the shaders of the 3D room: how far through its visit, how far along, which way, and its stride */
+export const STAG_WAY = `// how tall one of the stag's own units is in the room, and how far from the middle it walks
+const float TALL = 2.15, WALK = 1.57;
+vec4 stagWay(float t, float seed, float pace) { float w = t * .026 * pace + seed, e = fract(w) / .56, a = floor(w); vec3 q = fract(vec3(a, 2., a) * .1031); q += dot(q, q.yzx + 33.33); float way = fract((q.x + q.y) * q.z) < .5 ? -1. : 1.;
+  float goes = smoothstep(.0, .42, e) * .5 + smoothstep(.6, 1., e) * .5, walks = smoothstep(0., .06, e) * smoothstep(.46, .4, e) + smoothstep(.58, .66, e); return vec4(e, goes, way, walks); }
+`
+/** The stag as a body: the 2D look's limbs, with a left and a right side, felt along the line of sight. */
+const STAG_BODY = `${STAG_WAY}
+float limb3(vec3 p, vec3 a, vec3 b, float ra, float rb) { vec3 q = b - a; float h = clamp(dot(p - a, q) / dot(q, q), 0., 1.); return length(p - a - q * h) - mix(ra, rb, h); }
+float stagBody(vec3 p, float ph, float walks, float looks) {
+  float d = blend(limb3(p, vec3(-.2, .56, 0.), vec3(0., .555, 0.), .1, .092), limb3(p, vec3(0., .555, 0.), vec3(.18, .575, 0.), .092, .112), .05), z = abs(p.z);
+  vec3 nk = vec3(.36 - .03 * looks, .84 + .03 * looks + .008 * sin(ph), .02 * looks), hd = nk + vec3(.115, -.05 + .05 * looks, .05 * looks);
+  d = blend(d, limb3(p, vec3(.2, .62, 0.), nk, .07, .036), .06); d = blend(d, limb3(p, nk, hd, .04, .019), .02); d = blend(d, limb3(p, vec3(-.29, .6, 0.), vec3(-.335, .53, 0.), .022, .01), .03);
+  for (float i = 0.; i < 4.; i++) { bool fore = i > 1.5; float left = i == 1. || i == 2. ? 1. : -1., q = ph + (left > 0. ? 3.14159 : 0.) + (fore ? .6 : 0.), sw = sin(q) * walks, lift = max(0., cos(q)) * walks;
+    vec3 hip = vec3(fore ? .17 : -.2, .5, .055 * left), kn = hip + vec3(.07 * sw + (fore ? .012 : -.015), -.2 + .02 * lift, .005 * left), ft = hip + vec3(.14 * sw - .05 * lift + (fore ? 0. : -.03), -.48 + .07 * lift, 0.);
+    d = blend(d, limb3(p, hip, kn, fore ? .045 : .062, .02), .03); d = blend(d, limb3(p, kn, ft, .02, .012), .012); }
+  // ears and antlers, the same on both sides
+  vec3 s = vec3(p.xy, z), b = nk + vec3(-.01, .032, .012), m1 = b + vec3(-.075, .1, .07), m2 = m1 + vec3(.0, .11, .05), m3 = m2 + vec3(.06, .05, -.02);
+  d = min(d, limb3(s, nk + vec3(-.015, .02, .02), nk + vec3(-.06, .06, .075), .016, .004)); d = min(d, limb3(s, b, m1, .011, .009)); d = min(d, limb3(s, m1, m2, .009, .007)); d = min(d, limb3(s, m2, m3, .007, .003));
+  d = min(d, limb3(s, b + vec3(-.02, .03, .02), b + vec3(.05, .085, .03), .008, .003)); d = min(d, limb3(s, m1, m1 + vec3(.065, .06, .01), .008, .003)); return min(d, limb3(s, m2, m2 + vec3(-.035, .065, .03), .007, .003)); }
+`
+const STAG_3D = `// the stag of light as a body in the room: what you see of it depends on where you stand
+    vec4 g = stagWay(t, s.y, s.w); if (g.x > 1.) discard; float ph = g.y * 34., looks = ss(.42, .5, g.x) * ss(.62, .56, g.x);
+    vec3 way = vec3(g.z, 1., 1.), ro = eye * way / TALL, rd = normalize(spot * way / TALL - ro); vec3 oc = ro - vec3(.04, .62, 0.); float hb = dot(oc, rd), off = sqrt(max(0., dot(oc, oc) - hb * hb)); if (off > .86) discard;
+    float reach = sqrt(.86 * .86 - off * off), z = max(0., -hb - reach), end = -hb + reach, near = 9.; bool hit = false; vec3 p = ro;
+    for (int i = 0; i < 40; i++) { p = ro + rd * z; float d = stagBody(p, ph, g.w, looks); near = min(near, d); if (d < .002) { hit = true; break; } z += d * .9; if (z > end) break; }
+    float show = ss(0., .12, g.x) * ss(1., .86, g.x), body = 0., edge = exp(-max(near, 0.) * 90.);
+    if (hit) { vec2 h = vec2(.004, -.004); vec3 n = normalize(h.xyy * stagBody(p + h.xyy, ph, g.w, looks) + h.yyx * stagBody(p + h.yyx, ph, g.w, looks) + h.yxy * stagBody(p + h.yxy, ph, g.w, looks) + h.xxx * stagBody(p + h.xxx, ph, g.w, looks));
+      body = 1.; edge = pow(1. - abs(dot(n, rd)), 2.2); }
+    c = col * (body * (.24 + .5 * fbm(p.xy * vec2(9., 5.) + vec2(p.z * 6. - t * .25, t * .3))) + .85 * edge + .2 * exp(-max(near, 0.) * 13.) * ss(.86, .55, off)) * show; al = .35 * body * show;
+`
 const BONE = `// one bone, thicker at its ends: keeps the nearest of all in z, with the way it faces
 void bone(vec2 p, vec2 a, vec2 b, float ra, float rb, float lift, inout float z, inout vec3 n, inout float knob) { vec2 q = b - a; float h = clamp(dot(p - a, q) / dot(q, q), 0., 1.), e = abs(h - .5) * 2., R = mix(ra, rb, h) * (.72 + .42 * e * e * e); vec2 d = (p - a - q * h) / R; float l = dot(d, d); if (l > 1.) return; float y = lift + R * sqrt(1. - l); if (y > z) { z = y; n = vec3(d, sqrt(1. - l)); knob = e; } }
 `
@@ -291,18 +322,18 @@ vec4 hand(vec2 p, float r, float T) { float up = ss(0., .9, T) * ss(5.2, 4., T),
 
 export const KINDS = Object.keys(LOOKS) as Mark['kind'][]
 
-/** The marks' shader for a room with these marks. In w: the place on the quad; in s: kind, seed, width over height, speed. */
-export function markShader(marks: { kind: Mark['kind'] }[]): string {
+/** The marks' shader for a room with these marks, `solid` for one you can walk round. In w: the place on the quad; in s: kind, seed, width over height, speed. */
+export function markShader(marks: { kind: Mark['kind'] }[], solid = false): string {
   const has = new Set(marks.map((m) => m.kind))
   // a flame in a bowl is drawn as a fire
   if (has.has('flame')) has.add('fire')
   const looks = (Object.entries(LOOKS) as [Mark['kind'], string][]).filter(([kind]) => has.has(kind))
-  return `${LIB} in vec3 w; in vec2 pic; flat in vec4 s; flat in vec3 col; out vec4 o;
+  return `${LIB} in vec3 w; in vec2 pic; flat in vec4 s; flat in vec3 col; ${solid ? 'in vec3 spot, eye; ' : ''}out vec4 o;
 ${has.has('ships') ? SHIP : ''}
-${has.has('hand') ? BONE + HAND : ''}${has.has('stag') ? LIMB : ''}
+${has.has('hand') ? BONE + HAND : ''}${has.has('stag') ? LIMB + (solid ? STAG_BODY : '') : ''}
 void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c = vec3(0); float al = 0.;
   vec3 hot = col.r == 1. ? vec3(3.2, 1.9, .7) : col * 1.3; // a flame's own color
-  ${looks.map(([kind, look]) => `if (k == ${KINDS.indexOf(kind)}) { ${look} }`).join(' else ')}
+  ${looks.map(([kind, look]) => `if (k == ${KINDS.indexOf(kind)}) { ${solid && kind === 'stag' ? STAG_3D : look} }`).join(' else ')}
   if (k < 2 || k == ${KINDS.indexOf('pulse')} || k == ${KINDS.indexOf('spout')}) c *= LIVE;
   o = vec4((1. - exp(-c)) * dim, al); }`
 }

@@ -12,6 +12,8 @@ import type { Card, Game, GameEnd, GameEvent, Player, Prompt } from '../protocol
 export interface Script {
   /** the spells on the stack that are the opponent's, by id */
   foeSpells?: string[]
+  /** the spell on the stack is still to be paid for */
+  paying?: boolean
 }
 
 export interface Update {
@@ -63,6 +65,8 @@ export class DemoEngine {
   private triggers: Card[] = []
   /** a spell waiting for its target */
   private casting: Card | null = null
+  /** what is still to pay for the spell on the stack, and the lands tapped for it so far */
+  private owed: { symbols: string[]; tapped: Card[] } | null = null
   private landsPlayed = 0
   private lines: string[] = []
   private over = false
@@ -82,6 +86,7 @@ export class DemoEngine {
       this.triggers = structuredClone(prompt.event.cards)
       this.g.stack = []
     }
+    if (script.paying) this.owed = { symbols: [...this.g.stack[0].manaCost.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]), tapped: [] }
     this.refresh()
   }
 
@@ -119,6 +124,7 @@ export class DemoEngine {
     if (this.triggers.length) return this.pickTrigger(id)
     if (this.casting) return this.pickTarget(id)
     if (!id) return
+    if (this.owed) return this.payWith(id)
     const inHand = this.g.hand.find((c) => c.id === id)
     if (inHand) return this.playFromHand(inHand)
     if (this.g.step === 'DECLARE_ATTACKERS') {
@@ -133,6 +139,14 @@ export class DemoEngine {
   }
 
   private answerBoolean(value: boolean) {
+    if (this.owed) {
+      if (value) return
+      for (const c of this.owed.tapped) c.permanent!.tapped = false
+      const spell = this.g.stack.shift()!
+      this.g.hand.push({ ...spell, zone: 'HAND' })
+      this.owed = null
+      return this.log(`You take ${spell.name} back.`)
+    }
     if (this.casting) {
       // Done or Cancel while choosing a target: the spell is not cast
       this.log(`You cancel ${this.casting.name}.`)
@@ -222,6 +236,24 @@ export class DemoEngine {
       if (amount > 0) out.push({ card: c, amount })
     }
     return out.sort((a, b) => Number(isLand(b.card)) - Number(isLand(a.card)))
+  }
+
+  /** One land for the cost: its color if that is asked for, else one of the generic mana. */
+  private payWith(id: string) {
+    const { symbols, tapped } = this.owed!
+    const land = this.myPlayer().battlefield.find((c) => c.id === id && isLand(c) && !c.permanent?.tapped)
+    const color = land && /\{T\}: Add \{([WUBRGC])\}/.exec(land.rules.join(' ').replace(/<[^>]*>/g, ''))?.[1]
+    if (!land || !color) return
+    const own = symbols.indexOf(color)
+    const at = own >= 0 ? own : symbols.findIndex((s) => /^\d+$/.test(s))
+    if (at < 0) return
+    land.permanent!.tapped = true
+    tapped.push(land)
+    if (own < 0 && num(symbols[at]) > 1) symbols[at] = String(num(symbols[at]) - 1)
+    else symbols.splice(at, 1)
+    if (symbols.length) return
+    this.owed = null
+    this.log(`You cast ${this.g.stack[0].name}.`)
   }
 
   private available(): number {
@@ -690,6 +722,8 @@ export class DemoEngine {
     if (!this.over) {
       if (this.triggers.length) {
         prompt = { type: 'GAME_TARGET', event: event(state, 'Pick triggered ability (goes to the stack first)', { cards: structuredClone(this.triggers), flag: true as never }) }
+      } else if (this.owed) {
+        prompt = { type: 'GAME_PLAY_MANA', event: event(state, `Pay ${this.owed.symbols.map((s) => `{${s}}`).join('')}`) }
       } else if (this.casting) {
         prompt = { type: 'GAME_TARGET', event: event(state, `Select target for ${this.casting.name}`, { targets: this.targetsFor(this.casting), flag: false as never }) }
       } else {

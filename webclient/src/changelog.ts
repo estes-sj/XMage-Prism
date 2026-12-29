@@ -45,6 +45,13 @@ export const CHANGES: Version[] = [
       { title: 'Fixes', text: 'Large armies and attack taxes such as Propaganda no longer stop a game, and quick clicks on attackers all count.' },
     ],
     items: [
+      feature('The setup’s sample game asks you to pay for a spell, so you can try Tap lands and see what tapping them automatically does'),
+      feature('In the setup, the 3D table opens with its camera move each time you switch to it from the flat board'),
+      feature('The stag of light in the Grove is a body you can look at from every side'),
+      fix('Pointing at a pile of cards no longer makes a sound'),
+      fix('Artifacts in the row of the lands stay to the right of them, also when a land comes down later'),
+      fix('In a room, the dark strip behind your hand no longer shades the lower lines of the open log'),
+      fix('In a room, the talk button at a portrait no longer covers the life total'),
       feature('New portrait frames in sculpted metal with glowing gems: a crown of fire, breaking waves, wings, horns, a castle and more, one for each milestone'),
       feature('Sliders in Settings have a button that puts them back to the default'),
       feature('On a phone and in the Compact layout, the bar with your box turns gold and says Your turn for as long as your turn lasts'),

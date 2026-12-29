@@ -174,3 +174,55 @@ test('the hand size slider changes the cards of the sample hand, and its button 
   await expect(slider).toHaveValue('1')
   await expect.poll(width).toBe(before)
 })
+
+test('the Helpers step asks to pay for a spell, and Tap lands pays it; with the switch on the lands tap by themselves', async ({ page }) => {
+  await login(page, uniqueName('setup'))
+  const dialog = page.getByTestId('first-setup')
+  await dialog.getByRole('button', { name: 'Helpers', exact: true }).click()
+  const prompt = page.locator('.dock .prompt')
+  await expect(prompt.locator('.prompt-title')).toContainText('Pay')
+  const tapped = () => page.evaluate(() => (window as any).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield.filter((c: any) => c.permanent.tapped).length as number)
+  expect(await tapped()).toBe(0)
+  await page.getByTestId('tap-lands').click()
+  await expect.poll(tapped).toBe(5)
+  await expect(page.getByTestId('done')).toHaveText(/Pass priority/)
+  // once more, by itself
+  await dialog.getByTestId('auto-tap-lands').check()
+  await expect(page.getByTestId('done')).toHaveText(/Pass priority/)
+  await expect.poll(tapped).toBe(5)
+  // closing in the middle of it does not bring the sample game back
+  await dialog.getByTestId('setup-pay').click()
+  await page.getByTestId('setup-skip').click()
+  await expect(page.getByTestId('nav-replays')).toBeVisible()
+  await expect(page.getByTestId('board')).toHaveCount(0)
+})
+
+test('each switch from the flat board to the 3D table opens with the camera move', async ({ page }) => {
+  // the tests run without motion, and this one is about it
+  await page.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, animations: true } }))
+  })
+  await page.goto('/#/setup')
+  const change = page.getByTestId('setup-view')
+  await expect(page.getByTestId('board')).toBeVisible()
+  for (let i = 0; i < 2; i++) {
+    await change.click()
+    await page.waitForFunction(() => (window as any).__table3d?.eye)
+    const eyes = await page.evaluate(async () => {
+      const out: number[] = []
+      for (let i = 0; i < 40; i++) {
+        out.push((window as any).__table3d.eye()[2])
+        await new Promise((r) => setTimeout(r, 75))
+      }
+      return out
+    })
+    // from above the middle of the table down to your seat, with places in between
+    expect(new Set(eyes.map((z) => Math.round(z))).size).toBeGreaterThan(4)
+    expect(eyes.at(-1)! - eyes[0]).toBeGreaterThan(3)
+    // past the rise to the view from above, which the second time must not leave behind
+    await page.waitForTimeout(5000)
+    await change.click()
+    await expect(page.getByTestId('table3d')).toHaveCount(0)
+  }
+})

@@ -151,6 +151,8 @@ const STEPS: { name: string; body: (name: string) => ReactNode }[] = [
 
 /* ---------- the sample table ---------- */
 
+/** the spell the sample game asks you to pay for */
+const SPELL: Card = { ...printCard('baneslayer', 'setup-spell' as never), zone: 'STACK' }
 const COMMANDER: Card = { ...printCard('atraxa', 'setup-commander'), commander: true }
 
 /** The sample game: you with a commander, against `players` - 1 opponents. */
@@ -172,14 +174,16 @@ async function sampleGame(players: number): Promise<Game> {
 /** the opponents' mats and sleeves, as other players would have them */
 const LOOKS = { Computer: { mat: 'ember', sleeve: 'ember', frame: '' }, 'Computer 2': { mat: 'tide', sleeve: 'tide', frame: '' }, 'Computer 3': { mat: 'grove', sleeve: 'grove', frame: '' } }
 
-/** Lays the sample game on the table, as it was at the start. */
-async function layTable(players: number) {
+/** Lays the sample game on the table, as it was at the start; `paying` with a spell you have to pay for. */
+async function layTable(players: number, paying = false) {
   const guest = !useStore.getState().username
   const game = await sampleGame(players)
+  // the setup was closed meanwhile
+  if (!useUi.getState().setupOpen) return
   const s = useStore.getState()
   // a real game that began meanwhile keeps the table
   if (s.game && !s.demo) return
-  s.loadFixture(game, null)
+  s.loadFixture(paying ? { ...game, stack: [SPELL] } : game, null, { paying })
   const { arena, showRooms } = useSettings.getState().ui
   // in High detail a game stands in a room, also for who has not picked one yet
   useStore.setState((now) => ({ ...(guest && { username: 'You' }), game: now.game && { ...now.game, looks: LOOKS, arena: isRoom(arena) || !showRooms ? undefined : 'tavern' } }))
@@ -246,6 +250,8 @@ export default function TableSetup() {
   const no3d = why3dUnavailable()
   const box = useRef<HTMLElement>(null)
   const last = step === STEPS.length - 1
+  const helpers = STEPS[step].name === 'Helpers'
+  const autoTaps = useSettings((s) => s.ui.autoTapLands)
   // a first setup starts with what suits the device, also for who presses Finish now before the Graphics step or the test's end
   useEffect(() => {
     if (setupDone()) return
@@ -287,15 +293,30 @@ export default function TableSetup() {
 
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const later = (ms: number, act: () => void) => timers.current.push(setTimeout(act, ms))
   const show = async (s: (typeof SHOWS)[number]) => {
+    timers.current.forEach(clearTimeout)
     setShowing(true)
     if (matchMedia('(max-width: 1000px)').matches) setFolded(true)
     await layTable(players)
-    const later = (ms: number, act: () => void) => timers.current.push(setTimeout(act, ms))
     s.steps.forEach((act, i) => later(500 + i * s.ms, () => useStore.getState().demoChange(act)))
     // the table is put back once it was seen
     later(500 + s.steps.length * s.ms + 3200, () => void layTable(players).then(() => setShowing(false)))
   }
+
+  /** a spell to pay for: Tap lands in the bar pays, or the lands tap by themselves when that is on */
+  const pay = async () => {
+    timers.current.forEach(clearTimeout)
+    setShowing(false)
+    await layTable(players, true)
+  }
+  // the Helpers step has the switch for it, so the table shows what it does, again at each change
+  useEffect(() => {
+    if (!helpers) return
+    void pay()
+    return () => void layTable(players)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [helpers, autoTaps, players])
 
   const finish = () => {
     finishSetup()
@@ -364,6 +385,9 @@ export default function TableSetup() {
           </div>
           <div className="row wrap">
             <span className="muted small-text">Show me</span>
+            <button className="small" disabled={showing || !ready} onClick={() => { if (matchMedia('(max-width: 1000px)').matches) setFolded(true); void pay() }} data-testid="setup-pay">
+              Pay for a spell
+            </button>
             {SHOWS.map((s) => (
               <button key={s.name} className="small" disabled={showing || !ready} onClick={() => void show(s)}>
                 {s.name}

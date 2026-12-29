@@ -9,3 +9,8 @@ test('a room loads only the looks of its own marks, each under its own number', 
   expect(text).toContain('vec4 hand(')
   expect(markShader([{ kind: 'fire' }])).not.toContain('vec4 hand(')
 })
+
+test('the stag is a body in a room you can walk round, and a flat picture behind the flat board', () => {
+  expect(markShader([{ kind: 'stag' }], true)).toContain('stagBody(')
+  expect(markShader([{ kind: 'stag' }])).not.toContain('stagBody(')
+})

@@ -72,8 +72,6 @@ const SOUNDS = {
   grow: [0.6, () => (t) => (sin(180 + 260 * t, t) + 0.4 * sin(360 + 520 * t, t)) * swell(t, 0.16, 9)],
   // a shield set against a blow
   shield: [0.45, () => (t) => (sin(330, t) + 0.6 * sin(845, t) + 0.3 * sin(1490, t)) * ex(-t * 16) + nz() * ex(-t * 140) * 0.7],
-  // cards spread
-  fan: [0.34, (sr) => { const l = lowpass(sr, 4200); return (t) => l(nz()) * [0, 0.045, 0.09, 0.135].reduce((v, s) => v + at(t, s, (u) => ex(-u * 130)), 0) * 2 }],
   // a card thrown down
   discard: [0.3, (sr) => { const l = lowpass(sr, 2400); return (t) => l(nz()) * swell(t, 0.03, 22) * 2 + sin(210 - 300 * t, t) * ex(-t * 22) * 0.4 }],
   // equipment strapped on
@@ -101,7 +99,7 @@ export const isTableSound = (key: string): key is TableSound => key in SOUNDS
 
 /** the usual loudness, near the pack's own, and the sounds that sit below or above it: what plays often is quieter */
 const LOUD = 0.17
-const LOUDNESS: Partial<Record<TableSound, number>> = { counter: 0.13, fan: 0.0075, untap: 0.07, scry: 0.1, night: 0.12, bounce: 0.13, crack: 0.14, heavy: 0.4, trample: 0.25, ping: 0.13, final_blow: 0.42 }
+const LOUDNESS: Partial<Record<TableSound, number>> = { counter: 0.13, untap: 0.07, scry: 0.1, night: 0.12, bounce: 0.13, crack: 0.14, heavy: 0.4, trample: 0.25, ping: 0.13, final_blow: 0.42 }
 
 /** each colour is one note; a commander's colours make its theme */
 const NOTE: Record<string, number> = { W: 523.25, U: 587.33, B: 311.13, R: 392, G: 440 }

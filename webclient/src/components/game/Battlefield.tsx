@@ -8,7 +8,6 @@ import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { ATTACK_DRAG, dragged, pressAhead, pressCard } from './declare'
 import { dragLeave, dragOver, drop, useDropHint } from './handDrop'
-import { playKey } from '../../lib/sounds'
 import { placedAs, usePaying } from '../../lib/autoTap'
 import { exileZoneOf } from '../../lib/exileZone'
 import { cardsMove } from './ArrowsOverlay'
@@ -187,10 +186,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   }
   const rest = (id: string, ms: number) => {
     clearTimeout(resting.current)
-    resting.current = setTimeout(() => {
-      setFanned(id)
-      playKey('fan')
-    }, ms)
+    resting.current = setTimeout(() => setFanned(id), ms)
   }
 
   const declaring = useStore((s) => player.you && s.game?.state?.step === 'DECLARE_ATTACKERS' && s.game.state.activePlayerId === player.id && s.game.prompt?.type === 'GAME_SELECT')

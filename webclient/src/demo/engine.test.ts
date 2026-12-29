@@ -38,6 +38,33 @@ function game(mine: Card[], theirs: Card[], hand: Card[], step = 'PRECOMBAT_MAIN
 }
 
 describe('the demo engine', () => {
+  it('asks for the cost of a spell that is still to be paid, land by land', () => {
+    const plains = [1, 2].map(() => perm(card({ name: 'Plains', types: ['Land'], rules: ['{T}: Add {W}.'] })))
+    const [m, bears] = [mountain(), bear()]
+    const g = { ...game([...plains, m, bears], [], []), stack: [card({ name: 'Knight', types: ['Creature'], manaCost: '{1}{W}', manaValue: 2, zone: 'STACK' })] }
+    const e = new DemoEngine(g, null, { paying: true })
+    expect(e.snapshot().prompt).toMatchObject({ type: 'GAME_PLAY_MANA', event: { message: 'Pay {1}{W}' } })
+    // a creature pays nothing
+    expect(e.dispatch('playerUUID', { value: bears.id }).prompt?.event.message).toBe('Pay {1}{W}')
+    expect(e.dispatch('playerUUID', { value: m.id }).prompt?.event.message).toBe('Pay {W}')
+    const paid = e.dispatch('playerUUID', { value: plains[0].id })
+    expect(paid.prompt?.type).toBe('GAME_SELECT')
+    expect(paid.state.stack).toHaveLength(1)
+    expect(paid.state.players[0].battlefield.map((c) => c.permanent!.tapped)).toEqual([true, false, true, false])
+  })
+
+  it('takes a spell back that is not paid for, and untaps its lands', () => {
+    const m = mountain()
+    const g = { ...game([m], [], []), stack: [card({ name: 'Ogre', manaCost: '{2}{R}', manaValue: 3, zone: 'STACK' })] }
+    const e = new DemoEngine(g, null, { paying: true })
+    e.dispatch('playerUUID', { value: m.id })
+    const back = e.dispatch('playerBoolean', { value: false })
+    expect(back.prompt?.type).toBe('GAME_SELECT')
+    expect(back.state.hand.map((c) => c.name)).toEqual(['Ogre'])
+    expect(back.state.stack).toHaveLength(0)
+    expect(back.state.players[0].battlefield[0].permanent!.tapped).toBe(false)
+  })
+
   it('starts with a priority prompt and marks what can be played', () => {
     const land = card({ name: 'Mountain', types: ['Land'] })
     const e = new DemoEngine(game([mountain()], [], [land, bolt()]), null)
