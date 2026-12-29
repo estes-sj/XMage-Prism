@@ -59,6 +59,7 @@ export const TIPS: [text: string, when?: When][] = [
   ['The camera button at the top right of a game saves a picture of the table.', (r) => mouse(r) && !r.phone],
   ['Try the 3D table: press 3D at the top of a game, and 2D to come back.', (r) => table3d(r) && r.ui.view === '2d'],
   ['At the 3D table, H goes back to your seat, V looks from above and F looks at the next opponent.', (r) => table3d(r) && r.ui.view === '3d'],
+  ['Click things in the 3D room: the fire, a candle, the water. Most of them answer.', (r) => table3d(r) && r.ui.view === '3d' && r.ui.highDetail && r.ui.animations],
   ['The 3D table has toys: dice, a coin, a counter and notes that everyone in the game can see.', (r) => table3d(r) && r.ui.view === '3d'],
 
   // the table with a finger

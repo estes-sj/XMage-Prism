@@ -28,6 +28,23 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.10.1',
+    date: '2026-12-29',
+    highlights: [
+      { title: 'Click the fire', text: 'It is blown aside, throws sparks and flares up. Candles, ponds, gears, crystals and the bard answer too.', image: 'roomfire.webp' },
+      { title: 'Every room hides something', text: 'At the 3D table with High detail on, click around the room and see what moves.', image: 'roomhand.webp' },
+      { title: 'Your gauntlet is yours', text: 'Runs and solved puzzles belong to your account, also when you share a browser.', image: 'gauntlet.webp' },
+    ],
+    summary: [
+      { title: 'Rooms that answer', text: 'In the 3D rooms, a click on a thing makes it move and sound: fires flare, water makes rings, a ghost rises, a vase rocks.' },
+      { title: 'Challenges', text: 'Your gauntlet, your sealed and draft runs and your solved puzzles are kept apart for each account.' },
+    ],
+    items: [
+      feature('Things in the 3D rooms answer a click, each with its own sound: fires flare up, candles nearly go out, ponds make rings, gears spin, the bard strums, and loose things such as vases and chests rock. Needs High detail and animations'),
+      fix('The gauntlet, sealed and draft runs, and your solved puzzles belong to your account: another account in the same browser no longer sees them. A guest who creates an account takes them along'),
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-12-28',
     highlights: [

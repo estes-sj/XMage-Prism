@@ -37,7 +37,7 @@ const NOISE = `float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))
 float h3(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0, 1);
   return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + 1.), f.x), f.y), f.z); }`
-const VERTEX = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform mat3 normalMatrix; uniform float t, reach;
+const VERTEX = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform mat3 normalMatrix; uniform float t, reach; uniform vec4 poke[4];
 in vec3 position, foot; in float part; in vec2 who; out vec3 on, n, seen; out float up; flat out float age;
 ${NOISE}
 float tall, swell, seed;
@@ -45,7 +45,8 @@ vec3 gout(vec2 way, float s) { float lump = n3(vec3(way * 1.4, s * 2.6 - t * 1.1
   float r = (.42 * pow(1. - s, 5.) + .2 + .15 * smoothstep(.45, .85, s)) * (.8 + .4 * thin + 1.1 * lump * (.4 + s)) * sqrt(max(0., 1. - pow(max(0., s - .72) / .28, 2.))) * swell;
   vec2 lean = (vec2(h1(vec2(seed, 1.)), h1(vec2(seed, 2.))) - .5) * .7 * s * s * tall * .5;
   return vec3(way.x * r + lean.x, s * (tall + .32 * swell) - .06, way.y * r + lean.y); }
-void main() { float w = t * .15 * who.y + who.x * 7., e = fract(w) / .5; seed = h1(vec2(floor(w), who.x)); age = e; up = position.y; on = n = seen = vec3(0);
+void main() { float w = t * .15 * who.y + who.x * 7., e = fract(w) / .5; seed = h1(vec2(floor(w), who.x));
+  if (e > 1.) for (int i = 0; i < 4; i++) if (poke[i].w < 3.2 && distance(foot, poke[i].xyz) < .8) e = poke[i].w / 3.2; age = e; // a click sends one up up = position.y; on = n = seen = vec3(0);
   if (e > 1. || -(modelViewMatrix * vec4(foot, 1.)).z < reach * .5) { gl_Position = vec4(2., 2., 2., 1.); return; }
   tall = (1.35 + .8 * seed) * smoothstep(.06, .36, e) * (1. - smoothstep(.44, .9, e)); swell = smoothstep(0., .16, e) * (1. - smoothstep(.8, 1., e)); vec3 p;
   if (part < .5) { vec2 a = position.xz, b = normalize(a + vec2(-a.y, a.x) * .08); float s = position.y; p = gout(a, s);
@@ -65,7 +66,7 @@ void main() { float face = abs(dot(normalize(n), normalize(-seen))), skin = fbm(
 
 export function Plumes({ marks, uniforms }: { marks: SolidMark[]; /** the room's own: its clock, how dim it is, how far the table is */ uniforms: Record<string, IUniform> }) {
   const made = useMemo(
-    () => ({ body: gouts(marks), look: new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { t: uniforms.t, dim: uniforms.dim, reach: uniforms.reach } }) }),
+    () => ({ body: gouts(marks), look: new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { t: uniforms.t, dim: uniforms.dim, reach: uniforms.reach, poke: uniforms.poke } }) }),
     [marks, uniforms],
   )
   useEffect(() => () => (made.body.dispose(), made.look.dispose()), [made])

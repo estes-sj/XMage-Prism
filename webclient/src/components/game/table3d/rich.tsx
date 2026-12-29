@@ -160,6 +160,7 @@ vec3 shine(vec3 n, vec3 v, vec3 l, float a, vec3 f0) { vec3 h = normalize(v + l)
 const LIGHT = `#if PASS == 0
   // still water in a light wind: four small waves, as the way their surface faces
   vec2 lap = vec2(0); for (int i = 0; i < 4; i++) { float q = float(i), w = 6. + q * 5.; vec2 way = vec2(cos(q * 2.4 + .6), sin(q * 2.4 + .6)); lap += way * cos(dot(at.xz, way) * w + t * (1.3 + q * .6) + 1.6 * ns(at.xz * .8 + q)) * (.055 - q * .008); }
+  for (int i = 0; i < 4; i++) if (felt[i] == 1.) { vec2 d = at.xz - poke[i].xz; float l = length(d); lap += d / (l + .01) * rings(l, poke[i].w) * .3; } // a click makes rings
 #endif
   vec3 mat_ = texture(M3, u).rgb;
 #if PASS == 0

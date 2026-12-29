@@ -27,10 +27,18 @@ export function loudest(d: Float32Array, rate: number) {
   return top
 }
 
-/** One answer, `rate` samples a second: it begins and ends in silence, and all are about as loud. */
-export function answer(kind: Answer, rate: number, random = Math.random): Float32Array {
-  const n = Math.round(SECONDS[kind] * rate)
-  const d = new Float32Array(n)
+/** Ends in silence, and as loud as the others. */
+export function even(d: Float32Array, rate: number, out = 0.4) {
+  const n = d.length
+  for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - 1 - i) / (rate * out))
+  const peak = d.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6)
+  const k = Math.min(0.9 / peak, 0.2 / loudest(d, rate))
+  return d.map((v) => v * k)
+}
+
+/** What the sounds of a room are made with; each adds to `d`. */
+export function bench(d: Float32Array, rate: number, random: () => number) {
+  const n = d.length
   const TAU = Math.PI * 2
   const noise = () => random() * 2 - 1
   /** noise around `hz(t)`: a resonance, `wide` as a part of it */
@@ -57,6 +65,14 @@ export function answer(kind: Answer, rate: number, random = Math.random): Float3
       d[i] += v * gain(t)
     }
   }
+  return { TAU, band, swell, voice }
+}
+
+/** One answer, `rate` samples a second: it begins and ends in silence, and all are about as loud. */
+export function answer(kind: Answer, rate: number, random = Math.random): Float32Array {
+  const n = Math.round(SECONDS[kind] * rate)
+  const d = new Float32Array(n)
+  const { TAU, band, swell, voice } = bench(d, rate, random)
   if (kind === 'roar') {
     // thousands of feet on the stands: two stomps and a pause, and the sand hums under them
     for (let beat = 0; beat < 9; beat++) {
@@ -93,25 +109,22 @@ export function answer(kind: Answer, rate: number, random = Math.random): Float3
     const up = swell(0.9, 1)
     voice((t) => 105 + 45 * Math.sin(Math.min(Math.PI, t * 1.1)) + 1.5 * Math.sin(TAU * 4.5 * t), [1, 0.35, 0.12, 0.05], up)
   }
-  for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - 1 - i) / (rate * 0.4))
-  const peak = d.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6)
-  const k = Math.min(0.9 / peak, 0.2 / loudest(d, rate))
-  return d.map((v) => v * k)
+  return even(d, rate)
 }
 
-const made = new Map<Answer, AudioBuffer>()
+const made = new Map<string, AudioBuffer>()
 
-/** The room answers, if it has something to say. */
-export function playAnswer(room: string) {
-  const kind = ANSWERS[room]
-  const bus = kind && roomBus()
+/** Plays a sound of the room, made at its first use; `pan` from -1 (left) to 1. */
+export function playRoom(name: string, make: (rate: number) => Float32Array, pan = 0) {
+  const bus = roomBus()
   if (!bus) return
   const { ctx } = bus
-  let b = made.get(kind)
+  let b = made.get(name)
   if (!b) {
-    b = ctx.createBuffer(1, SECONDS[kind] * 22050, 22050)
-    b.copyToChannel(answer(kind, 22050) as Float32Array<ArrayBuffer>, 0)
-    made.set(kind, b)
+    const d = make(22050) as Float32Array<ArrayBuffer>
+    b = ctx.createBuffer(1, d.length, 22050)
+    b.copyToChannel(d, 0)
+    made.set(name, b)
   }
   const s = ctx.createBufferSource()
   s.buffer = b
@@ -119,6 +132,14 @@ export function playAnswer(room: string) {
   s.playbackRate.value = 0.92 + Math.random() * 0.16
   const g = ctx.createGain()
   g.gain.value = LOUD
-  s.connect(g).connect(bus.out)
+  const side = ctx.createStereoPanner()
+  side.pan.value = pan
+  s.connect(g).connect(side).connect(bus.out)
   s.start()
+}
+
+/** The room answers, if it has something to say. */
+export function playAnswer(room: string) {
+  const kind = ANSWERS[room]
+  if (kind) playRoom(kind, (rate) => answer(kind, rate))
 }

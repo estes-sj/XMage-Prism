@@ -28,6 +28,7 @@ import type { Layout } from '../../../layout/battlefield'
 import { AREA_W, FINE_STRIPS, fineWidth, STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, spreadPile, turnPiles, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { useTableArena } from '../../../lib/tableArena'
 import { Stage, inRoom, roomTilt } from './stage'
+import type { Pokes } from './poke'
 import { LEAN, fitBox, keepCamera, keptCamera, followSeat, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
@@ -1291,7 +1292,7 @@ function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged
 declare global {
   interface Window {
     /** for end-to-end tests: where a card (or a player's life plate, or a toy as toy:id) is on screen, and draw counts */
-    __table3d?: { /** where the camera is */ eye: () => number[]; screenOf: (name: string) => { x: number; y: number } | null; stats: () => { frames: number; textures: number; geometries: number }; dieFace: (id: string) => { value: number; rolling: boolean } | null; textures: () => string[] }
+    __table3d?: { /** where the camera is */ eye: () => number[]; screenOf: (name: string) => { x: number; y: number } | null; stats: () => { frames: number; textures: number; geometries: number }; dieFace: (id: string) => { value: number; rolling: boolean } | null; textures: () => string[]; /** what in the room answers a click */ things: () => { kind: string; x: number; y: number }[]; /** the last thing of the room that was clicked */ poked: () => string | null }
   }
 }
 
@@ -1340,6 +1341,20 @@ function ScreenProbe() {
         const p = project(cardId)
         return p && { x: p.x, y: p.y }
       },
+      // the things of the room that answer a click, and the last one that did
+      things() {
+        const { scene, camera, gl } = get()
+        const box = gl.domElement.getBoundingClientRect()
+        const found: { kind: string; x: number; y: number }[] = []
+        const holder = scene.getObjectByName('room:things')
+        for (const t of (holder?.userData.pokes as Pokes | undefined)?.things ?? []) {
+          const at = t.sheet ? t.sheet.reduce((a, b) => a.add(b), new Vector3()).divideScalar(4) : t.at.clone()
+          const p = at.applyMatrix4(holder!.matrixWorld).project(camera)
+          if (p.z < 1) found.push({ kind: t.kind, x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height })
+        }
+        return found
+      },
+      poked: () => (get().scene.getObjectByName('room:things')?.userData.pokes as Pokes | undefined)?.last() ?? null,
       dieFace(id) {
         const body = get().scene.getObjectByName(`toy:${id}`)?.getObjectByName('die-body')
         const shape = body && shapeOf(body.userData.sides)
