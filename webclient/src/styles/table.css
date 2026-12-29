@@ -632,6 +632,19 @@
   overflow: hidden;
   border-radius: 4px;
 }
+/* an ability's words would be cut: its row shows the picture alone, in the place it has on a card */
+.stack-item:not(.next) .ability-face {
+  border: 0;
+}
+.stack-item:not(.next) .ability-face > :not(.ability-art) {
+  display: none;
+}
+.stack-item:not(.next) .ability-art {
+  flex: 1;
+}
+.stack-item:not(.next) .ability-art-inner {
+  top: 0;
+}
 .stack-item > .stack-name {
   grid-area: name;
   display: block;

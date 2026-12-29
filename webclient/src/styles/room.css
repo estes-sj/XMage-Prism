@@ -166,6 +166,9 @@
 :is(.in-room, .in-flat) .sidebar .log-panel.folded {
   margin-top: auto;
 }
+.in-room.hand3d .sidebar .log-panel.folded {
+  margin-top: 0;
+}
 /* over the strip of the hand, which runs on below it */
 :is(.in-room, .in-flat):not(.phone) .sidebar {
   z-index: 1;
@@ -228,14 +231,22 @@
 .in-room.hand3d .stack-panel:not(.has-items) {
   pointer-events: none;
 }
+/* the portraits at the table's right end above this line, so the stack stands at the foot of the column, right over the log */
+.in-room.hand3d .sidebar:not(.log-full) {
+  padding-top: 38vh;
+}
 .in-room.hand3d .stack-panel {
   align-self: flex-end;
+  margin-top: auto;
 }
-/* open, it leaves the upper part to the stack, which hangs beside the table there; only its button for the full height takes that too */
+/* the stack says what the folded log's last lines would, in the same place */
+.in-room.hand3d .sidebar:has(.stack-panel.has-items) .log-panel.folded .log-lines {
+  display: none;
+}
+/* open, it leaves room for the stack; only its button for the full height takes that too */
 .in-room.hand3d .sidebar:not(.log-full) .log-panel:not(.folded) {
   flex: 0 0 auto;
-  height: clamp(220px, 44%, 460px);
-  margin-top: auto;
+  height: clamp(200px, 28vh, 460px);
   /* cards and the room lie right behind the text */
   background: linear-gradient(#0b0b0df2, #0b0b0df2);
 }
@@ -658,8 +669,13 @@ html:has(.in-room) :is(body, #root) {
   border-radius: 0;
   mask-image: linear-gradient(90deg, #000 72%, #0000);
 }
+/* only the art shows, without the strip of the card's title above it */
 :is(.in-room, .in-flat) .sidebar .stack-item:not(.next) .stack-art .card-tile {
-  zoom: 1.94;
+  zoom: 2.3;
+  margin: -5px 0 0 -2.4px;
+}
+:is(.in-room, .in-flat) .sidebar .stack-item:not(.next) .hl-mark {
+  margin: 5px 2.4px 0 0;
 }
 
 /* in 3D the hand lies under the folded log: only its tabs at the very bottom, and the last lines on a dark strip */

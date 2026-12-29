@@ -6,7 +6,8 @@ import { useHover } from '../../../lib/hover'
 import { motionOn } from '../../../lib/fx/useFx'
 import { useStore } from '../../../state/store'
 import { useHandView } from '../Hand'
-import { useSettings } from '../../../lib/useSettings'
+import { isRoom } from '../../../lib/looks'
+import { useTableArena } from '../../../lib/tableArena'
 import { useDropHint } from '../handDrop'
 import { cardInteraction } from '../interaction'
 import type { Highlight } from '../../CardTile'
@@ -20,7 +21,7 @@ const DEPTH = 2
 const PLAY_ABOVE = -0.45
 
 /** Your hand, held in front of the camera: it stays at the bottom of the view however the camera moves. */
-/** the open log's column at its widest, in pixels (--sidebar-w in room.css) */
+/** the column of the log and the stack at its widest, in pixels (--sidebar-w in room.css) */
 const LOG_WIDE = 338
 
 export function HandFan({ cards, prompt, step, colors }: { cards: Card[]; prompt: Prompt | null; step: string | null; colors: Record<NonNullable<Highlight>, string> }) {
@@ -36,9 +37,9 @@ export function HandFan({ cards, prompt, step, colors }: { cards: Card[]; prompt
   })
   const hh = Math.tan((fov * Math.PI) / 360) * DEPTH
   const hw = (hh * size.width) / Math.max(1, size.height)
-  // a large hand stays clear of the open log at its right: narrower, not moved
-  const open = useSettings((s) => !s.ui.roomLogFolded)
-  const free = open ? Math.max(hw * 0.5, hw - (2 * hw * LOG_WIDE) / size.width) : hw
+  // in a room the log and the stack lie over the table at its right: a large hand stays clear of them, narrower, not moved
+  const beside = isRoom(useTableArena())
+  const free = beside ? Math.max(hw * 0.5, hw - (2 * hw * LOG_WIDE) / size.width) : hw
   return (
     <group ref={ref}>
       {sorted.map((card, i) => {

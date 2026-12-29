@@ -127,3 +127,68 @@ test('in 3D the open log lies over the table, which keeps its size, and clears t
   const [box, view] = [(await log.boundingBox())!, page.viewportSize()!]
   expect(box.y).toBeGreaterThan(view.height * 0.4)
 })
+
+test('several exile zones share one tab, and the Log tab stays in view beside any number of tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 860 })
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'sanctum', showRooms: true, view: '2d', sound: false, roomLogFolded: false } })))
+  await page.goto('/#/demo/board')
+  await expect(page.getByTestId('log-panel')).toBeVisible()
+  const zones = (n: number, shown: object = {}) => page.evaluate(([n, shown]) => {
+    const store = (window as any).__xmageStore
+    const game = store.getState().game
+    const exileZones = [...Array(n as number)].map((_, i) => ({ name: `Stone ${i} [abc] - Exile`, cards: [{ ...game.state.hand[i], id: `out-${i}` }] }))
+    const pile = (name: string) => [{ name, cards: [{ ...game.state.hand[0], id: name }] }]
+    store.setState({ game: { ...game, shown: (shown as any).more ? { revealed: pile('Seen'), lookedAt: pile('Top') } : game.shown, state: { ...game.state, exileZones, companions: (shown as any).more ? pile('Friend') : [], players: game.state.players.map((p: any) => ({ ...p, command: pile('Boss')[0].cards.map((c: any) => ({ ...c, commander: true })) })) } } })
+  }, [n, shown] as const)
+  await zones(2)
+  const tabs = page.getByTestId('dock-tab')
+  const log = page.getByTestId('side-tab-log')
+  await expect(tabs).toHaveText(['Exile'])
+  await expect(page.getByTestId('info-window').locator('.info-pile > h3')).toHaveText(['Stone 0 (1)', 'Stone 1 (1)'])
+  // one more pile brings it to the front, one less does not
+  await log.click()
+  await zones(3)
+  await expect(tabs).toHaveAttribute('aria-selected', 'true')
+  await log.click()
+  await zones(2)
+  await expect(tabs).toHaveAttribute('aria-selected', 'false')
+  // closed, it comes back with the new pile only
+  await tabs.click()
+  await page.getByRole('button', { name: 'Close Exile' }).click()
+  await expect(tabs).toHaveCount(0)
+  await zones(3)
+  await expect(page.getByTestId('info-window').locator('[data-card-id]')).toHaveCount(1)
+  await zones(3, { more: true })
+  await expect(tabs).toHaveCount(4)
+  await tabs.last().click()
+  await expect(log).toBeInViewport({ ratio: 1 })
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/exile-tabs.png`, clip: { x: 1150, y: 0, width: 350, height: 860 } })
+  await log.click()
+  await expect(page.getByTestId('log')).toBeVisible()
+})
+
+test('in 3D the stack hides no portrait, with the log folded or open', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'headless Firefox cannot draw 3D')
+  await page.setViewportSize({ width: 1500, height: 860 })
+  await page.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    localStorage.setItem('xmage.force3d', '1')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'sunken', view: '3d', roomLogFolded: true, sound: false, animations: false } }))
+  })
+  await page.goto('/#/demo/board?players=4')
+  await page.waitForFunction(() => (window as any).__table3d?.eye)
+  await page.evaluate(() => (window as any).__xmageStore.setState((s: any) => ({ game: { ...s.game, state: { ...s.game.state, stack: s.game.state.hand.slice(-4).map((c: any, i: number) => ({ ...c, id: `st${i}`, zone: 'STACK' })) } } })))
+  for (const open of [false, true]) {
+    if (open) await page.getByTestId('log-fold').click()
+    for (const view of [0, 1]) {
+      await page.locator('.camera-bar button').nth(view).click()
+      await expect(async () => {
+        const box = (await page.getByTestId('stack').boundingBox())!
+        const plates = await page.evaluate(() => (window as any).__xmageStore.getState().game.state.players.map((p: any) => (window as any).__table3d.screenOf(p.id)) as { x: number; y: number }[])
+        expect(plates).toHaveLength(4)
+        // the portrait's middle, with room for its picture and name below
+        for (const p of plates) expect(p.x + 40 < box.x || p.y + 40 < box.y).toBe(true)
+      }).toPass({ timeout: 8000 })
+    }
+  }
+})

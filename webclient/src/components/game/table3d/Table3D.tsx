@@ -1066,7 +1066,9 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
     return () => clearTimeout(wait)
   }, [real, setup, begun, gameId])
   useEffect(() => {
+    // a press alone moves nothing: a click on a card does not count, nor anything while the camera is locked
     const hold = () => {
+      if (locked) return
       moved.current = true
       controls.smoothTime = 0.25
     }
@@ -1076,13 +1078,13 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
       const to = controls.getTarget(new Vector3())
       keepCamera(n, [at.x, at.y, at.z, to.x, to.y, to.z])
     }
-    controls.addEventListener('controlstart', hold)
+    controls.addEventListener('control', hold)
     controls.addEventListener('controlend', keep)
     return () => {
-      controls.removeEventListener('controlstart', hold)
+      controls.removeEventListener('control', hold)
       controls.removeEventListener('controlend', keep)
     }
-  }, [controls, fine, n])
+  }, [controls, fine, n, locked])
 
   useEffect(() => {
     const el = gl.domElement

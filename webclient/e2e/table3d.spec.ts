@@ -456,6 +456,12 @@ test('a game opens at your seat, and glides up to the view from above once the o
     expect(at.message).toMatch(/Mulligan/)
   }).toPass({ timeout: 90_000 })
   await expect(seat).toHaveClass(/on/)
+  // a press on the table that moves nothing, such as a click on a card, does not hold the camera at the seat
+  await page.locator('.table3d canvas').evaluate((el) => {
+    const at = { pointerId: 1, pointerType: 'mouse', clientX: 600, clientY: 400, bubbles: true }
+    el.dispatchEvent(new PointerEvent('pointerdown', { ...at, button: 0, buttons: 1 }))
+    el.dispatchEvent(new PointerEvent('pointerup', at))
+  })
   await page.evaluate(() => (globalThis as any).__xmageStore.getState().answerBoolean(false))
   await expect.poll(async () => (await now()).step, { timeout: 60_000 }).not.toBeNull()
   await expect(above).toHaveClass(/on/, { timeout: 15_000 })
