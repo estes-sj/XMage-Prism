@@ -251,3 +251,35 @@ test('a card that cannot be played says why', async ({ page }) => {
   await toMyMain(page)
   expect((await gameState(page)).turn).toBeGreaterThan(0)
 })
+
+test('in a room the talk button stays clear of the life shield', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, animations: true, arena: 'grove', showRooms: true, view: '2d', sound: false } })))
+  await page.goto('/#/demo/board')
+  await expect(page.locator('.player-panel').first()).toBeVisible()
+  // the button shows only where a person can hear it
+  await page.evaluate(() => (window as any).__xmageStore.setState((s: any) => ({ demo: false, game: { ...s.game, state: { ...s.game.state, players: s.game.state.players.map((p: any) => ({ ...p, human: true })) } } })))
+  await expect(page.locator('.game.in-room .pp-talk')).toHaveCount(2)
+  for (const height of [860, 720]) {
+    await page.setViewportSize({ width: 1500, height })
+    const over = await page.evaluate(() =>
+      [...document.querySelectorAll('.player-panel')].map((p) => {
+        const [a, b] = ['.pp-talk', '.pp-life'].map((q) => p.querySelector(q)!.getBoundingClientRect())
+        return a.right > b.left && b.right > a.left && a.bottom > b.top && b.bottom > a.top
+      }),
+    )
+    expect(over).toEqual([false, false])
+  }
+})
+
+test('in a room the open log lies above the strip behind the hand', async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 860 })
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, animations: true, arena: 'sanctum', showRooms: true, view: '2d', sound: false } })))
+  await page.goto('/#/demo/board')
+  const log = page.getByTestId('log-panel')
+  await expect(log).toBeVisible()
+  if ((await log.getAttribute('class'))!.includes('folded')) await log.locator('.log-fold').click()
+  await expect(log).not.toHaveClass(/folded/)
+  // the strip is drawn by the dock's border image, which no hit test finds: the layers tell
+  const layer = (sel: string) => page.locator(sel).first().evaluate((el) => Number(getComputedStyle(el).zIndex) || 0)
+  expect(await layer('.game.in-room .sidebar')).toBeGreaterThan(await layer('.game.in-room .dock'))
+})

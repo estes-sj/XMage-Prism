@@ -167,7 +167,7 @@
   margin-top: auto;
 }
 /* over the strip of the hand, which runs on below it */
-:is(.in-room, .in-flat):not(.phone) .sidebar:has(.log-panel.folded) {
+:is(.in-room, .in-flat):not(.phone) .sidebar {
   z-index: 1;
 }
 /* with the log folded the column is only for the stack: more of the width goes to the board */
@@ -446,6 +446,11 @@ html:has(.in-room) :is(body, #root) {
   align-self: end;
   justify-self: center;
   margin: 0 0 -12px 80px;
+}
+/* the shield hangs at the portrait's right, so the talk button takes the left */
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-talk {
+  right: auto;
+  left: -5px;
 }
 .in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-name {
   max-width: 100%;
