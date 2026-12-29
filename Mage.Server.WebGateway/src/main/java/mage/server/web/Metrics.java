@@ -69,6 +69,8 @@ final class Metrics {
     /** the page version of the newest sign-in: the server is not told its own */
     private static String version = "";
     private static final Map<UUID, Run> running = new HashMap<>();
+    /** by game, apart from its run: a page can tell before the game was first looked at */
+    private static final Map<UUID, Shown> shown = new HashMap<>();
     /** the skill an outside bot was last invited with, by its name: the engine sees it as a person */
     private static final Map<String, Integer> botSkills = new HashMap<>();
 
@@ -104,6 +106,37 @@ final class Metrics {
             longest = Math.max(longest, open);
             open = 0;
             turn = -1;
+        }
+    }
+
+    /** What people had behind the table in one game, and the rooms the table moved to. */
+    static final class Shown {
+        private static final int MOST = 20; // a game with more changes than that is somebody playing with the setting
+        final Map<String, List<String>> seen = new HashMap<>();
+        final List<String> moves = new ArrayList<>();
+
+        void see(String name, String arena) {
+            add(seen.computeIfAbsent(name, n -> new ArrayList<>()), arena);
+        }
+
+        void move(String arena) {
+            add(moves, arena);
+        }
+
+        private static void add(List<String> list, String arena) {
+            String shown = TableArenas.shown(arena);
+            // a page that loads again tells the same once more
+            if (shown != null && list.size() < MOST && (list.isEmpty() || !list.get(list.size() - 1).equals(shown))) list.add(shown);
+        }
+
+        /** The room the game started in, as `start` names it, when somebody saw it; otherwise the flat background they had. */
+        String room(String start) {
+            String name = start.substring(start.lastIndexOf(' ') + 1);
+            List<List<String>> told = seen.values().stream().filter(l -> !l.isEmpty()).toList();
+            // a page of an older version says nothing
+            if (told.isEmpty() || told.stream().anyMatch(l -> l.contains(name))) return start;
+            List<String> first = told.stream().map(l -> l.get(0)).distinct().toList();
+            return first.size() == 1 ? first.get(0) : "flat - mixed";
         }
     }
 
@@ -154,7 +187,18 @@ final class Metrics {
             } catch (IOException | RuntimeException e) {
                 logger.warn("could not count a game", e);
             }
+            shown.remove(run.game.getId());
         }
+    }
+
+    /** A player's page shows this room or flat background behind the table. */
+    static synchronized void background(UUID game, String name, String arena) {
+        shown.computeIfAbsent(game, g -> new Shown()).see(name, arena);
+    }
+
+    /** The whole table went to another room. */
+    static synchronized void moved(UUID game, String arena) {
+        shown.computeIfAbsent(game, g -> new Shown()).move(arena);
     }
 
     static synchronized void botSkill(String bot, int skill) {
@@ -254,6 +298,9 @@ final class Metrics {
         int first = order.indexOf(game.getStartingPlayerId());
         Collections.rotate(order, -Math.max(0, first));
         run.line.put("firstKnown", first >= 0);
+        Shown behind = shown.getOrDefault(game.getId(), new Shown());
+        run.line.put("room", behind.room(run.line.path("room").asText()));
+        if (!behind.moves.isEmpty()) run.line.set("roomChanges", Json.MAPPER.valueToTree(behind.moves));
         ArrayNode seats = run.line.putArray("seats");
         for (UUID id : order) {
             ObjectNode seat = run.seats.get(id);
@@ -261,6 +308,8 @@ final class Metrics {
             if (seat == null || p == null) continue;
             seat.put("result", p.hasWon() ? "won" : p.hasTimerTimeout() || p.hasIdleTimeout() ? "timeout" : p.hasQuit() ? "left"
                     : run.conceded.contains(id) ? "conceded" : p.hasLost() ? "lost" : game.hasEnded() ? "draw" : "stopped");
+            List<String> background = behind.seen.get(p.getName());
+            if (background != null && !background.isEmpty() && "human".equals(seat.path("kind").asText())) seat.set("background", Json.MAPPER.valueToTree(background));
             Turns turns = run.bots.get(id);
             if (turns != null) {
                 turns.close();

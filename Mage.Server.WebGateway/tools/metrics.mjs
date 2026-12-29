@@ -38,7 +38,10 @@ console.table(group(games, (g) => `${g.format}, ${g.players} players, ${g.people
   'somebody left': share(g.filter((x) => x.seats.some((s) => ['left', 'timeout', 'conceded'].includes(s.result))).length, g.length),
   'wait, seconds (middle)': middle(g.flatMap((x) => x.waitSeconds ?? [])) || '',
 })))
-console.table(group(games, (g) => g.room).map(([room, g]) => ({ room, games: g.length })))
+console.table(group(games, (g) => g.room).map(([room, g]) => ({ 'room, or flat when nobody saw it': room, games: g.length, 'table moved on': g.filter((x) => x.roomChanges).length })))
+const steps = (list) => list.slice(1).map((to, i) => `${list[i]} to ${to}`)
+console.log('Tables that changed their room:', Object.fromEntries(group(games.flatMap((g) => steps([g.room.replace('random - ', ''), ...(g.roomChanges ?? [])])), (s) => s).map(([s, all]) => [s, all.length])))
+console.log('Players who changed their background:', Object.fromEntries(group(games.flatMap((g) => g.seats.flatMap((s) => steps(s.background ?? []))), (s) => s).map(([s, all]) => [s, all.length])))
 const seats = games.flatMap((g) => g.seats.map((s) => ({ ...s, players: g.players })))
 console.table(group(seats.filter((s) => s.kind !== 'human'), (s) => `${s.kind}, skill ${s.skill}, ${s.players} players`).map(([bot, s]) => ({
   bot, games: s.length, won: share(s.filter((x) => x.result === 'won').length, s.length),

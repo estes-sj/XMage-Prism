@@ -1299,6 +1299,13 @@ final class WebSession {
                 broadcastToys(game);
                 break;
             }
+            case "background": {
+                UUID game = toyGameOf(payload);
+                // a game that is gone has been counted
+                if (tableOf(game) != null) Metrics.background(game, userName, payload.path("arena").asText(""));
+                reply(id, p -> p.put("counted", true));
+                break;
+            }
             case "roomAsk": {
                 UUID game = toyGameOf(payload);
                 String arena = TableArenas.read(payload);
@@ -1978,7 +1985,10 @@ final class WebSession {
     /** The whole table goes to another room, and stays there for the next games of its match. */
     private void moveTo(UUID gameId, String arena) {
         UUID table = tableOf(gameId);
-        if (table != null) TableArenas.set(table, arena);
+        if (table != null) {
+            TableArenas.set(table, arena);
+            Metrics.moved(gameId, arena);
+        }
         TableArenas.over(gameId);
         WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.send("arena", p -> p.put("gameId", gameId.toString()).put("arena", arena)));
     }
