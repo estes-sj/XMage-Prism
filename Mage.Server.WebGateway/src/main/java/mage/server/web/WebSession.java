@@ -2075,13 +2075,16 @@ final class WebSession {
         WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.sendToys(toys));
     }
 
-    /** Tells everyone on the web client who plays or watches the game that a saved board was put down, or failed to. */
+    private record BoardLoaded(boolean ok, String message) implements java.io.Serializable {
+    }
+
+    /**
+     * Tells everyone on the web client who plays or watches the game that a saved board was put down, or failed to. It goes
+     * through the engine's queue: sent straight away it could overtake the views of that board, which wait there.
+     */
     static void tellBoardLoaded(UUID gameId, boolean ok, String message) {
-        WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.send("boardLoaded", p -> {
-            p.put("gameId", gameId.toString());
-            p.put("ok", ok);
-            p.put("message", message);
-        }));
+        WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.managers.sessionManager().getSession(s.sessionId)
+                .ifPresent(session -> session.fireCallback(new ClientCallback(mage.interfaces.callback.ClientCallbackMethod.SHOW_USERMESSAGE, gameId, new BoardLoaded(ok, message), false))));
     }
 
     private void sendToys(Dto.Toys toys) {
@@ -2380,6 +2383,14 @@ final class WebSession {
             keepLife(call.getObjectId());
         }
         if (setsBoard(call)) return;
+        if (call.getData() instanceof BoardLoaded loaded) {
+            send("boardLoaded", p -> {
+                p.put("gameId", call.getObjectId().toString());
+                p.put("ok", loaded.ok());
+                p.put("message", loaded.message());
+            });
+            return;
+        }
         // REPLAY_GAME opens a replay, before the page hears of it and asks replayStart; REPLAY_DONE ends it
         if (call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.REPLAY_GAME && call.getObjectId() != null) {
             replays.add(call.getObjectId());
