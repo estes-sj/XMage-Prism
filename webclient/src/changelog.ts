@@ -43,6 +43,7 @@ export const CHANGES: Version[] = [
       feature('Things in the 3D rooms answer a click, each with its own sound: fires flare up, candles nearly go out, ponds make rings, gears spin, the bard strums, and loose things such as vases and chests rock. Needs High detail and animations'),
       fix('The browser’s Back button, or a back swipe on a phone, no longer throws you out of a running game'),
       fix('Long questions in a game are set as plain text: in large letters they could push the cards and buttons out of the window'),
+      fix('Effects such as “Discarded” no longer lie over a question you are reading, and plain exile no longer opens a window of its own called “Permanent”'),
       fix('Your name in the top bar no longer runs off the screen on a tablet: a long one is shortened'),
       fix('On a tablet held upright, the box of the first lessons no longer covers the top bar and the opponent’s life'),
       fix('The pile of spells at the 3D table is no longer cut off at the right edge, and the label that counts them is always readable'),

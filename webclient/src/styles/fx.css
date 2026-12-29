@@ -6,6 +6,10 @@
   pointer-events: none;
   overflow: hidden;
 }
+/* a question in its window is read, whatever happens on the table behind it */
+.game:has(.ask-win:not(.folded)) .fx-layer {
+  z-index: 12;
+}
 .fx-card {
   position: absolute;
   left: 0;
