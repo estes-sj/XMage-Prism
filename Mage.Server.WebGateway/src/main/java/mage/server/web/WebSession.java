@@ -2572,7 +2572,12 @@ final class WebSession {
     /** Numbering and sending happen under one lock, so clients see strictly increasing seq values. */
     private synchronized void write(ObjectNode node) {
         node.put("seq", ++seq);
-        ws.send(node.toString());
+        try {
+            ws.send(node.toString());
+        } catch (Exception e) {
+            // the browser is gone, onClose follows: whoever else is told the same (the seats of a draft) must still hear it
+            logger.info("nothing sent to session " + sessionId + ", its connection is closed: " + e);
+        }
     }
 
     @FunctionalInterface
