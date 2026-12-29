@@ -40,6 +40,9 @@ WORKDIR /web
 COPY webclient/package.json webclient/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY webclient/ ./
+# the effects page of the demo plays these
+COPY design/high-detail/effects.txt /design/high-detail/
+COPY design/high-detail/clips/ /design/high-detail/clips/
 RUN npm run build
 RUN --mount=from=rooms,target=/rooms if [ -e /rooms/rooms.tar.gz ]; then tar -xzf /rooms/rooms.tar.gz -C dist/arenas; fi
 
