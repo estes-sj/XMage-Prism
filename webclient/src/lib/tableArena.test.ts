@@ -1,5 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { ROOMS, isRoom } from './looks'
+import { ARENAS, ROOMS, isRoom } from './looks'
 import { arenaOf, tableRoom } from './tableArena'
 
 it('gives everyone at a table the same room', () => {
@@ -11,6 +12,16 @@ it('gives everyone at a table the same room', () => {
   expect(tableRoom('8c1f2a10-aaaa', 'future')).toBe(random)
   const seen = new Set(Array.from({ length: 400 }, () => tableRoom(crypto.randomUUID())))
   expect(seen.size).toBe(ROOMS.length)
+})
+
+const GATEWAY = '../Mage.Server.WebGateway/src/main/java/mage/server/web/TableArenas.java'
+it.skipIf(!existsSync(GATEWAY))('picks the random room the gateway counts', () => {
+  const java = readFileSync(GATEWAY, 'utf8')
+  expect(/ROOMS = \(([^;]*)\)\.split/.exec(java)![1].match(/[a-z]+/g)).toEqual(ROOMS)
+  expect(/FLATS = "([^"]*)"\.split/.exec(java)![1].split(' ')).toEqual(ARENAS.map((a) => a.id).filter((id) => !isRoom(id)))
+  // the same two games as in TableArenasTest
+  expect(tableRoom('8c1f2a10-0000-4000-8000-000000000001')).toBe('galleon')
+  expect(tableRoom('f5dcbbf0-7544-4f58-bc08-ba0da986b200')).toBe('skyline')
 })
 
 it('never shows two players two different rooms, only a room or a flat background', () => {

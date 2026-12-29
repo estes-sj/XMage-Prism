@@ -121,6 +121,33 @@ describe('settings in the account', () => {
     expect(a.ui().theme).toBe('island')
   })
 
+  it('asks a new account whether it wants the settings of this browser or its own', async () => {
+    for (const [answer, theme, done] of [['keep', 'coffee', true], [null, 'coffee', true], ['fresh', 'gold', false]] as const) {
+      store.clear()
+      server = null
+      const a = await visit()
+      a.set({ theme: 'coffee' })
+      a.finishSetup()
+      await a.signIn()
+      const asked = a.askNewAccount()
+      a.useAsk.getState().open!.done(answer && { value: answer, text: '' })
+      await asked
+      expect(a.ui().theme).toBe(theme)
+      expect(a.setupDone()).toBe(done)
+      // the account follows once the setup is over
+      a.finishSetup()
+      await a.saveNow()
+      expect(server!.ui!.theme).toBe(theme)
+    }
+    // a browser that never had a setup opens it anyway
+    store.clear()
+    server = null
+    const b = await visit()
+    await b.signIn()
+    await b.askNewAccount()
+    expect(b.useAsk.getState().open).toBeNull()
+  })
+
   it('passes the account’s skips on to the server, and leaves out what this page does not know', async () => {
     server = { ui: { theme: 5, gone: true, foils: {} }, engine: { passAfterCast: false } }
     const a = await visit()

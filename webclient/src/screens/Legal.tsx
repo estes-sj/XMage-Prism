@@ -77,11 +77,12 @@ const KEPT: [string, string, string][] = [
   ['Match results and counts per name', 'For player statistics', 'An account’s: until you delete it. A guest’s: until you ask us to delete them'],
   ['Saved boards of running games', 'To bring a game back after a restart', '30 days'],
   ['Chat', 'To show it to the others. Lines between you and a player go along when one of you reports the other', 'Not saved, except in a report'],
-  ['Feedback and reports: your text, pictures, name, IP address and the contact you typed', 'To answer you and to fix things', 'Until you delete the account or ask us to delete them'],
+  ['Feedback and reports: your text, pictures, name, IP address and the contact you typed; with feedback also your browser, device, screen size and graphics settings', 'To answer you and to fix things', 'Until you delete the account or ask us to delete them'],
+  ['Answers to your feedback, in your inbox', 'So only you read them', 'The last 50, until you delete the account'],
   ['Your IP address', 'To limit wrong passwords and spam, and to check that you are a person', 'In memory while the server runs; saved only with feedback'],
   ['Errors of the page: what broke, the browser and version', 'To fix bugs. No name and no IP address', 'Until newer ones take their place'],
   [
-    'Counts without a name. For each finished game: the day, format, room, length, and for each seat a person or a computer, commander, colors, bracket and result. For each day: how many players, new accounts, tables, games and errors, how many were here at each hour, and how many play on a touch screen, in 3D, in High detail or with songs, and how often each song was skipped',
+    'Counts without a name. For each finished game: the day, format, the room or flat background and changes of it, length, and for each seat a person or a computer, commander, colors, bracket and result. For each day: how many players, new accounts, tables, games and errors, how many were here at each hour, and how many play on a touch screen, in 3D, in High detail or with songs, and how often each song was skipped',
     'To see what people play and what needs fixing',
     'For good. No name or IP address is in them, and a game has its day only, so they stay when you delete the account',
   ],
@@ -132,7 +133,7 @@ function Privacy() {
           <b>The songs of the rooms</b> can come from another site, which then sees your IP address and browser. The project’s own songs are kept at Cloudflare.
         </li>
         <li>
-          <b>Discord</b>: feedback and reports can be posted to a private channel of the people who run the server, with your name, text, pictures and the contact you typed, not your IP address.
+          <b>Discord</b>: feedback and reports can be posted to a private channel of the people who run the server, with your name, text, pictures, the contact you typed and, with feedback, your browser and device, not your IP address.
         </li>
         <li>
           <b>Scryfall, Moxfield, Archidekt and OpenAI</b>: the server asks them for card pictures, decks you link to and card ideas. They get the card or link asked for, not your name or IP address.

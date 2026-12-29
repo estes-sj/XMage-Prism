@@ -165,6 +165,10 @@ test('on a phone, holding a hand card reads it and pushing it up plays it; the s
   // a short tap still raises the whole hand
   await page.getByTestId('ph-fan').click()
   await expect(page.getByTestId('hand-window')).toBeVisible()
+  await page.getByTestId('hand-window').getByRole('button', { name: 'Close' }).click()
+  // and so does a slow one
+  await page.getByTestId('ph-fan').click({ delay: 330 })
+  await expect(page.getByTestId('hand-window')).toBeVisible()
 })
 
 test('always no: the answer is kept for the ability, or for the question whoever asks it', async ({ page }) => {
@@ -275,6 +279,44 @@ test('a window takes the colour of the theme', async ({ page }) => {
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 664 }, hasTouch: true })
+  test('the hand keeps its room beside a full mana pool, commander damage and a commander', async ({ page }) => {
+    await open(page)
+    for (const [width, height] of [[320, 568], [393, 793], [740, 360]]) {
+      await page.setViewportSize({ width, height })
+      for (const zone of ['', `me.command = [{ ...me.battlefield[0], id: '00000000-0000-4000-8000-000000000009' }]`]) {
+        await prompt(
+          page,
+          'GAME_SELECT',
+          `state.hand = state.hand.slice(0, 5); me.command = []; ${zone}
+           me.mana = { white: 2, blue: 2, black: 2, red: 17, green: 2, colorless: 12 }
+           Object.assign(them.battlefield[0], { name: 'Asmoranomardicadaistinaculdacar', commander: true, commanderInfo: { castCount: 1, tax: 0, damage: { [me.name]: 5 } } })`,
+        )
+        await expect(page.locator('.ph-me .cmdr-damage')).toBeVisible()
+        await expect.poll(() => page.evaluate(() => {
+          const lefts = [...document.querySelectorAll('.ph-fan-card')].map((e) => e.getBoundingClientRect())
+          const box = document.querySelector('.ph-me .player-panel')!.getBoundingClientRect()
+          const inOrder = lefts.every((r, i) => !i || r.left > lefts[i - 1].left)
+          return { inOrder, onScreen: lefts.at(-1)!.right <= innerWidth + 8, clear: lefts[0].left >= box.right - 12 }
+        }), { message: `${width} wide, ${zone ? 'with' : 'without'} a commander` }).toEqual({ inOrder: true, onScreen: true, clear: true })
+      }
+    }
+    // and a tap on it opens it
+    await page.getByTestId('ph-fan').tap()
+    await expect(page.getByTestId('hand-window')).toBeVisible()
+  })
+  test('both answers about a commander that dies show in full', async ({ page }) => {
+    await open(page)
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 664 })
+      await prompt(page, 'GAME_ASK', `event.message = 'Move Krenko, Mob Boss to the command zone or leave it in current zone (graveyard)?'; event.options = { 'UI.left.btn.text': 'Move to command', 'UI.right.btn.text': 'Leave in current zone (graveyard)' }`)
+      for (const id of ['ask-left', 'ask-right']) {
+        const button = page.getByTestId(id)
+        await expect(button).toBeInViewport({ ratio: 1 })
+        expect(await button.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)).toBe(true)
+        expect((await button.boundingBox())!.width).toBeGreaterThan(140)
+      }
+    }
+  })
   test('the line at the top of a sheet slides it down and up again, and a press does too', async ({ page }) => {
     await open(page)
     await prompt(page, 'GAME_CHOOSE_CHOICE', `event.choice = { message: 'Choose a color', required: true, options: { W: 'White', U: 'Blue' } }; event.message = ''`)

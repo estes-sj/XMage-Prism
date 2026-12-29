@@ -32,7 +32,8 @@ public class PrimitiveJusticeTest extends CardTestPlayerBase {
     @Test
     public void unpaidDestroysOneArtifact() {
         setup();
-        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, CARD, A);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, CARD);
+        addTarget(playerA, A);
         setChoice(playerA, false); // {1}{R}
         setChoice(playerA, false); // {1}{G}
         run();

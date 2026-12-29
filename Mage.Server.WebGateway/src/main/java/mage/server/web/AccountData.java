@@ -46,6 +46,7 @@ final class AccountData {
         out.set("presets", Json.MAPPER.valueToTree(PresetStore.list(user)));
         out.set("settings", AccountSettings.read(user));
         out.set("friends", Json.MAPPER.valueToTree(FriendStore.of(user)));
+        out.set("inbox", Json.MAPPER.valueToTree(InboxStore.of(user)));
         out.set("games", Json.MAPPER.valueToTree(RecordStore.list(user)));
         out.set("visits", Metrics.seenOf(user));
         out.set("starredReplays", Json.MAPPER.valueToTree(KeptReplays.of(user)));
@@ -75,7 +76,7 @@ final class AccountData {
                 DatabaseUtils.prepareSqliteConnection(DatabaseUtils.DB_NAME_STATS), user);
         deleteFeedback(DatabaseUtils.prepareH2Connection(DatabaseUtils.DB_NAME_FEEDBACK, false), user);
         List<String> friends = FriendStore.forget(user);
-        NameFiles.delete(user, FriendStore.dir, DeckStore.DIR, PresetStore.DIR, RecordStore.dir, AccountSettings.dir, SignIns.dir);
+        NameFiles.delete(user, FriendStore.dir, InboxStore.dir, DeckStore.DIR, PresetStore.DIR, RecordStore.dir, AccountSettings.dir, SignIns.dir);
         synchronized (AuthorizedUserRepository.getInstance()) {
             AuthorizedUserRepository.getInstance().remove(user);
             // the engine only logs a failed delete

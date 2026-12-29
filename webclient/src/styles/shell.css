@@ -3086,6 +3086,9 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
     grid-template-columns: minmax(0, 1fr) 56px;
     gap: 6px 12px;
   }
+  .settings-col .row-field.volume-field {
+    grid-template-columns: minmax(0, 1fr) 56px 28px;
+  }
   .settings-col > .row-field:has(> select) {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;

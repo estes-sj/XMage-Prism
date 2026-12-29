@@ -126,3 +126,30 @@ test('the Graphics step says which look suits the device, and the choice is kept
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByTestId('detail-high')).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('Finish goes to the lobby without building the sample table again', async ({ page }) => {
+  await login(page, uniqueName('setup'))
+  await expect(page.getByTestId('board')).toBeVisible()
+  for (let i = 0; i < 8; i++) await page.getByTestId('setup-next').click()
+  await page.evaluate(() => {
+    const w = globalThis as unknown as { boards: number }
+    w.boards = 0
+    new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => n instanceof Element && (n.matches('[data-testid=board]') || n.querySelector('[data-testid=board]')) && w.boards++))).observe(document.body, { childList: true, subtree: true })
+  })
+  await page.getByTestId('setup-next').click()
+  await expect(page.getByTestId('user-menu')).toBeVisible()
+  expect(await page.evaluate(() => (globalThis as unknown as { boards: number }).boards)).toBe(0)
+})
+
+test('the hand size slider changes the cards of the sample hand, and its button puts it back', async ({ page }) => {
+  await login(page, uniqueName('setup'))
+  await page.getByTestId('first-setup').getByRole('button', { name: 'Your seat' }).click()
+  const width = () => page.locator('.hand-row > .hand-card').first().evaluate((e) => (e as HTMLElement).offsetWidth)
+  const before = await width()
+  const slider = page.getByRole('slider', { name: 'Hand card size' })
+  await slider.fill('1.5')
+  await expect.poll(width).toBeGreaterThan(before * 1.2)
+  await page.getByRole('button', { name: /^Hand card size: Back to the default/ }).click()
+  await expect(slider).toHaveValue('1')
+  await expect.poll(width).toBe(before)
+})

@@ -37,6 +37,7 @@ import { SealedPage } from './lobby/SealedPage'
 import { PuzzlesPage } from './lobby/PuzzlesPage'
 import { DraftPage } from './lobby/DraftPage'
 import { Friends, InviteBar } from './lobby/Friends'
+import { AnswerDialog, InboxBar, InboxDialog, useNewAnswers } from './lobby/Inbox'
 import { keepSetup, readSetups, setupLabel } from '../lib/setups'
 import { aiLabel, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
@@ -1092,6 +1093,8 @@ function UserMenu({ onAccount, onRecord }: { onAccount: () => void; onRecord: ()
   const remote = useStore((s) => s.remote)
   const registered = useStore((s) => s.registered)
   const disconnect = useStore((s) => s.disconnect)
+  const inbox = useStore((s) => s.inbox)
+  const fresh = useNewAnswers()
   const avatar = useSettings((s) => s.ui.avatar)
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -1151,6 +1154,16 @@ function UserMenu({ onAccount, onRecord }: { onAccount: () => void; onRecord: ()
         <button role="menuitem" onClick={pick(() => useUi.getState().setFeedbackOpen(true))}>
           Send feedback
         </button>
+        {inbox && (
+          <button role="menuitem" onClick={pick(() => useUi.setState({ inboxOpen: true }))} data-testid="inbox-button">
+            Inbox{fresh > 0 && ` (${fresh} new)`}
+          </button>
+        )}
+        {inbox?.answers && (
+          <button role="menuitem" onClick={pick(() => useUi.setState({ answersOpen: true }))} data-testid="answers-button">
+            Answer feedback
+          </button>
+        )}
         <button role="menuitem" onClick={pick(() => useUi.getState().setAboutOpen(true))}>
           About XMage Prism
         </button>
@@ -1257,6 +1270,8 @@ export function Lobby() {
   const setAbout = useUi((s) => s.setAboutOpen)
   const feedback = useUi((s) => s.feedbackOpen)
   const setFeedback = useUi((s) => s.setFeedbackOpen)
+  const inboxOpen = useUi((s) => s.inboxOpen)
+  const answersOpen = useUi((s) => s.answersOpen)
   const settingsOpen = useUi((s) => s.settingsOpen)
   const [account, setAccount] = useState<'' | 'own' | 'new'>('')
   const openAccount = () => setAccount(useStore.getState().registered ? 'own' : 'new')
@@ -1354,6 +1369,7 @@ export function Lobby() {
             <Motd messages={motd} />
             <RematchBar />
             <InviteBar />
+            <InboxBar />
             <LearnOffer />
             {/* your own table while it fills takes the place of the play form, which keeps its state underneath */}
             {mine && <WaitingCard table={mine} />}
@@ -1405,6 +1421,8 @@ export function Lobby() {
       {account === 'own' && <AccountDialog onClose={() => setAccount('')} />}
       {account === 'new' && <CreateAccountDialog onClose={() => setAccount('')} />}
       {about && <AboutDialog onClose={() => setAbout(false)} />}
+      {inboxOpen && <InboxDialog onClose={() => useUi.setState({ inboxOpen: false })} />}
+      {answersOpen && <AnswerDialog onClose={() => useUi.setState({ answersOpen: false })} />}
       {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
     </div>
   )

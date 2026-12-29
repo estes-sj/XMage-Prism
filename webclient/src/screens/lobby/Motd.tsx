@@ -3,15 +3,16 @@ import { useStore } from '../../state/store'
 import { Rich } from '../../lib/richText'
 
 /** The server's messages, asked again each minute, as often as the server reads its file. Lines that start with "!" are alerts. */
-export function useServerMessages() {
+export function useServerMessages(on = true) {
   const rpc = useStore((s) => s.rpc)
   const [messages, setMessages] = useState<string[]>([])
   useEffect(() => {
+    if (!on) return
     const load = () => void rpc<{ messages: string[] }>('serverMessages').then((r) => setMessages(r.messages), () => {})
     load()
     const timer = setInterval(load, 60_000)
     return () => clearInterval(timer)
-  }, [rpc])
+  }, [rpc, on])
   return { alerts: messages.filter((m) => m.startsWith('!')).map((m) => m.slice(1)), motd: messages.filter((m) => !m.startsWith('!')) }
 }
 

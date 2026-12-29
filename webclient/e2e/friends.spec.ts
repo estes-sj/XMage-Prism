@@ -11,6 +11,7 @@ async function register(page: Page, name: string) {
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.getByTestId('recovery-saved').check()
   await page.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Keep these' }).click()
   // the test setup opens the game settings, which lie over the players
   const drawer = page.getByRole('button', { name: 'Hide the game settings' })
   if (await drawer.isVisible()) await drawer.click()

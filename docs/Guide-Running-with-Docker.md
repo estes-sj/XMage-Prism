@@ -17,6 +17,11 @@ The build needs upstream XMage in `mage/`. In a clone made without `--recurse-su
 The first build compiles the whole engine and takes a while. Later builds reuse the
 Maven cache.
 
+The build also downloads the files of the 3D rooms, 142 MB, from this project's release `rooms-1` on GitHub and checks them.
+It stops when the download fails. `ROOMS=off docker compose up --build`, or `ROOMS=off` in `.env`, builds without them:
+everything works, but most rooms on the 3D table are then a picture around the table instead of a real space. The
+released images have the files in them.
+
 | Port | Use |
 |---|---|
 | 17171, 17172 | The stock server, for the Swing client. Published on `127.0.0.1` only by default, because the original client speaks Java serialization. An original client on the same machine connects to `localhost`. Set `SWING_BIND=0.0.0.0`, `SWING_HOST` and `ADMIN_PASSWORD` to let original clients on other machines connect |
@@ -88,6 +93,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `ADMIN_PASSWORD` | The password of the original client's admin console. With `SWING_BIND` open and no password the server refuses to start, because an empty password lets anyone in |
 | `SNAPSHOT_KEY` | Encrypts the saved boards, see [Recovering a broken game](Guide-Recovering-a-Game). Keep it the same across redeploys. Without it they are written as plain text |
 | `FEEDBACK_WEBHOOK` | A Discord webhook address. The Feedback dialog in the lobby posts each message there, with its pictures, the player's name and the contact they typed. Without it, feedback only goes to the server's own list |
+| `FEEDBACK_NAMES` | Registered names, comma separated, that may read all feedback under **Answer feedback** in the menu under their name. An answer goes to the inbox of that player only; guests have none. Register the name before you list it: whoever owns it reads everything players wrote |
 | `OPENAI_API_KEY` | Turns on suggested replacements in the deck editor for cards XMage does not have. The card's name, colors and deck type are sent to OpenAI. Without it, only Scryfall's card is shown |
 | `OPENAI_MODEL` | The model for those suggestions, `gpt-4.1-mini` when unset |
 | `SUGGEST_DAILY_LIMIT` | Paid suggestion requests per day for the whole server, 300 when unset. Answers are cached |
@@ -171,11 +177,11 @@ The lobby shows the server's `server.msg.txt`, which the image copies from upstr
 over it: add `- ./motd.txt:/opt/xmage/server.msg.txt:ro` to the server's `volumes`. The lines are shown as HTML.
 
 A line that starts with `!` is an alert: a banner above every page of the lobby, for example before a restart. The server
-reads the file again each minute and so does an open lobby, so it shows within about two minutes, with no restart. Games do
-not show it. Put one up, and take it down again:
+reads the file again each minute and so does an open lobby, so it shows within about two minutes, with no restart. Games
+show only an alert that starts with `!Server update:`. Put one up, and take it down again:
 
 ```bash
-docker compose exec server sed -i '1i !Server restart about 22:00 UTC, please finish your games' server.msg.txt
+docker compose exec server sed -i '1i !Server update: about 22:00 UTC, please finish your games' server.msg.txt
 docker compose exec server sed -i '/^!/d' server.msg.txt
 ```
 

@@ -231,7 +231,7 @@ final class WebSession {
     /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode", "accountData", "accountDelete",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
-            "look", "roomAsk", "roomAnswer", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "songSkipped", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "sealedSets", "sealedOpen",
+            "look", "roomAsk", "roomAnswer", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "songSkipped", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "inbox", "inboxRead", "feedbackList", "feedbackAnswer", "sealedSets", "sealedOpen",
             "puzzles", "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
 
     /**
@@ -464,7 +464,7 @@ final class WebSession {
                             nextToken = SignIns.issue(user);
                         }
                     }
-                    NameFiles.bringHome(user, RecoveryStore.dir, DeckStore.DIR, PresetStore.DIR, FriendStore.dir, RecordStore.dir, AccountSettings.dir);
+                    NameFiles.bringHome(user, RecoveryStore.dir, DeckStore.DIR, PresetStore.DIR, FriendStore.dir, InboxStore.dir, RecordStore.dir, AccountSettings.dir);
                     mage.server.User before = managers.userManager().getUserByName(user).orElse(null);
                     if (before != null) {
                         // the engine knows guests by their address and would refuse this name from another one; the password proves it
@@ -885,6 +885,43 @@ final class WebSession {
             case "rematch":
                 rematch(id, payload);
                 break;
+            // ---- answers to feedback, see InboxStore ----
+            case "inboxRead":
+                InboxStore.read(account());
+                // falls through
+            case "inbox": {
+                List<Dto.InboxMessage> messages = InboxStore.of(account());
+                boolean answers = answersFeedback();
+                reply(id, p -> p.put("answers", answers).set("messages", Json.MAPPER.valueToTree(messages)));
+                break;
+            }
+            case "feedbackList": {
+                requireAnswers();
+                List<Dto.FeedbackEntry> list = new java.util.ArrayList<>();
+                for (mage.db.model.Feedback f : InboxStore.newest(mage.db.EntityManager.instance.getAllFeedbacks())) {
+                    AuthorizedUser to = AuthorizedUserRepository.getInstance().getByName(f.getUsername());
+                    String key = InboxStore.idOf(f);
+                    boolean answered = to != null && InboxStore.of(to.getName()).stream().anyMatch(m -> key.equals(m.feedback()));
+                    list.add(new Dto.FeedbackEntry(key, f.getUsername(), f.getType(), f.getTitle(), f.getMessage(), f.getEmail(), f.getCreatedDate().getTime(), to != null, answered));
+                }
+                reply(id, p -> p.set("list", Json.MAPPER.valueToTree(list)));
+                break;
+            }
+            case "feedbackAnswer": {
+                requireAnswers();
+                String key = payload.path("id").asText("");
+                String text = FeedbackSender.clip(payload.path("text").asText(""), InboxStore.MAX_TEXT, "answer");
+                if (text.isEmpty()) throw new IllegalArgumentException("Write an answer.");
+                mage.db.model.Feedback about = InboxStore.newest(mage.db.EntityManager.instance.getAllFeedbacks()).stream().filter(f -> key.equals(InboxStore.idOf(f)))
+                        .findFirst().orElseThrow(() -> new IllegalArgumentException("That feedback is gone."));
+                AuthorizedUser to = AuthorizedUserRepository.getInstance().getByName(about.getUsername());
+                if (to == null) throw new IllegalArgumentException(about.getUsername() + " has no account, so there is no inbox to write to.");
+                InboxStore.add(to.getName(), key, about.getTitle(), text);
+                List<Dto.InboxMessage> theirs = InboxStore.of(to.getName());
+                named(to.getName()).forEach(s -> s.send("inbox", p -> p.put("answers", s.answersFeedback()).set("messages", Json.MAPPER.valueToTree(theirs))));
+                reply(id, p -> p.put("sent", true));
+                break;
+            }
             // ---- friends, see FriendStore ----
             case "friends":
                 replyFriends(id);
@@ -1163,6 +1200,7 @@ final class WebSession {
                 String title = FeedbackSender.clip(payload.path("title").asText(""), FeedbackSender.MAX_TITLE, "title");
                 String message = FeedbackSender.clip(payload.path("message").asText(""), FeedbackSender.MAX_MESSAGE, "message");
                 String contact = FeedbackSender.clip(payload.path("contact").asText(""), FeedbackSender.MAX_CONTACT, "name or email");
+                String device = FeedbackSender.clip(payload.path("device").asText(""), 600, "device");
                 if (title.isEmpty() || message.isEmpty()) {
                     throw new IllegalArgumentException("Write a title and a message");
                 }
@@ -1195,7 +1233,7 @@ final class WebSession {
                 // the server's own list too, as the Swing client's Feedback dialog does
                 server.serverAddFeedbackMessage(sessionId, userName, title, kind, message, contact);
                 if (FeedbackSender.configured()) {
-                    FeedbackSender.send(userName, kind, title, message, contact, images);
+                    FeedbackSender.send(userName, kind, title, message, contact, device, images);
                 }
                 reply(id, p -> p.put("sent", true));
                 break;
@@ -1296,6 +1334,13 @@ final class WebSession {
                 TableToys.remove(game, payload.path("id").asText(null));
                 reply(id, p -> p.put("removed", true));
                 broadcastToys(game);
+                break;
+            }
+            case "background": {
+                UUID game = toyGameOf(payload);
+                // a game that is gone has been counted
+                if (tableOf(game) != null) Metrics.background(game, userName, payload.path("arena").asText(""));
+                reply(id, p -> p.put("counted", true));
                 break;
             }
             case "roomAsk": {
@@ -1977,7 +2022,10 @@ final class WebSession {
     /** The whole table goes to another room, and stays there for the next games of its match. */
     private void moveTo(UUID gameId, String arena) {
         UUID table = tableOf(gameId);
-        if (table != null) TableArenas.set(table, arena);
+        if (table != null) {
+            TableArenas.set(table, arena);
+            Metrics.moved(gameId, arena);
+        }
         TableArenas.over(gameId);
         WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.send("arena", p -> p.put("gameId", gameId.toString()).put("arena", arena)));
     }
@@ -2426,6 +2474,16 @@ final class WebSession {
         }
         // "*" lets every name in, guests too: for test servers
         return "*".equals(names == null ? null : names.trim()) ? !userName.isEmpty() : registered && TokenArtStore.listed(userName, names);
+    }
+
+    /** A registered name listed in FEEDBACK_NAMES reads all feedback and may answer it. No "*" here: feedback is private. */
+    private boolean answersFeedback() {
+        String names = System.getenv("FEEDBACK_NAMES");
+        return registered && names != null && TokenArtStore.listed(userName, names);
+    }
+
+    private void requireAnswers() {
+        if (!answersFeedback()) throw new IllegalArgumentException("Only the people who run this server can do that.");
     }
 
     /** Null when there are none; a file that cannot be read must not keep its player out. */

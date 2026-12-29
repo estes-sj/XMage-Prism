@@ -19,6 +19,7 @@ async function register(page: Page, name: string, password: string, stay = false
   await page.getByTestId('recovery-saved').check()
   await dialog.getByRole('button', { name: 'Done' }).click()
   await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Keep these' }).click()
   await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
   return code
 }
@@ -445,4 +446,23 @@ test('settings move into the account: a new browser has them without the setup, 
   await signIn(page, name, 'first-password')
   await expect.poll(() => themeOf(page)).toBe('coffee')
   await expect(page.getByRole('dialog', { name: 'Which settings do you want?' })).toHaveCount(0)
+})
+
+test('a new account in a browser with settings may start fresh with the setup', async ({ page }) => {
+  const name = uniqueName('fre')
+  await page.goto('/')
+  await pickTheme(page, 'island')
+  await page.reload()
+  await page.getByPlaceholder('Pick any name').fill(name)
+  await page.getByTestId('create-toggle').click()
+  await page.getByPlaceholder('at least 8 characters').fill('first-password')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.getByTestId('recovery-saved').check()
+  await page.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('dialog', { name: 'Which settings do you want?' }).getByRole('button', { name: 'Start the setup' }).click()
+  await expect(page.getByTestId('first-setup')).toBeVisible()
+  await expect.poll(() => themeOf(page)).not.toBe('island')
+  await page.getByTestId('setup-skip').click()
+  await expect(page.getByTestId('nav-replays')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('xmage.accountSettings'))).not.toContain('island')
 })

@@ -297,6 +297,10 @@ export default function TableSetup() {
 
   const finish = () => {
     finishSetup()
+    // before the address changes: the page would build the sample table once more on the way out, which froze slow graphics drivers
+    useStore.getState().endDemo()
+    // or the page would open the setup again, now that no game is on
+    useUi.getState().setSetupOpen(false)
     location.hash = ''
   }
   const skip = () => {

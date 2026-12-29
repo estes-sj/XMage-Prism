@@ -141,6 +141,34 @@ class MetricsTest {
     }
 
     @Test
+    void aRoomCountsOnlyWhenSomebodySawIt() {
+        Metrics.Shown shown = new Metrics.Shown();
+        assertThat(shown.room("random - tavern")).isEqualTo("random - tavern"); // an older page says nothing
+        shown.see("ann", "nebula");
+        shown.see("ann", "nebula");
+        assertThat(shown.room("random - tavern")).isEqualTo("flat - nebula");
+        shown.see("bob", "felt");
+        assertThat(shown.room("random - tavern")).isEqualTo("flat - mixed");
+        // bob changes his mind and looks at the room
+        shown.see("bob", "tavern");
+        assertThat(shown.room("random - tavern")).isEqualTo("random - tavern");
+        assertThat(shown.seen.get("ann")).containsExactly("flat - nebula");
+        assertThat(shown.seen.get("bob")).containsExactly("flat - felt", "tavern");
+    }
+
+    @Test
+    void theRoomsATableMovesToAreKeptInTheirOrder() {
+        Metrics.Shown shown = new Metrics.Shown();
+        shown.move("hoard");
+        shown.move("hoard");
+        shown.move("ann was here");
+        shown.move("tavern");
+        assertThat(shown.moves).containsExactly("hoard", "tavern");
+        for (int i = 0; i < 50; i++) shown.move(i % 2 == 0 ? "hoard" : "tavern");
+        assertThat(shown.moves).hasSize(20);
+    }
+
+    @Test
     void aBotsTurnsAreTimed() {
         Metrics.Turns turns = new Metrics.Turns();
         turns.add(2, 1);

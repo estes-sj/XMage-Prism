@@ -1,8 +1,9 @@
-import { login, uniqueName } from './helpers'
+import { type Page } from '@playwright/test'
+import { login, newDuel, uniqueName } from './helpers'
 import { expect, test } from './test'
 
-test('a server message that starts with ! is a banner on every lobby page, and comes and goes while the lobby is open', async ({ page }) => {
-  let messages = ['Welcome']
+/** the server's messages as this test sets them, asked again every half second */
+async function serverSays(page: Page, messages: () => string[]) {
   await page.routeWebSocket(/\/ws$/, (ws) => {
     const server = ws.connectToServer()
     const asked = new Set<string>()
@@ -13,7 +14,7 @@ test('a server message that starts with ! is a banner on every lobby page, and c
     })
     server.onMessage((m) => {
       const reply = JSON.parse(String(m))
-      if (asked.delete(reply.id)) reply.payload.messages = messages
+      if (asked.delete(reply.id)) reply.payload.messages = messages()
       ws.send(JSON.stringify(reply))
     })
   })
@@ -22,6 +23,11 @@ test('a server message that starts with ! is a banner on every lobby page, and c
     const every = window.setInterval
     window.setInterval = ((f: TimerHandler, ms?: number, ...a: unknown[]) => every(f, ms === 60_000 ? 500 : ms, ...a)) as typeof window.setInterval
   })
+}
+
+test('a server message that starts with ! is a banner on every lobby page, and comes and goes while the lobby is open', async ({ page }) => {
+  let messages = ['Welcome']
+  await serverSays(page, () => messages)
   await login(page, uniqueName('alert'))
   const alert = page.getByTestId('server-alert')
   await expect(page.getByTestId('motd')).toContainText('Welcome')
@@ -36,4 +42,24 @@ test('a server message that starts with ! is a banner on every lobby page, and c
 
   messages = ['Welcome']
   await expect(alert).toHaveCount(0)
+})
+
+test('a game shows the alert for a server update once, and no other alert', async ({ page }) => {
+  let messages = ['!Coming soon: more rooms']
+  await serverSays(page, () => messages)
+  await login(page, uniqueName('update'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  const update = page.getByTestId('server-update')
+  messages = ['!Coming soon: more rooms', '!Server update: v9 comes at 4:00 AM EST']
+  await expect(update).toHaveCount(1)
+  await expect(update).toContainText('v9 comes at 4:00 AM EST')
+  await update.getByRole('button', { name: 'Close' }).click()
+  await page.waitForTimeout(1500)
+  await expect(update).toHaveCount(0)
+  // another time is news again
+  messages = ['!Server update: v9 comes at 5:00 AM EST']
+  await expect(update).toContainText('5:00 AM')
 })

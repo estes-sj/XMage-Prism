@@ -264,6 +264,14 @@ public final class Dto {
     public record Opponent(String name, boolean human) {
     }
 
+    /** An answer to a player's feedback: `feedback` is that message's id, `about` its title. */
+    public record InboxMessage(String feedback, String about, String text, long at, boolean read) {
+    }
+
+    /** Feedback for the people who may answer it; only a registered player `canAnswer` reach. */
+    public record FeedbackEntry(String id, String name, String kind, String title, String message, String contact, long at, boolean canAnswer, boolean answered) {
+    }
+
     /** A registered player's friends, and the names that wait for an answer. */
     public record Friends(List<String> friends, List<String> asks) {
     }

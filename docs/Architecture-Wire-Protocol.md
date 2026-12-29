@@ -102,8 +102,12 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 | `playerAction` | `gameId`, `action` (a `PlayerAction` name such as `CONCEDE`) | `sendPlayerAction` |
 | `matchQuit` | `gameId` | `matchQuit` |
 | `chatFindByGame`, `chatFindByTable` | `gameId` or `tableId` | Returns `chatId` |
-| `feedback` | `type`, `title`, `message`, optional `contact` (name or email), `images` (up to 3, each `{data}` in base64, 3 MB at most, PNG, JPEG, GIF or WebP by their bytes) | `serverAddFeedbackMessage`, and a post to the Discord webhook in `FEEDBACK_WEBHOOK` when it is set. One per player every 30 seconds. Messages on the socket can be up to 14 MB for this. With the type `Player Report` the `title` is the reported player's name and the gateway adds the latest chat lines between the two |
+| `feedback` | `type`, `title`, `message`, optional `contact` (name or email), `device` (browser, screen and graphics settings, for the Discord post only), `images` (up to 3, each `{data}` in base64, 3 MB at most, PNG, JPEG, GIF or WebP by their bytes) | `serverAddFeedbackMessage`, and a post to the Discord webhook in `FEEDBACK_WEBHOOK` when it is set. One per player every 30 seconds. Messages on the socket can be up to 14 MB for this. With the type `Player Report` the `title` is the reported player's name and the gateway adds the latest chat lines between the two |
+| `inbox`, `inboxRead` | | The account's answers to its feedback: `messages` (`feedback`, `about`, `text`, `at`, `read`) and `answers`, whether this name may answer feedback. `inboxRead` marks all as read first. A new answer comes as an `inbox` event with the same fields |
+| `feedbackList` | | For names in `FEEDBACK_NAMES`: the newest 100 feedback messages |
+| `feedbackAnswer` | `id` (from that list), `text` | For the same names: puts the answer in that player's inbox. Refused for a guest |
 | `chatJoin`, `chatSend` | `chatId`, `message` (500 characters at most, 8 lines in 10 seconds) | `chatJoin`, `chatSendMessage` |
+| `background` | `gameId`, `arena` (a room or a flat background) | What this player has behind the table, for the counts in `saved/metrics`, without the name of the player |
 | `roomAsk` | `gameId`, `arena` | Asks the other players for another room. They get a `roomAsk` event with `arena` and `name`; alone with computers it changes at once. Replies with `changed` |
 | `roomAnswer` | `gameId`, `arena`, `yes` | Answers that. When all agree everyone gets an `arena` event, one no sends the players `roomRefused` with `arena`, `from` and `name` |
 | `toyAdd` | `gameId`, `kind` (`die`, `counter` or `note`), `on`, `x`, `z`, optional `sides`, `value`, `text` | Adds a table toy, see below. A die is rolled as it lands. Replies with its `id` |

@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+      args:
+        ROOMS: "${ROOMS:-on}"   # off builds without the files of the 3D rooms (a download of 142 MB): the rooms are then their pictures
     image: "${XMAGE_IMAGE:-xmage-prism/server:dev}"   # a released version instead of a local build: ghcr.io/estes-sj/xmage-prism:v0.9.0, then up with --no-build
     restart: unless-stopped
     # a ceiling above the heap (XMAGE_HEAP) for thread stacks and buffers, so a busy server cannot starve the rest of the machine
@@ -39,6 +41,7 @@ services:
       TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"   # addresses of your own proxies (nginx, cloudflared) as the server sees them, comma separated; only they may name the player's address. Empty: any private address (fine when the port is not reachable from a LAN)
       SNAPSHOT_KEY: "${SNAPSHOT_KEY:-}"   # encrypts the saved boards, set it in .env. Changing it makes older saves unreadable
       FEEDBACK_WEBHOOK: "${FEEDBACK_WEBHOOK:-}"   # a Discord webhook the Feedback dialog posts to, set it in .env; empty keeps feedback on the server only
+      FEEDBACK_NAMES: "${FEEDBACK_NAMES:-}"   # registered names that may read all feedback in the lobby and answer it, comma separated
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"   # the deck editor's replacements for cards XMage lacks, set it in .env; empty shows only Scryfall's card
       OPENAI_MODEL: "${OPENAI_MODEL:-gpt-4.1-mini}"
       SUGGEST_DAILY_LIMIT: "${SUGGEST_DAILY_LIMIT:-300}"   # paid suggestion requests per day for the whole server, answers are cached

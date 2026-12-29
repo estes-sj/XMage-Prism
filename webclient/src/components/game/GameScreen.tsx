@@ -6,7 +6,7 @@ import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
 import { arenaUrl, isRoom } from '../../lib/looks'
-import { useTableArena } from '../../lib/tableArena'
+import { useTableArena, useTellBackground } from '../../lib/tableArena'
 import { LiveArena, roomFiles } from './arena/LiveArena'
 import { RoomVeil } from './arena/RoomVeil'
 import { paintingOf } from './fx/entrance'
@@ -113,6 +113,7 @@ export function GameScreen() {
   const tableSize = useElementSize(tableRef)
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const split = useSettings((s) => s.ui.boardSplit)
+  const handScale = useSettings((s) => s.ui.handScale)
   const shareRows = useSettings((s) => s.ui.rowSharing)
   const boardRows = useSettings((s) => s.ui.boardRows)
   const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
@@ -123,6 +124,7 @@ export function GameScreen() {
   const focusLast = useUi((s) => s.focusLast)
   const setFocusPick = useUi((s) => s.setFocusPick)
   const arena = useTableArena()
+  useTellBackground(arena)
   // the room is behind the whole screen, and the panels are glass in it
   const inRoom = isRoom(arena)
   // the 3D table only where it can run well, the flat board otherwise
@@ -306,7 +308,7 @@ export function GameScreen() {
   const inFlat = !inRoom && arena !== 'felt' && (phone || (highDetail && view !== '3d'))
 
   return (
-    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''} ${inRoom ? 'in-room' : inFlat ? 'in-flat' : ''}`} style={inFlat ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined} ref={root} data-testid="board" data-room={inRoom ? arena : undefined} data-night={state.dayNight === 'night' || undefined}>
+    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''} ${inRoom ? 'in-room' : inFlat ? 'in-flat' : ''}`} style={{ '--hand-scale': handScale, ...(inFlat && { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` }) } as CSSProperties} ref={root} data-testid="board" data-room={inRoom ? arena : undefined} data-night={state.dayNight === 'night' || undefined}>
       {inRoom && (view !== '3d' || phone) && <LiveArena dim={0.67} still={phone} />}
       <ForgeDefs />
       <Bubbles />

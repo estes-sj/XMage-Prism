@@ -7,8 +7,10 @@ import { CardTile, type Highlight } from '../CardTile'
 
 /** how far up a card is pushed before letting go plays it */
 const PLAY_PX = 90
-/** a touch shorter than this that does not move raises the whole hand */
-const TAP_MS = 220
+/** a finger resting this long reads the card under it */
+const READ_MS = 220
+/** a touch shorter than this that does not move raises the whole hand: many people tap slowly */
+const TAP_MS = 500
 const SLOP = 10
 
 interface Held {
@@ -47,7 +49,7 @@ export function PhoneFan({ hand, interaction, raise }: { hand: Card[]; interacti
     useHover.getState().setHover(null) // the pressed card is shown large by the fan
     pressed.current = false
     setHeld({ index: cardAt(e.clientX), up: 0, x: e.clientX, moved: false })
-    timer.current = window.setTimeout(() => setReading(true), TAP_MS)
+    timer.current = window.setTimeout(() => setReading(true), READ_MS)
   }
   const move = (e: PointerEvent) => {
     const from = start.current

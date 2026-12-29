@@ -272,7 +272,8 @@
 .phone .ph-bottom {
   grid-area: bottom;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* the hand keeps its room whatever your box shows: squeezed to nothing, its cards ran off the screen */
+  grid-template-columns: auto minmax(170px, 1fr) auto;
   /* the bar's own height: anything taller (a two-line title, larger text) grows up over the table, never off the bottom */
   grid-template-rows: minmax(0, 1fr);
   align-items: end;
@@ -286,13 +287,14 @@
 /* it grows up over the table with mana or counters in it, never off the bottom */
 .phone .ph-me {
   align-self: end;
+  min-width: 150px;
 }
 /* as wide as its row of counts, which stays one line with two-digit numbers */
 .phone .ph-me .player-panel {
   flex-wrap: wrap;
   width: min-content;
   min-width: 150px;
-  max-width: none;
+  max-width: 100%;
   padding: 3px 10px 3px 3px;
 }
 .phone .ph-me .pp-medal {
@@ -315,13 +317,15 @@
   margin-top: 5px;
   font-size: 18px;
 }
-/* the counts stay under your life however wide the mana makes the box */
+/* the counts stay under your life; the mana takes more lines, not more width */
 .phone .ph-me :is(.pp-head, .pp-pool) {
   flex-basis: 100%;
 }
 .phone .ph-me .pp-pool {
-  flex-wrap: nowrap;
-  max-width: none;
+  max-width: 100%;
+}
+.phone .ph-me .cmdr-damage {
+  overflow-wrap: anywhere;
 }
 /* the commander: a small card in each opponent's tab and beside your box, held to zoom, yours tapped to cast */
 .phone .player-panel .command-zone {
@@ -985,7 +989,7 @@
     height: 40px;
   }
   .phone .ph-bottom {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(45%, 1fr);
     grid-template-areas: 'act act' 'me fan';
     grid-template-rows: auto auto;
     row-gap: 6px;
@@ -1061,7 +1065,7 @@
 /* ---------- the fan: press to read, push up to play (PhoneFan) ---------- */
 .phone .ph-fan {
   /* room for the lean of the outer cards, so the first and the last are whole */
-  --step: min(46px, (100% - 112px) / var(--n, 1));
+  --step: clamp(4px, (100% - 112px) / var(--n, 1), 46px);
   overflow: visible;
   touch-action: none;
   user-select: none;

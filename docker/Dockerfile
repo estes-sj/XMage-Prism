@@ -1,6 +1,15 @@
 # syntax=docker/dockerfile:1
 # Build context is the repository root:  docker build -f docker/Dockerfile .
 
+# on: with the files of the 3D rooms, a download of 142 MB; off: without, the rooms are their pictures
+ARG ROOMS=on
+
+# ---- the files of the 3D rooms, too large for the repository. New ones get a new release and checksum, see design/arenas ----
+FROM scratch AS rooms-on
+ADD --checksum=sha256:eac07d96299836cc0fa8404753dcc9fc992b03c8f53914bf609563e4f9c6ed09 https://github.com/estes-sj/XMage-Prism/releases/download/rooms-1/rooms.tar.gz /
+FROM scratch AS rooms-off
+FROM rooms-${ROOMS} AS rooms
+
 # ---- build the server distribution from source ----
 FROM maven:3.9-eclipse-temurin-17 AS build
 RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
@@ -32,6 +41,7 @@ COPY webclient/package.json webclient/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY webclient/ ./
 RUN npm run build
+RUN --mount=from=rooms,target=/rooms if [ -e /rooms/rooms.tar.gz ]; then tar -xzf /rooms/rooms.tar.gz -C dist/arenas; fi
 
 # ---- runtime ----
 FROM eclipse-temurin:17-jre AS runtime
