@@ -11,7 +11,7 @@ export async function reportPlayer(name: string) {
     said = text
     try {
       if (!said.trim()) throw new Error('Write in a few words what happened.')
-      await useStore.getState().rpc('feedback', { type: 'Player Report', title: name, message: said })
+      await useStore.getState().sendFeedback({ type: 'Player Report', title: name, message: said })
       useStore.setState({ notice: { text: `Your report about ${name} was sent.`, ok: true, at: Date.now() } })
       return
     } catch (e) {

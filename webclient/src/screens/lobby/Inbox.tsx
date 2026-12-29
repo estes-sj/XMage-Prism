@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Modal } from '../../components/game/Modal'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
+import { guestInbox } from '../../lib/guestInbox'
 
 /** Feedback as the people who run the server get it, see feedbackList in the wire protocol. */
 interface Entry {
@@ -20,14 +21,14 @@ const when = (at: number) => new Date(at).toLocaleString([], { dateStyle: 'mediu
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 export const useNewAnswers = () => useStore((s) => s.inbox?.messages.filter((m) => !m.read).length ?? 0)
 
-/** Asks for the inbox once signed in with an account, and says on the lobby page that an answer waits. */
+/** Asks for the inbox once signed in, a guest's when this browser has one, and says on the lobby page that an answer waits. */
 export function InboxBar() {
   const registered = useStore((s) => s.registered)
   const remote = useStore((s) => s.remote)
   const load = useStore((s) => s.inboxCall)
   const fresh = useNewAnswers()
   useEffect(() => {
-    if (registered && !remote) void load('inbox').catch(() => undefined)
+    if ((registered || guestInbox()) && !remote) void load('inbox').catch(() => undefined)
   }, [registered, remote, load])
   if (!fresh) return null
   return (
@@ -43,6 +44,7 @@ export function InboxBar() {
 
 /** Answers from the people who run the server, for this player only. */
 export function InboxDialog({ onClose }: { onClose: () => void }) {
+  const registered = useStore((s) => s.registered)
   const messages = useStore((s) => s.inbox?.messages ?? [])
   // what was new when the window opened keeps its mark while it is open
   const [fresh] = useState(() => new Set(messages.filter((m) => !m.read).map((m) => m.at)))
@@ -62,7 +64,7 @@ export function InboxDialog({ onClose }: { onClose: () => void }) {
           <small className="muted">{when(m.at)}</small>
         </article>
       ))}
-      {messages.length > 0 && <p className="muted small-text">Only you see this. To write back, send feedback again.</p>}
+      {messages.length > 0 && <p className="muted small-text">{registered ? 'Only you see this.' : 'It stays in this browser for 30 days. Create an account to keep it.'} To write back, send feedback again.</p>}
     </Modal>
   )
 }
@@ -107,7 +109,7 @@ export function AnswerDialog({ onClose }: { onClose: () => void }) {
           </small>
           <p>{f.message}</p>
           {!f.canAnswer ? (
-            <small className="muted">A guest has no inbox.</small>
+            <small className="muted">Sent as a guest. The number of their inbox is in the Discord post.</small>
           ) : open === f.id ? (
             <form onSubmit={(e) => (e.preventDefault(), void send(f.id))}>
               <textarea autoFocus rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} aria-label={`Your answer to ${f.name}`} />

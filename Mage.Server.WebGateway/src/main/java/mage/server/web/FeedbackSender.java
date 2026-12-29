@@ -126,7 +126,7 @@ final class FeedbackSender {
         LAST_SENT.put(who, now);
     }
 
-    static void send(String player, String kind, String title, String message, String contact, String device, List<Image> images) throws Exception {
+    static void send(String player, String kind, String title, String message, String contact, String device, String inbox, List<Image> images) throws Exception {
         ObjectNode embed = Json.MAPPER.createObjectNode();
         embed.put("title", truncate(title, 250));
         embed.put("description", message);
@@ -135,6 +135,9 @@ final class FeedbackSender {
         field(fields, "Kind", kind);
         field(fields, "Player", player.isEmpty() ? "not signed in" : player);
         field(fields, "Name or email", contact.isEmpty() ? "not given" : contact);
+        if (!inbox.isEmpty()) {
+            field(fields, "Inbox", inbox); // a guest's number, see tools/answer.mjs
+        }
         if (!device.isEmpty()) {
             field(fields, "Device", device);
         }

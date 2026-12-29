@@ -887,10 +887,15 @@ final class WebSession {
                 break;
             // ---- answers to feedback, see InboxStore ----
             case "inboxRead":
-                InboxStore.read(account());
-                // falls through
             case "inbox": {
-                List<Dto.InboxMessage> messages = InboxStore.of(account());
+                boolean read = type.equals("inboxRead");
+                String key = payload.path("key").asText("");
+                player();
+                if (registered) {
+                    InboxStore.moveGuest(key, userName);
+                    if (read) InboxStore.read(userName);
+                }
+                List<Dto.InboxMessage> messages = registered ? InboxStore.of(userName) : InboxStore.ofGuest(key, read);
                 boolean answers = answersFeedback();
                 reply(id, p -> p.put("answers", answers).set("messages", Json.MAPPER.valueToTree(messages)));
                 break;
@@ -1238,8 +1243,16 @@ final class WebSession {
                 }
                 // the server's own list too, as the Swing client's Feedback dialog does
                 server.serverAddFeedbackMessage(sessionId, userName, title, kind, message, contact);
+                String inbox = "";
+                if (!registered) {
+                    try {
+                        inbox = InboxStore.openGuest(payload.path("key").asText(""));
+                    } catch (java.io.IOException | RuntimeException e) {
+                        logger.warn("no inbox for a guest's feedback", e); // the feedback matters more
+                    }
+                }
                 if (FeedbackSender.configured()) {
-                    FeedbackSender.send(userName, kind, title, message, contact, device, images);
+                    FeedbackSender.send(userName, kind, title, message, contact, device, inbox, images);
                 }
                 reply(id, p -> p.put("sent", true));
                 break;

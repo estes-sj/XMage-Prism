@@ -60,7 +60,7 @@ test('a player can be muted, unmuted and reported from the lobby chat', async ({
   await expect(a.getByTestId('confirm-input')).toHaveValue('swears at me')
   await a.getByTestId('confirm-yes').click()
   await expect(a.getByTestId('notice')).toContainText(`Your report about ${nb} was sent`)
-  expect(reports[1]).toEqual({ type: 'Player Report', title: nb, message: 'swears at me' })
+  expect(reports[1]).toEqual({ type: 'Player Report', title: nb, message: 'swears at me', key: expect.stringMatching(/^[0-9a-f]{32}$/) })
 })
 
 test('swear words show as asterisks until Settings lets them through', async ({ page }) => {

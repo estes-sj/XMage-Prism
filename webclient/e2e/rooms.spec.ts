@@ -50,6 +50,24 @@ test('the settings show either the rooms or the flat backgrounds', async ({ page
   await expect(group).not.toContainText('Black spire')
 })
 
+test('the room follows the mouse until its switch is turned off', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'library', view: '2d' }, engine: {} })))
+  await page.goto('/#/demo/board?noprompt')
+  const at = () => page.getByTestId('live-arena').evaluate((e) => getComputedStyle(e).transform)
+  await expect(page.getByTestId('live-arena')).toBeAttached({ timeout: 30_000 })
+  await page.mouse.move(100, 100)
+  await page.mouse.move(120, 120)
+  await expect.poll(at).not.toBe('matrix(1, 0, 0, 1, 0, 0)')
+  await page.getByTestId('settings-button').click()
+  await page.getByRole('button', { name: 'Look', exact: true }).click()
+  await page.getByTestId('room-follows').uncheck()
+  await expect.poll(at).toBe('matrix(1, 0, 0, 1, 0, 0)')
+  await page.mouse.move(700, 500)
+  await page.mouse.move(720, 520)
+  await page.waitForTimeout(200)
+  expect(await at()).toBe('matrix(1, 0, 0, 1, 0, 0)')
+})
+
 test('the demo seats as many players as chosen, and keeps them when an effect plays', async ({ page }) => {
   await page.goto('/#/demo/board?noprompt&trial')
   await page.locator('[data-players="5"]').click()

@@ -37,6 +37,7 @@ import { SealedPage } from './lobby/SealedPage'
 import { PuzzlesPage } from './lobby/PuzzlesPage'
 import { DraftPage } from './lobby/DraftPage'
 import { Friends, InviteBar } from './lobby/Friends'
+import { LegalNotice } from './lobby/LegalNotice'
 import { AnswerDialog, InboxBar, InboxDialog, useNewAnswers } from './lobby/Inbox'
 import { keepSetup, readSetups, setupLabel } from '../lib/setups'
 import { aiLabel, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
@@ -1369,6 +1370,7 @@ export function Lobby() {
       </header>
       <div className="lobby-body">
         <main className="lobby-main">
+          <LegalNotice />
           {/* every page stays mounted, hidden when not on show: the play form, filters and lists keep their state */}
           <div className="lp lp-play" hidden={page !== 'play'}>
             <Motd messages={motd} />
