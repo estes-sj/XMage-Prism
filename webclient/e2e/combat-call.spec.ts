@@ -2,8 +2,13 @@ import { expect, test } from './test'
 
 // the two swords at the start of a combat are only a picture: what lies behind them takes the click, on both tables
 for (const view of ['2d', '3d']) {
-  test(`the table takes clicks while a combat begins (${view})`, async ({ page }) => {
-    await page.addInitScript((view) => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view, arena: 'shrine' } })), view)
+  test(`the table takes clicks while a combat begins (${view})`, async ({ page, browserName }) => {
+    test.skip(view === '3d' && browserName === 'firefox', 'headless Firefox cannot draw 3D')
+    await page.addInitScript((view) => {
+      if (location.protocol === 'about:') return
+      localStorage.setItem('xmage.force3d', '1') // also without a graphics card
+      localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view, arena: 'shrine' } }))
+    }, view)
     await page.goto('/#/demo/board?noprompt')
     if (view === '3d') await expect(page.locator('.table3d canvas').first()).toBeVisible({ timeout: 60_000 })
     else await expect(page.locator('.seat.mine .card-tile').first()).toBeVisible()

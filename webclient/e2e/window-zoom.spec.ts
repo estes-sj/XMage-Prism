@@ -108,8 +108,13 @@ test('with the log folded, a shown card floats and the side column stays small',
   await expect(page.locator('.log-panel').getByTestId('info-window')).toBeVisible()
 })
 
-test('in 3D the open log lies over the table, which keeps its size, and clears the hand', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'library', view: '3d', roomLogFolded: true }, engine: {} })))
+test('in 3D the open log lies over the table, which keeps its size, and clears the hand', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'headless Firefox cannot draw 3D')
+  await page.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    localStorage.setItem('xmage.force3d', '1') // also without a graphics card
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'library', view: '3d', roomLogFolded: true }, engine: {} }))
+  })
   await page.goto(`/?${Date.now()}#/demo/board?noprompt`)
   const table = page.locator('.table3d-wrap')
   const log = page.getByTestId('log-panel')
