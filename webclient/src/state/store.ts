@@ -176,6 +176,12 @@ export interface NextGameChange {
 }
 
 /** A friend asks you to their table. */
+/** answers to this player's feedback, newest last; `answers`: this player may answer everyone's */
+export interface Inbox {
+  answers: boolean
+  messages: { feedback: string; about: string; text: string; at: number; read: boolean }[]
+}
+
 export interface FriendInvite {
   name: string
   tableId: string
@@ -258,6 +264,9 @@ interface Store {
   /** a registered player's friends; null until asked for */
   friends: Friends | null
   friendInvite: FriendInvite | null
+  /** an account's inbox; null until asked for */
+  inbox: Inbox | null
+  inboxCall: (what: 'inbox' | 'inboxRead') => Promise<void>
   /** friends, friendAsk, friendAnswer or friendEnd: each answers with the new list */
   friendCall: (what: string, payload?: Record<string, unknown>) => Promise<void>
   /** asks the engine why a card in the hand cannot be played now, and shows it with the prompt */
@@ -870,6 +879,10 @@ let reactionKey = 0
       case 'friends':
         set({ friends: (env.payload as { friends: Friends }).friends })
         return
+      case 'inbox':
+        signal('doorbell')
+        set({ inbox: env.payload as Inbox })
+        return
       case 'friendInvite':
         if (!useMuted.getState().names.includes((env.payload as FriendInvite).name)) {
           signal('doorbell')
@@ -1087,6 +1100,7 @@ let reactionKey = 0
     roomAsk: null,
     friends: null,
     friendInvite: null,
+    inbox: null,
     record: null,
     deckPreview: null,
     game: null,
@@ -1241,7 +1255,7 @@ let reactionKey = 0
         void client.call('signOut', { signInToken }).catch(() => undefined)
         client.close()
       }
-      set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, tokenArt: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null, rematchOffer: null, friends: null, friendInvite: null, record: null })
+      set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, tokenArt: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null, rematchOffer: null, friends: null, friendInvite: null, inbox: null, record: null })
     },
 
     clearError: () => set({ error: null }),
@@ -1344,6 +1358,10 @@ let reactionKey = 0
 
     async friendCall(what, payload = {}) {
       set({ friends: (await client.call<{ friends: Friends }>(what, payload)).friends })
+    },
+
+    async inboxCall(what) {
+      set({ inbox: await client.call<Inbox>(what, {}) })
     },
 
     async whyNot(cardId) {

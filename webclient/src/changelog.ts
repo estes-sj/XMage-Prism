@@ -47,7 +47,10 @@ export const CHANGES: Version[] = [
     items: [
       feature('New portrait frames in sculpted metal with glowing gems: a crown of fire, breaking waves, wings, horns, a castle and more, one for each milestone'),
       feature('Sliders in Settings have a button that puts them back to the default'),
+      feature('With an account you have an inbox: when the people who run the server answer your feedback, only you see it there. Open it from the menu under your name'),
       feature('Feedback also sends your browser, screen size and graphics settings, so problems are easier to find. The form shows what goes along'),
+      fix('On a phone, your hand no longer slides off the screen when your box fills up with mana or commander damage'),
+      fix('On a phone held upright, the button that moves your commander to the command zone is no longer cut off'),
       fix('Hand card size now works on the flat board: the hand gets higher and its cards larger'),
       fix('On a phone, a slow tap on your hand opens it too. Before, only a very quick one did'),
       feature('Create an account in a browser that already has settings, and the page asks: keep them, or start fresh with the first-time setup'),

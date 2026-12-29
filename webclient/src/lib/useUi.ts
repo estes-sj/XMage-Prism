@@ -36,6 +36,9 @@ interface UiStore {
   holdPriority: boolean
   aboutOpen: boolean
   feedbackOpen: boolean
+  inboxOpen: boolean
+  /** the window where the people who run the server answer feedback */
+  answersOpen: boolean
   logTab: 'log' | 'chat' | 'commander' | 'rules'
   /** the game whose result dialog was put away to look at the table */
   resultHiddenFor: string | null
@@ -120,6 +123,8 @@ export const useUi = create<UiStore>((set) => ({
   holdPriority: false,
   aboutOpen: false,
   feedbackOpen: false,
+  inboxOpen: false,
+  answersOpen: false,
   logTab: 'log',
   resultHiddenFor: null,
   resultNowFor: null,

@@ -78,6 +78,7 @@ const KEPT: [string, string, string][] = [
   ['Saved boards of running games', 'To bring a game back after a restart', '30 days'],
   ['Chat', 'To show it to the others. Lines between you and a player go along when one of you reports the other', 'Not saved, except in a report'],
   ['Feedback and reports: your text, pictures, name, IP address and the contact you typed; with feedback also your browser, device, screen size and graphics settings', 'To answer you and to fix things', 'Until you delete the account or ask us to delete them'],
+  ['Answers to your feedback, in your inbox', 'So only you read them', 'The last 50, until you delete the account'],
   ['Your IP address', 'To limit wrong passwords and spam, and to check that you are a person', 'In memory while the server runs; saved only with feedback'],
   ['Errors of the page: what broke, the browser and version', 'To fix bugs. No name and no IP address', 'Until newer ones take their place'],
   [

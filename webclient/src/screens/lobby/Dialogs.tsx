@@ -75,6 +75,7 @@ const TYPES: [string, string, string, string][] = [
 /** Sends feedback to the server's list and to the Discord channel of the people who run this server, with up to three pictures. */
 export function FeedbackDialog({ onClose, request }: { onClose: () => void; request?: string }) {
   const rpc = useStore((s) => s.rpc)
+  const inbox = useStore((s) => s.registered && !s.remote)
   const [type, setType] = useState(request ? 'Card Request' : TYPES[0][0])
   const [title, setTitle] = useState(request ?? '')
   const [message, setMessage] = useState(request ? 'Please add this card to XMage.' : '')
@@ -174,7 +175,7 @@ export function FeedbackDialog({ onClose, request }: { onClose: () => void; requ
           </div>
           <label className="fb-row">
             <span>Name or email</span>
-            <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={100} placeholder="optional, if you want an answer" />
+            <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={100} placeholder={inbox ? 'optional, an answer comes to your inbox here' : 'optional, if you want an answer'} />
           </label>
           <details className="muted small-text" data-testid="feedback-device">
             <summary>Your browser, screen and graphics settings go along, to help find the problem</summary>
