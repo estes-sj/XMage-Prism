@@ -1,7 +1,10 @@
 package mage.server.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.apache.log4j.Level;
+import org.apache.log4j.Logger;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -69,6 +72,37 @@ class MetricsTest {
         assertThat(day.path("tablesSum").asInt()).isEqualTo(4);
         assertThat(day.path("mostTables").asInt()).isEqualTo(3);
         assertThat(day.path("mostOnlineByHour").elements().next().asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void theDayKnowsHowNearTheLimitsItCame() throws Exception {
+        Metrics.watchMad();
+        Logger mad = Logger.getLogger("mage.player.ai.ComputerPlayer6");
+        mad.setLevel(Level.WARN); // as on a server
+        mad.warn("AI player thinks too long (report it to github):");
+        mad.warn(" - player: Ann");
+        mad.warn("AI player thinks too long (report it to github):");
+        mad.warn("AI look-ahead stopped by memory: old generation 3000 of 4096 MB, 12 nodes");
+        Metrics.load(12, 61, 80);
+        Metrics.load(9, -1, 95);
+        Metrics.refused("computers");
+        Metrics.refused("computers");
+        Metrics.tick(List.of(), 0);
+        JsonNode day = today();
+        assertThat(day.path("mostComputers").asInt()).isEqualTo(12);
+        assertThat(day.path("mostMemory").asInt()).isEqualTo(61);
+        assertThat(day.path("mostProcessor").asInt()).isEqualTo(95);
+        assertThat(day.path("refused").path("computers").asInt()).isEqualTo(2);
+        assertThat(day.path("mad").path("late").asInt()).isEqualTo(2);
+        assertThat(day.path("mad").path("memory").asInt()).isEqualTo(1);
+    }
+
+    /** Mad's log is what is counted, so a new wording there must change it here too. "late" is upstream's own line. */
+    @Test
+    void madStillSaysWhatIsCounted() throws Exception {
+        Path patch = Path.of("..", "patches", "ComputerPlayer6.patch");
+        Assumptions.assumeTrue(Files.exists(patch));
+        assertThat(Files.readString(patch)).contains(Metrics.MAD_SAYS.get("memory"));
     }
 
     @Test

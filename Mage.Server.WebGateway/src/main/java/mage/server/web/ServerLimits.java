@@ -77,7 +77,7 @@ final class ServerLimits {
     }
 
     /** An outside bot counts too: it thinks elsewhere, but its game takes the same memory here. */
-    private static int computersNow(ManagerFactory managers) {
+    static int computersNow(ManagerFactory managers) {
         return BotRegistry.BOTS.busy() + computers(managers.tableManager().getTables().stream()
                 .filter(t -> t.getState() != TableState.FINISHED)
                 .flatMap(t -> Arrays.stream(t.getSeats()).map(Seat::getPlayerType)));
@@ -90,6 +90,7 @@ final class ServerLimits {
         int now = computersNow(managers);
         if (now + adding > MAX_AI) {
             logger.info("computer player limit hit: " + now + " in use, " + adding + " asked, limit " + MAX_AI);
+            Metrics.refused("computers");
             alert("computers", "Computer player limit hit", now + " computer players in use, a table asked for " + adding
                     + " more. Limit " + MAX_AI + " (MAX_AI_PLAYERS, or 7 per GB of heap).");
             throw new IllegalArgumentException("The server is running as many computer players as it can right now ("
@@ -108,6 +109,7 @@ final class ServerLimits {
         int now = managers.gameManager().getNumberActiveGames();
         if (now >= max) {
             logger.info("game limit hit: " + now + " games, limit " + max);
+            Metrics.refused("games");
             alert("games", "Game limit hit", now + " games running, a new one was refused. Limit " + max + " (maxGameThreads).");
             throw new IllegalArgumentException("The server is running its most games at once right now ("
                     + max + "). Try again in a few minutes.");

@@ -23,6 +23,11 @@ console.table(days.map((d) => ({
   'peak tables': d.mostTables, 'avg tables': per(d.tablesSum, d.looks), games: d.finished, 'cut off': d.started - d.finished,
   'games per player': per(d.gamesOfPeople, d.playedAtLeast?.[1]), 'accounts 7 days': d.accounts7 ?? '', 'accounts 30 days': d.accounts30 ?? '',
 })))
+console.log('How near the server came to its limits. Memory: the most the heap held after a collection. Mad: decisions out of time, or cut short for memory.')
+console.table(days.filter((d) => d.mostComputers !== undefined || d.refused || d.mad).map((d) => ({
+  day: d.day, 'peak computers': d.mostComputers ?? 0, 'refused, computers': d.refused?.computers ?? 0, 'refused, games': d.refused?.games ?? 0,
+  'peak memory %': d.mostMemory ?? '', 'peak processor %': d.mostProcessor ?? '', 'mad out of time': d.mad?.late ?? 0, 'mad cut for memory': d.mad?.memory ?? 0,
+})))
 const hours = {}
 for (const d of days) for (const [h, n] of Object.entries(d.mostOnlineByHour ?? {})) hours[h] = Math.max(hours[h] ?? 0, n)
 console.log('Most online at each hour (UTC):', hours)

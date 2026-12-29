@@ -12,7 +12,9 @@ import mage.game.Game;
 import mage.game.Table;
 import mage.players.Player;
 import mage.server.AuthorizedUserRepository;
+import org.apache.log4j.AppenderSkeleton;
 import org.apache.log4j.Logger;
+import org.apache.log4j.spi.LoggingEvent;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -359,6 +362,61 @@ final class Metrics {
         } catch (IOException | RuntimeException e) {
             logger.warn("could not count a new account", e);
         }
+    }
+
+    // ---- how near the server is to its limits ----
+
+    /** What mad logs of a decision that was cut short, by the field it is counted in. Servers log only its warnings. */
+    static final Map<String, String> MAD_SAYS = Map.of("late", "AI player thinks too long",
+            "memory", "AI look-ahead stopped by memory");
+    /** counted on mad's own threads, put into the day by load() */
+    private static final Map<String, AtomicInteger> mad = MAD_SAYS.keySet().stream()
+            .collect(Collectors.toMap(k -> k, k -> new AtomicInteger()));
+
+    /** Mad cannot call the gateway, so its log is counted. */
+    static void watchMad() {
+        Logger.getLogger("mage.player.ai.ComputerPlayer6").addAppender(new AppenderSkeleton() {
+            @Override
+            protected void append(LoggingEvent event) {
+                String said = String.valueOf(event.getMessage());
+                MAD_SAYS.forEach((field, start) -> {
+                    if (said.startsWith(start)) mad.get(field).incrementAndGet();
+                });
+            }
+
+            @Override
+            public void close() {
+            }
+
+            @Override
+            public boolean requiresLayout() {
+                return false;
+            }
+        });
+    }
+
+    /**
+     * Before each tick: the computers seated now, the share of the heap the last collection left in use, and the share of
+     * the processor used since the last look, both in percent and below zero when unknown.
+     */
+    static synchronized void load(int computers, int memory, int processor) {
+        try {
+            ObjectNode day = current();
+            most(day, "mostComputers", computers);
+            most(day, "mostMemory", memory);
+            most(day, "mostProcessor", processor);
+            mad.forEach((field, n) -> {
+                int now = n.getAndSet(0);
+                if (now > 0) add(now, "mad", field);
+            });
+        } catch (IOException e) {
+            logger.warn("could not count the load", e);
+        }
+    }
+
+    /** A table was refused because the server is at this limit, "computers" or "games". */
+    static synchronized void refused(String limit) {
+        add(1, "refused", limit);
     }
 
     /** Every half minute, with everybody signed in and the number of tables, waiting or playing, at this moment. */

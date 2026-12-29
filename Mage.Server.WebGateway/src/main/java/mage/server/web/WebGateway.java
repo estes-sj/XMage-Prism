@@ -205,6 +205,10 @@ public final class WebGateway {
             }
         }, 1, 1, java.util.concurrent.TimeUnit.SECONDS);
 
+        Metrics.watchMad();
+        com.sun.management.OperatingSystemMXBean system = (com.sun.management.OperatingSystemMXBean)
+                java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+        system.getProcessCpuLoad(); // each call tells of the time since the one before, so the start does not count
         // keep the finished matches on disk even when nobody opens the Replays page before a restart, see FinishedStore
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "web-gateway-finished");
@@ -216,6 +220,9 @@ public final class WebGateway {
                 managers.gamesRoomManager().getRoom(managers.gamesRoomManager().getMainRoomId())
                         .ifPresent(room -> room.getFinished().forEach(m -> live.add(ViewMapper.finishedMatch(m))));
                 FinishedStore.merge(live);
+                Metrics.load(ServerLimits.computersNow(managers),
+                        (int) (BotSim.oldAfterGcMb() * 100 / (Runtime.getRuntime().maxMemory() >> 20)),
+                        (int) Math.round(system.getProcessCpuLoad() * 100));
                 Metrics.tick(sessions.values().stream().map(WebSession::visitor).filter(java.util.Objects::nonNull).toList(),
                         (int) managers.tableManager().getTables().stream().filter(t -> t.getState() != mage.constants.TableState.FINISHED).count());
             } catch (Exception e) {
