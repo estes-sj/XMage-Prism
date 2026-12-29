@@ -485,7 +485,7 @@ test('a game opens at your seat, and glides up to the view from above once the o
       await page.waitForTimeout(500)
       last = await eye()
       expect(Math.hypot(...last.map((v, i) => v - before[i]))).toBeLessThan(0.002)
-    }).toPass({ timeout: 20_000, intervals: [600] })
+    }).toPass({ timeout: 45_000, intervals: [600] })
     return last
   }
   const glided = await rest()
@@ -525,16 +525,29 @@ test('an attacker dragged onto the opponent attacks them', async ({ page }) => {
 })
 
 test('a locked camera is moved by the view buttons only, and free orbit unlocks it', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: true }, engine: {} })))
+  await page.addInitScript(() => {
+    localStorage.setItem('xmage.force3d', '1') // also without a graphics card
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: true }, engine: {} }))
+  })
   await page.goto('/#/demo/board?noprompt')
   await page.waitForFunction(() => !!(window as any).__table3d, null, { timeout: 30_000 })
   const eye = () => page.evaluate(() => (window as any).__table3d.eye() as number[])
+  // slow without a graphics card, so not after a fixed time
+  const still = async () => {
+    let last = await eye()
+    await expect(async () => {
+      const before = last
+      last = await eye()
+      expect(Math.hypot(...last.map((v, i) => v - before[i]))).toBeLessThan(0.002)
+    }).toPass({ timeout: 40_000, intervals: [900] })
+    return last
+  }
   const moved = async (act: () => Promise<void>) => {
     await page.waitForTimeout(1500)
-    const a = await eye()
+    const a = await still()
     await act()
     await page.waitForTimeout(900)
-    const b = await eye()
+    const b = await still()
     return Math.hypot(...a.map((v, i) => v - b[i]))
   }
   const { width, height } = page.viewportSize()!

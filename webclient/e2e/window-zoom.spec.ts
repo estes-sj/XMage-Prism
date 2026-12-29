@@ -167,28 +167,37 @@ test('several exile zones share one tab, and the Log tab stays in view beside an
   await expect(page.getByTestId('log')).toBeVisible()
 })
 
-test('in 3D the stack hides no portrait, with the log folded or open', async ({ page, browserName }) => {
-  test.skip(browserName === 'firefox', 'headless Firefox cannot draw 3D')
-  await page.setViewportSize({ width: 1500, height: 860 })
-  await page.addInitScript(() => {
-    if (location.protocol === 'about:') return
-    localStorage.setItem('xmage.force3d', '1')
-    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'sunken', view: '3d', roomLogFolded: true, sound: false, animations: false } }))
-  })
-  await page.goto('/#/demo/board?players=4')
-  await page.waitForFunction(() => (window as any).__table3d?.eye)
-  await page.evaluate(() => (window as any).__xmageStore.setState((s: any) => ({ game: { ...s.game, state: { ...s.game.state, stack: s.game.state.hand.slice(-4).map((c: any, i: number) => ({ ...c, id: `st${i}`, zone: 'STACK' })) } } })))
-  for (const open of [false, true]) {
-    if (open) await page.getByTestId('log-fold').click()
-    for (const view of [0, 1]) {
-      await page.locator('.camera-bar button').nth(view).click()
-      await expect(async () => {
+// without animations the plain table with name plates, with them the room with its portraits
+for (const room of [false, true])
+  test(`in 3D the stack hides no player with the log open, ${room ? 'in a room' : 'on the plain table'}`, async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'headless Firefox cannot draw 3D')
+    await page.setViewportSize({ width: 1500, height: 860 })
+    await page.addInitScript((room) => {
+      if (location.protocol === 'about:') return
+      localStorage.setItem('xmage.force3d', '1')
+      localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'sunken', view: '3d', roomLogFolded: true, sound: false, animations: room } }))
+    }, room)
+    await page.goto('/#/demo/board?players=4')
+    await page.waitForFunction(() => (window as any).__table3d?.eye)
+    await page.evaluate(() => (window as any).__xmageStore.setState((s: any) => ({ game: { ...s.game, state: { ...s.game.state, stack: s.game.state.hand.slice(-4).map((c: any, i: number) => ({ ...c, id: `st${i}`, zone: 'STACK' })) } } })))
+    const plates = () => page.evaluate(() => (window as any).__xmageStore.getState().game.state.players.map((p: any) => (window as any).__table3d.screenOf(p.id)) as { x: number; y: number }[])
+    // half of a portrait, or of a name plate
+    const half = room ? 40 : 30
+    // the room is slow to draw without a graphics card, so only the open log, which leaves less space
+    for (const open of room ? [true] : [false, true]) {
+      if (open) await page.getByTestId('log-fold').click()
+      for (const view of [0, 1]) {
+        await page.locator('.camera-bar button').nth(view).click()
+        let last = await plates()
+        await expect(async () => {
+          const before = last
+          await page.waitForTimeout(900)
+          last = await plates()
+          expect(Math.max(...last.map((p, i) => Math.hypot(p.x - before[i].x, p.y - before[i].y)))).toBeLessThan(0.5)
+        }).toPass({ timeout: 45_000 })
         const box = (await page.getByTestId('stack').boundingBox())!
-        const plates = await page.evaluate(() => (window as any).__xmageStore.getState().game.state.players.map((p: any) => (window as any).__table3d.screenOf(p.id)) as { x: number; y: number }[])
-        expect(plates).toHaveLength(4)
-        // the portrait's middle, with room for its picture and name below
-        for (const p of plates) expect(p.x + 40 < box.x || p.y + 40 < box.y).toBe(true)
-      }).toPass({ timeout: 8000 })
+        expect(last).toHaveLength(4)
+        for (const p of last) expect(p.x + half < box.x || p.y + half < box.y, `player at ${Math.round(p.x)}, ${Math.round(p.y)}, stack from ${Math.round(box.x)}, ${Math.round(box.y)}`).toBe(true)
+      }
     }
-  }
-})
+  })

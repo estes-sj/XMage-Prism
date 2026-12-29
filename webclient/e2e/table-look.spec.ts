@@ -7,6 +7,7 @@ import { expect, test } from './test'
 async function open(page: Page, fixture: string, query = '?noprompt', ui: Record<string, unknown> = {}) {
   await page.addInitScript((ui) => {
     if (location.protocol === 'about:') return
+    if (ui.view === '3d') localStorage.setItem('xmage.force3d', '1') // also without a graphics card
     const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
     localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, ...ui } }))
   }, ui)

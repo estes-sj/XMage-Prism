@@ -200,6 +200,7 @@ test('the Helpers step asks to pay for a spell, and Tap lands pays it; with the 
 test('each switch from the flat board to the 3D table opens with the camera move', async ({ page }) => {
   // the tests run without motion, and this one is about it
   await page.addInitScript(() => {
+    localStorage.setItem('xmage.force3d', '1') // also without a graphics card
     const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
     localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, animations: true } }))
   })
@@ -211,7 +212,8 @@ test('each switch from the flat board to the 3D table opens with the camera move
     await page.waitForFunction(() => (window as any).__table3d?.eye)
     const eyes = await page.evaluate(async () => {
       const out: number[] = []
-      for (let i = 0; i < 40; i++) {
+      // a machine without a graphics card takes longer for the way
+      for (const from = Date.now(); Date.now() - from < 25_000 && !(out.at(-1)! - out[0] > 3 && new Set(out.map((z) => Math.round(z))).size > 4); ) {
         out.push((window as any).__table3d.eye()[2])
         await new Promise((r) => setTimeout(r, 75))
       }
