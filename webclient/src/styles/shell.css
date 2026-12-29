@@ -3046,7 +3046,8 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
   grid-template-columns: minmax(0, 1fr);
 }
 /* a row that scrolls sideways may shrink to nothing: Firefox and Safari then lay the settings over the tabs */
-.modal .modal-body:has(> .tabs) {
+.modal .modal-body:has(> .tabs),
+.end-card .modal-body {
   grid-auto-rows: max-content;
 }
 .modal .tabs.inline {
@@ -3157,7 +3158,7 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
     gap: 6px;
     padding-block: 4px;
   }
-  .end-card .modal-body > :is(.match-info, .result-line) {
+  .end-card .modal-body > :is(.end-match, .match-info, .result-line) {
     display: none;
   }
 }

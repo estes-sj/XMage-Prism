@@ -397,11 +397,17 @@ kbd {
   display: flex;
   align-items: center;
   gap: 12px;
+  /* it hangs from the middle, which alone would give it half a phone's width */
+  width: max-content;
+  max-width: calc(100vw - 24px);
   padding: 8px 10px 8px 14px;
   border-radius: 12px;
   background: #1b1610f5;
   border-color: color-mix(in srgb, var(--amber) 70%, transparent);
   color: #f1e3bd;
+}
+.banner.reconnect button {
+  flex: none;
 }
 .offline-lock {
   position: fixed;

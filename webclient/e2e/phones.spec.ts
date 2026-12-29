@@ -41,6 +41,8 @@ test('lobby, deck editor, and a game against the computer, given up after the op
   await page.getByTestId('concede-match').tap()
   await page.getByTestId('confirm-yes').tap()
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
+  // the table of players keeps its rows, the card scrolls
+  expect(await page.locator('.end-card .stats').evaluate((t) => t.parentElement!.clientHeight - t.clientHeight)).toBeGreaterThanOrEqual(0)
 })
 
 test('the printing, token art and whole-hand windows fit the screen and can be tapped', async ({ page }) => {
