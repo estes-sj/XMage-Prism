@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { onOwner, readOwn, writeOwn } from './ownStorage'
 
 /** Win this turn: a set board in a real game. The puzzles come from the server, the solved ones are kept here. */
 export interface Puzzle {
@@ -18,7 +19,7 @@ interface Now {
 const KEY = 'xmage.puzzles'
 const read = (): string[] => {
   try {
-    const kept = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown
+    const kept = JSON.parse(readOwn(KEY) ?? '[]') as unknown
     return Array.isArray(kept) ? kept.filter((x) => typeof x === 'string') : []
   } catch {
     return []
@@ -26,6 +27,8 @@ const read = (): string[] => {
 }
 
 export const usePuzzle = create<{ now: Now | null; all: Puzzle[]; solved: string[] }>(() => ({ now: null, all: [], solved: read() }))
+
+onOwner(() => usePuzzle.setState({ solved: read() }))
 
 export const setNow = (now: Now | null) => usePuzzle.setState({ now })
 
@@ -44,9 +47,5 @@ export function judge(g: { over: boolean; won: boolean; myTurn: boolean; begun: 
 export function noteSolved(id: string) {
   const solved = [...new Set([...usePuzzle.getState().solved, id])]
   usePuzzle.setState({ solved })
-  try {
-    localStorage.setItem(KEY, JSON.stringify(solved))
-  } catch {
-    // no room: the mark lasts as long as the page
-  }
+  writeOwn(KEY, JSON.stringify(solved))
 }

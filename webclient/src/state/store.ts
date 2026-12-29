@@ -2,6 +2,7 @@ import { guestInbox, openGuestInbox } from '../lib/guestInbox'
 import { seatsNow } from '../lib/botSeats'
 import { confirmBox } from '../lib/ask'
 import { boardSet, usePuzzle } from '../lib/puzzle'
+import { dropOwn, setOwner } from '../lib/ownStorage'
 import { connectionLine } from '../lib/doors'
 import { setDraft, type DraftState } from '../lib/draft'
 import type { Friends } from '../protocol/dto'
@@ -1194,6 +1195,7 @@ let reactionKey = 0
         holdTab()
         // before the name is known to the page, which would open the first-time setup
         if (registered && !remote) syncSettings(name, accountSettings ?? null)
+        setOwner(registered && !remote ? name : '')
         set({ username: name, registered: !!registered, tokenArt: !!tokenArt, remote: on ?? null, error: null, signIn: { step: 2, name } })
         // the server drops a user it has not heard from for about three minutes, and a quiet lobby sends little
         clearInterval(keepAlive)
@@ -1219,6 +1221,7 @@ let reactionKey = 0
       // the name needs it from now on, also to come back after a lost connection
       loginPassword = password
       keepSignIn(username, reply.signInToken)
+      setOwner(username, true)
       set({ registered: true, tokenArt: !!reply.tokenArt, recoveryCode: reply.recoveryCode })
       syncSettings(username, null)
     },
@@ -1233,6 +1236,7 @@ let reactionKey = 0
 
     async deleteAccount(password) {
       await client.call('accountDelete', { password })
+      dropOwn()
       get().disconnect()
       set({ notice: { ok: true, text: 'Your account is deleted.', at: Date.now() } })
     },
@@ -1246,6 +1250,7 @@ let reactionKey = 0
     disconnect() {
       signedOut = true
       closeAccount()
+      setOwner('')
       const signInToken = tokenFor(get().username)
       keepSignIn('', null)
       releaseTab()

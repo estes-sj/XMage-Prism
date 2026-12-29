@@ -473,3 +473,27 @@ test('a new account in a browser with settings may start fresh with the setup', 
   await expect(page.getByTestId('nav-replays')).toBeVisible()
   await expect.poll(() => page.evaluate(() => localStorage.getItem('xmage.accountSettings'))).not.toContain('island')
 })
+
+test('the gauntlet of one account does not show in another account of the same browser', async ({ page }) => {
+  // as a version before accounts were apart kept it
+  await page.goto('/')
+  await page.evaluate(() => {
+    localStorage.removeItem('xmage.apart')
+    localStorage.setItem('xmage.runs.v1', JSON.stringify({ gauntlet: { kind: 'gauntlet', results: ['won'], deck: '', deckName: 'Goblins', life: 13, gameId: null } }))
+  })
+  const name = uniqueName('runA')
+  const tile = page.getByTestId('gauntlet')
+  await register(page, name, 'first-password')
+  await expect(tile).toContainText('You start at 13 life')
+  await signOut(page)
+  await register(page, uniqueName('runB'), 'first-password')
+  await expect(tile).toContainText('Five computers in a row')
+  await signOut(page)
+  await login(page, uniqueName('runG'))
+  await expect(tile).toContainText('Five computers in a row')
+  await signOut(page)
+  await page.getByPlaceholder('Pick any name').fill(name)
+  await page.getByPlaceholder('only if the name is registered').fill('first-password')
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
+  await expect(tile).toContainText('You start at 13 life')
+})

@@ -1,11 +1,12 @@
 import { create } from 'zustand'
 import type { CardResult, DeckEntry, PlayedGame } from '../protocol/dto'
 import { useStore, type CreateTableOptions } from '../state/store'
+import { onOwner, readOwn, writeOwn } from './ownStorage'
 import { resultOf } from './record'
 
 /**
  * Several games in a row against computers: the gauntlet (five, each stronger, your life carries over) sealed (three,
- * with a deck built from six boosters) and a booster draft (three of the computers you drafted with). The browser keeps the run, so a closed page goes on where it was.
+ * with a deck built from six boosters) and a booster draft (three of the computers you drafted with). The browser keeps the run for each account, so a closed page goes on where it was.
  */
 export type RunKind = 'gauntlet' | 'sealed' | 'draft'
 
@@ -74,7 +75,7 @@ const KEY = 'xmage.runs.v1'
 type Runs = Partial<Record<RunKind, Run>>
 const read = (): Runs => {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Runs | null
+    const saved = JSON.parse(readOwn(KEY) ?? '{}') as Runs | null
     return Object.fromEntries(Object.entries(saved ?? {}).filter(([kind, r]) => r?.kind === kind && Array.isArray(r.results) && typeof r.deck === 'string'))
   } catch {
     return {}
@@ -84,12 +85,12 @@ const read = (): Runs => {
 export const useRuns = create<Runs>(() => read())
 export function setRun(kind: RunKind, run: Run | undefined) {
   useRuns.setState({ [kind]: run })
-  try {
-    localStorage.setItem(KEY, JSON.stringify(useRuns.getState()))
-  } catch {
-    // no room: the run lasts as long as the page
-  }
+  writeOwn(KEY, JSON.stringify(useRuns.getState()))
 }
+onOwner(() => {
+  pending = null
+  useRuns.setState(read(), true)
+})
 
 const tableName = (r: Run) => `${TITLE[r.kind]}, game ${nextGame(r)} of ${GAMES[r.kind]}`
 const size = (text: string) => [...names(text).values()].reduce((a, b) => a + b, 0)
