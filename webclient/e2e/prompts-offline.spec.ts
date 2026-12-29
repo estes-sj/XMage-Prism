@@ -165,6 +165,10 @@ test('on a phone, holding a hand card reads it and pushing it up plays it; the s
   // a short tap still raises the whole hand
   await page.getByTestId('ph-fan').click()
   await expect(page.getByTestId('hand-window')).toBeVisible()
+  await page.getByTestId('hand-window').getByRole('button', { name: 'Close' }).click()
+  // and so does a slow one
+  await page.getByTestId('ph-fan').click({ delay: 330 })
+  await expect(page.getByTestId('hand-window')).toBeVisible()
 })
 
 test('always no: the answer is kept for the ability, or for the question whoever asks it', async ({ page }) => {
