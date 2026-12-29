@@ -1777,7 +1777,7 @@ button.chip.action:hover {
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
-  z-index: 60;
+  z-index: 61; /* over the turn banner and the flying cards */
   min-width: 320px;
   max-height: 80vh;
   overflow: auto;

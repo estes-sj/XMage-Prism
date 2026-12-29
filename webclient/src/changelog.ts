@@ -44,6 +44,7 @@ export const CHANGES: Version[] = [
       fix('The browser’s Back button, or a back swipe on a phone, no longer throws you out of a running game'),
       fix('Long questions in a game are set as plain text: in large letters they could push the cards and buttons out of the window'),
       fix('Effects such as “Discarded” no longer lie over a question you are reading, and plain exile no longer opens a window of its own called “Permanent”'),
+      fix('The Game menu stays on top of the turn banner and of flying cards'),
       fix('Your name in the top bar no longer runs off the screen on a tablet: a long one is shortened'),
       fix('On a tablet held upright, the box of the first lessons no longer covers the top bar and the opponent’s life'),
       fix('The pile of spells at the 3D table is no longer cut off at the right edge, and the label that counts them is always readable'),

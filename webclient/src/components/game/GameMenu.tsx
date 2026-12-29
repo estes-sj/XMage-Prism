@@ -10,8 +10,8 @@ import { fitInView } from '../../lib/fitInView'
 import { Modal } from './Modal'
 import { NowPlaying, SongButtons } from '../NowPlaying'
 
-/** by how many turns before this one */
-const ROLLBACKS = ['To the start of this turn', 'To the start of the previous turn', 'This turn and the 2 before it', 'This turn and the 3 before it']
+/** by how many turns before this one, this one counted in; short, or a phone cuts them */
+const ROLLBACKS = ['This turn', 'Last 2 turns', 'Last 3 turns', 'Last 4 turns']
 
 /** The original's right-click menu on a player panel: rollback, hand and sideboard, concede. Its mana switches and resets are in Settings, Game. */
 export function GameMenu() {
