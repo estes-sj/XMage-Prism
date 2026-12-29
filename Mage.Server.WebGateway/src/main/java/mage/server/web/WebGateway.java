@@ -2,6 +2,7 @@ package mage.server.web;
 
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
+import mage.cards.repository.DatabaseUtils;
 import mage.interfaces.MageServer;
 import mage.server.managers.ManagerFactory;
 import mage.server.web.dto.Dto;
@@ -263,6 +264,12 @@ public final class WebGateway {
                 }
             }, 1, 24 * 60, java.util.concurrent.TimeUnit.MINUTES);
         }
+
+        // opened here, they stay open for as long as the server runs
+        mage.server.AuthorizedUserRepository.getInstance();
+        DiskWriter.ensure(DatabaseUtils.prepareH2Connection(DatabaseUtils.DB_NAME_USERS, false), DatabaseUtils.DB_NAME_USERS);
+        mage.db.EntityManager.instance.getAllFeedbacks();
+        DiskWriter.ensure(DatabaseUtils.prepareH2Connection(DatabaseUtils.DB_NAME_FEEDBACK, false), DatabaseUtils.DB_NAME_FEEDBACK);
 
         app.start(port);
         logger.info("Started web gateway on port " + port
