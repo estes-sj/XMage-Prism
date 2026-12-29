@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { foldDoors } from '../../lib/doors'
 import { useStore } from '../../state/store'
 import type { FinishedMatch, RoomUser } from '../../protocol/messages'
+import { oneLinePerBot, type OnlineRow } from '../../lib/botSeats'
 import { avatarFor, avatarUrl, nameColor } from '../../lib/looks'
 import { toggleMuted, useMuted } from '../../lib/reactions'
 import { stableKeys } from '../../lib/stableKeys'
@@ -114,13 +115,13 @@ function usePolledReply<T extends object>(type: string, every: number): T | null
   return reply
 }
 
-/** Who is in the lobby, asked again every 10 s. */
+/** Who is in the lobby, asked again every 10 s; a bot with several seats is one line. */
 export const useRoomUsers = () => {
   const reply = usePolledReply<{ users?: RoomUser[] }>('roomUsers', 10000)
-  return reply && (reply.users ?? [])
+  return useMemo(() => reply && oneLinePerBot(reply.users ?? []), [reply])
 }
 
-export function Players({ polled }: { polled: RoomUser[] | null }) {
+export function Players({ polled }: { polled: OnlineRow[] | null }) {
   const users = polled ?? []
   return (
     <section className="card-panel" data-testid="room-users">
@@ -142,10 +143,17 @@ export function Players({ polled }: { polled: RoomUser[] | null }) {
                 <div className="who">
                   <img src={avatarUrl(avatarFor(u.name, null))} alt="" width={26} height={26} draggable={false} />
                   <span>
-                    <PlayerName name={u.name}>
-                      <b>{u.name}</b>
-                    </PlayerName>
-                    <small>{playerDoing(u.infoGames)}</small>
+                    {u.bot && u.bot.seats > 1 ? (
+                      <b>{u.bot.name}</b>
+                    ) : (
+                      <PlayerName name={u.name}>
+                        <b>{u.bot?.name ?? u.name}</b>
+                      </PlayerName>
+                    )}
+                    <small>
+                      {u.bot && 'Computer · '}
+                      {u.bot && u.bot.seats > 1 ? `${u.bot.free} of ${u.bot.seats} free` : playerDoing(u.infoGames)}
+                    </small>
                   </span>
                 </div>
               </td>

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import type { SeatOptions } from '../state/store'
-import { seatsNow, seatOpen } from './botSeats'
+import type { RoomUser } from '../protocol/dto'
+import { oneLinePerBot, seatsNow, seatOpen } from './botSeats'
 
 const own: SeatOptions = { type: 'BOT:OxideV2', skill: 6, deck: { source: 'precon', bracket: 2, colors: '' } }
 
@@ -27,4 +28,15 @@ it('offers an empty seat to a person, never one that a computer is about to take
   expect(seatOpen(at('COMPUTER_MAD'))).toBe(false)
   expect(seatOpen(at('HUMAN', 'Guest'))).toBe(false)
   expect(seatOpen(at('HUMAN', '', 'DUELING'))).toBe(false)
+})
+
+it('a bot with several seats is one line of the players online', () => {
+  const user = (name: string, infoGames = 'not active', matchHistory = '0', matchQuitRatio = 0) => ({ name, infoGames, matchHistory, matchQuitRatio }) as RoomUser
+  const lines = oneLinePerBot([user('Ann2'), user('Ann'), user('Oxide_bot', 'Match: 1', '4'), user('OxideV22_bot', 'not active', '1', 100), user('OxideV2_bot', 'Match: 1 ', '3'), user('OxideV29_bot'), user('Oxide2_bot')])
+  expect(lines.map((l) => [l.bot?.name ?? l.name, l.bot && `${l.bot.free}/${l.bot.seats}`, l.matchHistory, l.matchQuitRatio])).toEqual([
+    ['Ann2', undefined, '0', 0],
+    ['Ann', undefined, '0', 0],
+    ['Oxide', '1/2', '4', 0],
+    ['Oxide 2', '2/3', '4', 25],
+  ])
 })
