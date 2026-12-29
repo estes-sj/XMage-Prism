@@ -19,3 +19,14 @@ with onto a real floor and walls (`table3d/stage.tsx`), so change the camera in 
 A new room also needs a line in `ARENAS` and `ROOMS` (`lib/looks.ts`), its lamp colors in `TABLES` (`table3d/fine.tsx`), the
 light on the cards in `GLOW` (`table3d/stage.tsx`), the material of its panels in `styles/room.css` and its sound in
 `ROOM_SOUND` (`lib/sound/ambience.ts`).
+
+## The files of the 3D rooms
+
+The files `real.py` writes (`<room>.room`, `<room>-3*.webp`) are too large for the repository. The Docker build downloads
+them as one archive from the release `rooms-1` on GitHub. That release is a pre-release, so servers that follow the
+releases skip it. A published archive never changes: older versions of the app still build with it. After changing a room,
+put all files that are not in `webclient/public/arenas` into a new archive, publish it as `rooms-2` and so on, and put its
+address and checksum into `docker/Dockerfile`:
+
+    tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=0644 -c -T files.txt | gzip -n -9 > rooms.tar.gz
+    sha256sum rooms.tar.gz

@@ -58,7 +58,8 @@ docker compose up --build
 
 Then open <http://localhost:8080>.
 
-- The first build compiles the whole engine and takes several minutes.
+- The first build compiles the whole engine and takes several minutes. It also downloads the 3D rooms (142 MB);
+  `ROOMS=off docker compose up --build` leaves them out, and the rooms are then flat pictures.
 - The first start indexes every card into the database, so it is slow too. Later starts are quick.
 - If port 8080 is taken, start with `WEB_PORT=9090 docker compose up --build`.
 - The Swing client can still connect on port 17171.

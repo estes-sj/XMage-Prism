@@ -17,6 +17,11 @@ The build needs upstream XMage in `mage/`. In a clone made without `--recurse-su
 The first build compiles the whole engine and takes a while. Later builds reuse the
 Maven cache.
 
+The build also downloads the files of the 3D rooms, 142 MB, from this project's release `rooms-1` on GitHub and checks them.
+It stops when the download fails. `ROOMS=off docker compose up --build`, or `ROOMS=off` in `.env`, builds without them:
+everything works, but most rooms on the 3D table are then a picture around the table instead of a real space. The
+released images have the files in them.
+
 | Port | Use |
 |---|---|
 | 17171, 17172 | The stock server, for the Swing client. Published on `127.0.0.1` only by default, because the original client speaks Java serialization. An original client on the same machine connects to `localhost`. Set `SWING_BIND=0.0.0.0`, `SWING_HOST` and `ADMIN_PASSWORD` to let original clients on other machines connect |
