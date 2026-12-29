@@ -18,6 +18,10 @@ final class TableArenas {
 
     static final String RANDOM = "random";
 
+    /** The rooms in the order of ROOMS in the page's looks.ts, whose test compares the two. */
+    private static final String[] ROOMS = ("manor foundry grove icehall lavahall skytemple library sunken graveyard desert "
+            + "blackspire winterhold hoard tavern sanctum galleon shrine colosseum stardeck skyline").split(" ");
+
     // shortcut: an entry outlives its table until the gateway restarts (a few bytes each), sweep it if tables ever number in the millions
     private static final Map<UUID, String> CHOSEN = new ConcurrentHashMap<>();
 
@@ -37,6 +41,12 @@ final class TableArenas {
 
     static String of(UUID table) {
         return table == null ? RANDOM : CHOSEN.getOrDefault(table, RANDOM);
+    }
+
+    /** The room a game starts in, for the counts: the chosen one, or "random - tavern" with the one the pages pick (tableRoom in tableArena.ts). */
+    static String startsIn(UUID table, UUID game) {
+        String arena = of(table);
+        return RANDOM.equals(arena) ? RANDOM + " - " + ROOMS[Integer.remainderUnsigned(game.toString().hashCode(), ROOMS.length)] : arena;
     }
 
     /** One player's wish for another room, and who has said yes to it. */

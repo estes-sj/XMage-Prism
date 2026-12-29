@@ -34,6 +34,16 @@ class TableArenasTest {
     }
 
     @Test
+    void namesTheRoomThePagesPickForARandomOne() {
+        // the same two games as in the page's tableArena.test.ts
+        assertThat(TableArenas.startsIn(null, UUID.fromString("8c1f2a10-0000-4000-8000-000000000001"))).isEqualTo("random - galleon");
+        assertThat(TableArenas.startsIn(null, UUID.fromString("f5dcbbf0-7544-4f58-bc08-ba0da986b200"))).isEqualTo("random - skyline");
+        UUID table = UUID.randomUUID();
+        TableArenas.set(table, "hoard");
+        assertThat(TableArenas.startsIn(table, UUID.randomUUID())).isEqualTo("hoard");
+    }
+
+    @Test
     void theRoomChangesOnceAllTheOthersAgree() {
         UUID game = UUID.randomUUID();
         TableArenas.ask(game, "ann", "tavern", 0);

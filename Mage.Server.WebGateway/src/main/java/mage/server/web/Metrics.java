@@ -180,7 +180,7 @@ final class Metrics {
         run.line.put("v", VERSION);
         run.line.put("format", table.getGameType());
         run.line.put("deckType", table.getDeckType());
-        run.line.put("room", TableArenas.of(table.getId()));
+        run.line.put("room", TableArenas.startsIn(table.getId(), game.getId()));
         run.line.put("players", players.size());
         int people = 0;
         for (Player p : players) {
