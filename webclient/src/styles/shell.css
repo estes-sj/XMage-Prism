@@ -2305,6 +2305,25 @@
     display: none;
   }
 }
+@media (max-width: 1099px) {
+  .deck-editor > .topbar.topnav {
+    flex-wrap: wrap;
+  }
+  .deck-editor .topbar .ed-nav {
+    display: none;
+  }
+}
+/* large text needs that room on wider screens too, and still more on a small one */
+@media (max-width: 1900px) {
+  [data-large-text] .deck-editor .topbar :is(.ed-nav button:not(.on), .ed-crumb) {
+    display: none;
+  }
+}
+@media (max-width: 1240px) {
+  [data-large-text] .deck-editor .topbar .ed-nav {
+    display: none;
+  }
+}
 .deck-editor .browser,
 .deck-editor .deck-view,
 .ed-overview {

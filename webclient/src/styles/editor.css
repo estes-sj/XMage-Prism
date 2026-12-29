@@ -225,6 +225,7 @@
 }
 .dcol {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   flex: none;
   width: var(--card);
@@ -232,7 +233,10 @@
 .dpile h4 {
   height: 20px;
   margin: 0 0 6px;
+  overflow: hidden;
   line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dpile-card {
   /* a covered card keeps its power box under the next card */

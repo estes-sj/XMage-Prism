@@ -15,6 +15,9 @@ import { PrintPicker, PrintsChip } from '../deck/PrintPicker'
 import { RunMarks, verdict } from './Challenges'
 import { PackOpening } from './PackOpening'
 
+/** a card's width where many are laid out: three in a row on a phone, whose panel takes 58 px and each card's frame 8 */
+export const smallCard = () => Math.min(104, Math.floor((window.innerWidth - 74) / 3) - 8)
+
 const SIZE = 40
 const GROUPS: [string, string][] = [['W', 'White'], ['U', 'Blue'], ['B', 'Black'], ['R', 'Red'], ['G', 'Green'], ['M', 'Several colors'], ['', 'Colorless'], ['L', 'Lands']]
 const groupOf = (e: DeckEntry) => (isLand(e) ? 'L' : (e.card?.colors.length ?? 0) > 1 ? 'M' : (e.card?.colors ?? ''))
@@ -186,7 +189,7 @@ export function SealedPage({ kind = 'sealed', onBack }: { kind?: 'sealed' | 'dra
                     return (
                       <div key={entryKey(e)} className="sealed-spot">
                         <button className={`sealed-card ${n ? 'in' : ''}`} aria-pressed={n > 0} aria-label={`${e.name}, ${n} of ${e.count} in the deck`} onClick={() => put(e, n < e.count ? 1 : -e.count)} onMouseEnter={() => setOver(shown(e))} onMouseLeave={() => setOver(null)}>
-                          {e.card ? <CardTile card={toCard(shown(e))} width={104} /> : e.name}
+                          {e.card ? <CardTile card={toCard(shown(e))} width={smallCard()} /> : e.name}
                           {e.count > 1 ? <b>{n}/{e.count}</b> : n > 0 && <b>✓</b>}
                         </button>
                         {e.card && <PrintsChip plain card={e.card} onOpen={() => choose(entryKey(e), shown(e))} />}

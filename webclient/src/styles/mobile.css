@@ -130,6 +130,10 @@
 }
 
 @media (pointer: coarse) {
+  /* the links are taller than the words between them */
+  :root .lobby .deck-links {
+    align-items: center;
+  }
   :root .lobby .deck-links button,
   :root .lobby .topnav .icon-btn {
     min-height: 40px;

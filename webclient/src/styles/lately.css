@@ -213,6 +213,10 @@
 }
 /* on a phone the search box stays while the pages slide beside it */
 @media (max-width: 760px) {
+  /* a page's name comes to a stop beside the box, not under it */
+  .snav {
+    scroll-padding: 0 40px 0 164px;
+  }
   .snav input[type='search'] {
     position: sticky;
     left: 0;
@@ -333,7 +337,9 @@
 /* the button stays in reach under a long pack */
 .draft-take {
   position: sticky;
-  bottom: 0;
+  /* over the page's own space below, or cards show under it */
+  bottom: -24px;
+  z-index: 5;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -342,6 +348,11 @@
   background: #12100b;
   border-radius: 0 0 11px 11px;
   border-top: 1px solid var(--line);
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .draft-take {
+    bottom: -19px;
+  }
 }
 .draft-take p {
   margin: 0;

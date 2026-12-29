@@ -7,7 +7,7 @@ import { confirmBox } from '../../lib/ask'
 import { motionOn } from '../../lib/fx/useFx'
 import { setRun, useRuns } from '../../lib/runs'
 import { useStore } from '../../state/store'
-import { ChooseSet, fromList, SealedPage } from './SealedPage'
+import { ChooseSet, fromList, SealedPage, smallCard } from './SealedPage'
 
 const SEATS = 8
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -150,7 +150,7 @@ function Picking({ draft, onTake, onLeave, children }: { draft: DraftState; onTa
     setOver(null)
   }
   const costs = [...picks].sort((a, b) => a.manaValue - b.manaValue || a.name.localeCompare(b.name))
-  const width = window.innerWidth < 700 ? 104 : 148
+  const width = window.innerWidth < 700 ? smallCard() : 148
   return (
     <>
       <div className="sealed-head">

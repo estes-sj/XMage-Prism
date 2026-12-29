@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
+import { login, uniqueName } from './helpers'
 
 // The board layouts, on the offline four-player demo: picked from the top bar, Focus shows one opponent's board at a time.
 
@@ -132,3 +133,16 @@ for (const width of [1100, 1366, 1920]) {
     expect(button.width).toBeGreaterThanOrEqual(66)
   })
 }
+
+test('the deck editor bar keeps every button on the screen, on a tablet and with the largest text', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { textSize: 1.3 }, engine: {} })))
+  await login(page, uniqueName('bar'))
+  await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
+  await page.getByTestId('nav-decks').click()
+  await page.getByRole('button', { name: 'Open the deck editor' }).click()
+  await expect(page.locator('.ed-badge')).toBeVisible()
+  for (const width of [1024, 1100, 1280, 1366, 1600]) {
+    await page.setViewportSize({ width, height: 768 })
+    for (const button of await page.locator('.deck-editor > .topbar > button').all()) await expect(button, `${width}`).toBeInViewport({ ratio: 0.99 })
+  }
+})

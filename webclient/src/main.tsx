@@ -57,6 +57,7 @@ const applyComfort = () => {
   const { textSize, contrast } = useSettings.getState().ui
   const root = document.documentElement
   root.style.setProperty('--text-size', String(textSize))
+  root.toggleAttribute('data-large-text', textSize > 1)
   root.dataset.contrast = contrast ? 'more' : 'normal'
 }
 applyComfort()
