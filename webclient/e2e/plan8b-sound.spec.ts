@@ -102,6 +102,7 @@ test('with sound off nothing starts; switched off in the middle, no new sound co
 })
 
 test('a song plays in the lobby when asked for, and stops with the sound', async ({ page }) => {
+  test.skip(!(await (await page.request.get('/config.json')).json()).musicUrl, 'this server has no songs (MUSIC_URL)')
   await setup(page, { musicInLobby: true, musicVolume: 0.25 })
   const songs: string[] = []
   page.on('request', (r) => r.url().endsWith('.mp3') && songs.push(r.url()))

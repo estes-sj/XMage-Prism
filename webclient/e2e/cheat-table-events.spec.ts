@@ -103,6 +103,8 @@ test('on the 3D table the seated camera leans toward the opponent on their turn,
     return s.players.find((p: { id: string }) => p.id === s.activePlayerId)?.you ? 'mine' : 'theirs'
   })
   await expect.poll(middle).not.toBeNull()
+  // the camera starts locked, and a locked one does not lean
+  await page.getByTestId('camera-lock').click()
   // once the opening hands are kept the table is seen from above
   await page.getByTitle('Your seat (H)').click()
   await page.waitForTimeout(1500)
