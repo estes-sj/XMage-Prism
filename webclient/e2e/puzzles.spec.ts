@@ -9,6 +9,8 @@ test.describe.configure({ timeout: 120_000 })
 /** Plays a puzzle by answering each question once: `plan` runs in the page and says what to do with it. */
 async function solve(page: Page, id: string) {
   await expect(page.getByTestId('puzzle')).toHaveAttribute('data-at', 'playing', { timeout: 60_000 })
+  // the cover comes off a board that is there, not off the opening hand
+  expect(await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.hand.map((c: any) => c.name)), id).not.toContain('Plains') // eslint-disable-line @typescript-eslint/no-explicit-any
   await page.evaluate((id) => {
     /* eslint-disable @typescript-eslint/no-explicit-any */
     const store = (globalThis as any).__xmageStore

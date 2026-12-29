@@ -230,6 +230,8 @@ final class GameSnapshots {
                     || game.getTurnStepType() != PhaseStep.PRECOMBAT_MAIN || !loads.remove(game.getId(), load)) {
                 return;
             }
+            boolean set = false;
+            String said;
             try {
                 // before restore, which saves the loaded board again
                 String rules = restoreTimer(game, table, controller, load.lines);
@@ -238,19 +240,19 @@ final class GameSnapshots {
                     game.informPlayers(rules);
                 }
                 // a puzzle's board comes from no turn
-                String done = (load.lines.stream().noneMatch(l -> l.startsWith("turn\t")) ? "The board is set" : "Loaded the saved board of " + describe(load.lines))
+                said = (load.lines.stream().noneMatch(l -> l.startsWith("turn\t")) ? "The board is set" : "Loaded the saved board of " + describe(load.lines))
                         + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems));
-                game.informPlayers(done);
-                WebSession.tellBoardLoaded(game.getId(), true, done);
+                set = true;
                 Metrics.boardLoaded(game.getId(), load.lines.stream().noneMatch(l -> l.startsWith("turn\t")));
             } catch (Exception e) {
                 // restore empties the zones first, so a failure part way leaves a broken board
                 logger.warn("could not load a saved board into game " + game.getId(), e);
-                String failed = "Loading the saved board failed part way (" + e + "). Use Rollback to go back to the start of this turn";
-                game.informPlayers(failed);
-                WebSession.tellBoardLoaded(game.getId(), false, failed);
+                said = "Loading the saved board failed part way (" + e + "). Use Rollback to go back to the start of this turn";
             }
+            game.informPlayers(said);
             controller.sendFreshGameViews();
+            // after the views: the page takes its cover off with this
+            WebSession.tellBoardLoaded(game.getId(), set, said);
         }
     }
 
