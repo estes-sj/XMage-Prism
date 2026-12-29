@@ -29,6 +29,7 @@ services:
       DOCS_URL: "${DOCS_URL:-}"   # where the page's Help links go; empty links to the project's docs site
       LOBBY_NOTICE: "${LOBBY_NOTICE:-}"   # a line shown above the lobby, e.g. "IP whitelist is enabled"
       TRAILER_URL: "${TRAILER_URL:-}"   # the video behind "Watch the trailer" on the sign-in page, an MP4; empty for no button
+      DISCORD_INVITE_LINK: "${DISCORD_INVITE_LINK:-}"   # your Discord server: a link in the menu, the feedback window, About and on the sign-in page; empty for none
       MUSIC_URL: "${MUSIC_URL:-}"   # where the songs of the rooms are, a folder of MP3 files, e.g. https://music.example.org; empty for no songs
       SERVER_CONTACT: "${SERVER_CONTACT:-}"   # who runs this server and how to reach them, shown on its Terms and Privacy pages, e.g. "Jane Doe, privacy@example.org"
       HOSTED_URL: "${HOSTED_URL:-}"   # another XMage Prism the sign-in page offers, e.g. https://prism.example.org

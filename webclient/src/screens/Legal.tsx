@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { FAN_NOTICE, useContact } from '../lib/useDocs'
+import { FAN_NOTICE, useContact, useDiscordUrl } from '../lib/useDocs'
 
 /** the day the words below last changed; a change players should hear of also goes into lib/legal.ts */
 const DATE = 'December 28, 2026'
@@ -7,11 +7,24 @@ const DATE = 'December 28, 2026'
 /** Who to write to: the server's SERVER_CONTACT, or the Feedback dialog, which a guest can use too. */
 function Contact() {
   const contact = useContact()
-  return contact ? (
-    <b>{contact}</b>
-  ) : (
+  const discord = useDiscordUrl()
+  return (
     <>
-      <b>Send feedback</b> in the menu under your name (you can sign in as a guest for that)
+      {contact ? (
+        <b>{contact}</b>
+      ) : (
+        <>
+          <b>Send feedback</b> in the menu under your name (you can sign in as a guest for that)
+        </>
+      )}
+      {discord && (
+        <>
+          , or our{' '}
+          <a href={discord} target="_blank" rel="noreferrer">
+            Discord server
+          </a>
+        </>
+      )}
     </>
   )
 }

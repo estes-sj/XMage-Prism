@@ -19,6 +19,7 @@ interface ServerConfig {
   turnstileSiteKey?: string
   musicUrl?: string
   trailerUrl?: string
+  discordUrl?: string
 }
 
 /** Where else a player may sign in: another XMage Prism (a link) and the XMage servers this one connects to. */
@@ -73,6 +74,13 @@ export const loadMusicUrl = () => loadConfig().then((c) => c.musicUrl ?? '')
 export function useTrailerUrl(): string {
   const [url, setUrl] = useState('')
   useEffect(() => void loadConfig().then((c) => setUrl(c.trailerUrl ?? '')), [])
+  return url
+}
+
+/** The server's DISCORD_INVITE_LINK: its Discord server, empty for none. */
+export function useDiscordUrl(): string {
+  const [url, setUrl] = useState('')
+  useEffect(() => void loadConfig().then((c) => setUrl(c.discordUrl ?? '')), [])
   return url
 }
 

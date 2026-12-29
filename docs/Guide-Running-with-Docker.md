@@ -104,6 +104,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `DOCS_URL` | Where the Documentation links go, this documentation site when unset |
 | `LOBBY_NOTICE` | A line shown above the lobby for everyone, for example `IP whitelist is enabled`. Nothing when unset |
 | `TRAILER_URL` | The video behind “Watch the trailer” on the sign-in page, an MP4. No button when unset. |
+| `DISCORD_INVITE_LINK` | Your Discord server, an invite link that does not end. Shown in the menu under the player's name, the feedback window, About, the Terms and Privacy pages and on the sign-in page. No link when unset |
 | `MUSIC_URL` | Where players' browsers load the songs of the rooms from, a folder of MP3 files. For example `https://music.example.org`. No songs when unset. That site must allow this one to read the files (CORS) |
 | `SERVER_CONTACT` | Who runs this server and how to reach them, for example `Jane Doe, privacy@example.org`. Shown to everyone on the Terms and Privacy pages. Without it, those pages point to **Send feedback** |
 | `HOSTED_URL` | Another XMage Prism the sign-in page offers as a choice, for example `https://prism.example.org`. Choosing it opens that site |

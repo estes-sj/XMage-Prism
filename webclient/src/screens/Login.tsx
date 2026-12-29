@@ -1,6 +1,6 @@
 import { Spinner } from '../components/Loading'
 import { useEffect, useRef, useState } from 'react'
-import { COFFEE_URL, useDocsUrl, useSignInPlaces, useTrailerUrl, useTurnstileKey } from '../lib/useDocs'
+import { COFFEE_URL, useDiscordUrl, useDocsUrl, useSignInPlaces, useTrailerUrl, useTurnstileKey } from '../lib/useDocs'
 import { Modal } from '../components/game/Modal'
 import { Turnstile } from '../components/Turnstile'
 import { imageCandidates } from '../images/resolver'
@@ -108,6 +108,7 @@ let arrived = false
 
 export function Login() {
   const docs = useDocsUrl()
+  const discord = useDiscordUrl()
   const connect = useStore((s) => s.connect)
   const register = useStore((s) => s.register)
   const status = useStore((s) => s.status)
@@ -398,6 +399,12 @@ export function Login() {
             </a>
           )}
           {docs && ' · '}
+          {discord && (
+            <a href={discord} target="_blank" rel="noopener noreferrer">
+              Discord
+            </a>
+          )}
+          {discord && ' · '}
           <a href={COFFEE_URL} target="_blank" rel="noopener noreferrer">
             Buy me a coffee
           </a>

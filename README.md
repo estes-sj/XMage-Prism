@@ -4,6 +4,8 @@ A browser client for [XMage](https://github.com/magefree/mage), the open-source 
 side it needs and a Docker setup to run both. Play 2 to 6 player games, Commander included, against people or the
 computer, on a flat board or a 3D table, with no Java on your machine.
 
+**Play at [xmageprism.com](https://xmageprism.com)** · [Guides](https://estes-sj.github.io/XMage-Prism/) · [Discord](https://discord.gg/HXHtmZFKqx) for games, help and ideas
+
 ![Two players on the flat board](webclient/src/gallery/web/01-two-players-flat-board.jpg)
 
 | | |

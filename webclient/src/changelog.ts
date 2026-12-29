@@ -45,6 +45,7 @@ export const CHANGES: Version[] = [
       { title: 'Fixes', text: 'Large armies and attack taxes such as Propaganda no longer stop a game, and quick clicks on attackers all count.' },
     ],
     items: [
+      feature('XMage Prism has a Discord server: find people to play with, get help and hear about new versions. The link is in the menu under your name, in the feedback window, on the sign-in page and in About'),
       feature('The setup’s sample game asks you to pay for a spell, so you can try Tap lands and see what tapping them automatically does'),
       feature('In the setup, the 3D table opens with its camera move each time you switch to it from the flat board'),
       feature('The stag of light in the Grove is a body you can look at from every side'),

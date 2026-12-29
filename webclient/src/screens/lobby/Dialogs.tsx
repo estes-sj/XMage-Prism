@@ -4,7 +4,7 @@ import { useStore } from '../../state/store'
 import { Modal } from '../../components/game/Modal'
 import { PROTOCOL_VERSION } from '../../protocol/messages'
 import { MAX_IMAGES, toPicture, type Picture } from '../../lib/feedbackImages'
-import { COFFEE_URL, FAN_NOTICE, useDocsUrl } from '../../lib/useDocs'
+import { COFFEE_URL, FAN_NOTICE, useDiscordUrl, useDocsUrl } from '../../lib/useDocs'
 import { CHANGES } from '../../changelog'
 import { imageCandidates } from '../../images/resolver'
 import type { Card } from '../../protocol/messages'
@@ -18,6 +18,7 @@ const DEVS =
 export function AboutDialog({ onClose }: { onClose: () => void }) {
   const rpc = useStore((s) => s.rpc)
   const docs = useDocsUrl()
+  const discord = useDiscordUrl()
   const [version, setVersion] = useState('')
   useEffect(() => {
     void rpc<{ version: string }>('serverMessages').then((r) => setVersion(r.version), () => {})
@@ -48,6 +49,11 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         {docs && (
           <a className="button" href={docs} target="_blank" rel="noopener noreferrer">
             Documentation
+          </a>
+        )}{' '}
+        {discord && (
+          <a className="button" href={discord} target="_blank" rel="noopener noreferrer">
+            Discord
           </a>
         )}{' '}
         <a className="button" href={COFFEE_URL} target="_blank" rel="noopener noreferrer">
@@ -86,6 +92,7 @@ export function FeedbackDialog({ onClose, request }: { onClose: () => void; requ
   const [problem, setProblem] = useState('')
   const [done, setDone] = useState(false)
   const [device, setDevice] = useState('')
+  const discord = useDiscordUrl()
   useEffect(() => void aboutDevice().then(setDevice), [])
 
   const add = async (files: FileList | null) => {
@@ -178,6 +185,15 @@ export function FeedbackDialog({ onClose, request }: { onClose: () => void; requ
             <span>Name or email</span>
             <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={100} placeholder={inbox ? 'optional, an answer comes to your inbox here' : 'optional, if you want an answer'} />
           </label>
+          {discord && (
+            <p className="muted small-text">
+              Rather talk about it? Ask in our{' '}
+              <a href={discord} target="_blank" rel="noopener noreferrer" data-testid="feedback-discord">
+                Discord server
+              </a>
+              , where other players can help too.
+            </p>
+          )}
           {inbox && guest && <p className="muted small-text">An answer shows up in the lobby in this browser, for 30 days. Create an account to keep it.</p>}
           <details className="muted small-text" data-testid="feedback-device">
             <summary>Your browser, screen and graphics settings go along, to help find the problem</summary>

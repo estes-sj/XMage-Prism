@@ -121,7 +121,9 @@ public final class WebGateway {
         app.get("/healthz", ctx -> ctx.result("ok"));
         // what the page needs to know about its surroundings: where the documentation is served, 0 for nowhere
         // and where else a player may sign in: another XMage Prism (HOSTED_URL, a link) and other XMage servers (RemoteServers)
-        app.get("/config.json", ctx -> ctx.json(java.util.Map.of("docsUrl", System.getProperty("xmage.web.docsUrl", ""),
+        app.get("/config.json", ctx -> {
+            // Map.of takes ten pairs at most
+            java.util.Map<String, Object> config = new java.util.HashMap<>(java.util.Map.of("docsUrl", System.getProperty("xmage.web.docsUrl", ""),
                 "notice", java.util.Objects.requireNonNullElse(System.getenv("LOBBY_NOTICE"), ""),
                 "hostedUrl", java.util.Objects.requireNonNullElse(System.getenv("HOSTED_URL"), ""),
                 "remoteServers", RemoteServers.offers(),
@@ -130,7 +132,10 @@ public final class WebGateway {
                 "contact", java.util.Objects.requireNonNullElse(System.getenv("SERVER_CONTACT"), ""),
                 "musicUrl", MUSIC_URL,
                 "trailerUrl", TRAILER_URL,
-                "turnstileSiteKey", Turnstile.siteKey())));
+                "turnstileSiteKey", Turnstile.siteKey()));
+            config.put("discordUrl", java.util.Objects.requireNonNullElse(System.getenv("DISCORD_INVITE_LINK"), "").strip());
+            ctx.json(config);
+        });
         // an invite link: its preview in a chat names the table, a browser goes on to the lobby
         app.get("/join/{id}", ctx -> ctx.html(InvitePage.html(managers, ctx.pathParam("id"), "https://" + ctx.host())));
         // errors the page hit in a browser, see ClientErrors

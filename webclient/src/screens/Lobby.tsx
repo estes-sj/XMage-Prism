@@ -4,7 +4,7 @@ import { RecordPage } from './lobby/RecordPage'
 import { Shelf } from './lobby/Shelf'
 import { lessonsSeen, seeLessons } from '../demo/lessonsSeen'
 import { WhatsChanged } from './lobby/WhatsChanged'
-import { useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
+import { useDiscordUrl, useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
 import { useFlip } from '../lib/useFlip'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { TOUCH } from '../lib/touch'
@@ -1112,6 +1112,7 @@ function UserMenu({ onAccount, onRecord }: { onAccount: () => void; onRecord: ()
     menu.current?.hidePopover()
     f()
   }
+  const discord = useDiscordUrl()
   return (
     <>
       <button ref={button} className="me" popoverTarget="user-menu" aria-haspopup="menu" data-testid="user-menu">
@@ -1163,6 +1164,11 @@ function UserMenu({ onAccount, onRecord }: { onAccount: () => void; onRecord: ()
         <button role="menuitem" onClick={pick(() => useUi.getState().setFeedbackOpen(true))}>
           Send feedback
         </button>
+        {discord && (
+          <button role="menuitem" onClick={pick(() => window.open(discord, '_blank', 'noopener'))} data-testid="discord-button">
+            Join our Discord
+          </button>
+        )}
         {inbox && (
           <button role="menuitem" onClick={pick(() => useUi.setState({ inboxOpen: true }))} data-testid="inbox-button">
             Inbox{fresh > 0 && ` (${fresh} new)`}
