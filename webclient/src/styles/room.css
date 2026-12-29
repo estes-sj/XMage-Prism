@@ -642,7 +642,7 @@ html:has(.in-room) :is(body, #root) {
   background: none;
 }
 /* the line is one flow of text there, without the gaps of its grid */
-:is(.in-room, .in-flat):not(.phone) .log-panel.folded .log-time {
+:is(.in-room, .in-flat):not(.phone) .log-panel.folded :is(.log-time, .log-life) {
   margin-left: 0.6em;
 }
 
