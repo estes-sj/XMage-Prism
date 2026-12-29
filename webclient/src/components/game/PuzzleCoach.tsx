@@ -44,8 +44,8 @@ export function PuzzleCoach() {
   }
   return (
     <>
-      {at === 'setting' && (
-        <div className="puzzle-veil" role="status">
+      {(at === 'setting' || at === 'playing') && (
+        <div className={`puzzle-veil ${at}`} role="status" aria-hidden={at === 'playing'}>
           Setting the board…
         </div>
       )}
