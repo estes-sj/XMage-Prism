@@ -1088,6 +1088,20 @@
 }
 
 /* ---------- windows as tabs beside the log (FloatingWindow) ---------- */
+/* the log's own tab stays when the tabs beside it scroll */
+.game .sidebar .side-tabs > [role='tab']:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: #14110c;
+}
+.info-pile + .info-pile {
+  margin-top: 14px;
+}
+.info-pile > h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
 .dock-tabs {
   display: contents;
 }

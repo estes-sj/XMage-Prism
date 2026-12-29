@@ -21,7 +21,7 @@ const loose = new Set<string>()
 const clamp = (x: number, y: number, w = 120) => ({ x: Math.max(0, Math.min(x, window.innerWidth - w)), y: Math.min(Math.max(y, 0), window.innerHeight - 44) })
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
-export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false, foldOn, at = 0, tab }: { /** what its tab beside the log says; without it the window always floats */ tab?: string; /** folds to its title when this changes, such as the turn */ foldOn?: number; /** its place among windows folded together */ at?: number;  title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
+export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false, foldOn, parts = 1, at = 0, tab }: { /** how many piles it holds: with one more it comes to the front again */ parts?: number; /** what its tab beside the log says; without it the window always floats */ tab?: string; /** folds to its title when this changes, such as the turn */ foldOn?: number; /** its place among windows folded together */ at?: number;  title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
   const [pos, setPos] = useState(() => {
     const last = lastPlace.get(place)
     // the first time, the whole window on the screen (a phone is narrower than start.x plus the window's 70vw); a window
@@ -51,6 +51,14 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     useDock.setState((s) => ({ open: [...s.open, place], shown: writing ? s.shown : place }))
     return () => useDock.setState((s) => ({ open: s.open.filter((p) => p !== place), shown: s.shown === place ? null : s.shown }))
   }, [docked, place])
+  const had = useRef(parts)
+  useEffect(() => {
+    const more = parts > had.current
+    had.current = parts
+    if (!more) return
+    setFolded(byHand.current)
+    if (docked && !(document.activeElement instanceof HTMLInputElement && document.activeElement.closest('.log-panel'))) useDock.setState({ shown: place })
+  }, [parts, docked, place])
   // a turn later the log is back in front
   const cameOn = useRef(foldOn)
   useEffect(() => {
@@ -379,7 +387,8 @@ function DeckList({ onClose }: { onClose: () => void }) {
 
 /**
  * Cards the engine shows to everyone or to you alone (a revealed hand, Glasses of Urza, an exile zone with a name) open
- * in their own windows, like the original's. Close one and it stays closed until its cards change.
+ * in a window for each kind: several exile zones are piles in one window, so they do not crowd the log out of its tabs.
+ * Close one and its piles stay closed until their cards change.
  */
 export function AutoWindows() {
   const state = useStore((s) => s.game?.state)
@@ -395,24 +404,31 @@ export function AutoWindows() {
     ...(shown?.lookedAt ?? state.lookedAt ?? []).map((g) => ({ kind: 'Looked at', g })),
     ...(state.exileZones ?? []).map((g) => ({ kind: 'Exile', g })),
     ...(state.companions ?? []).map((g) => ({ kind: 'Companion', g })),
-  ].filter(({ g }) => g.cards.length > 0)
+  ]
+    .map(({ kind, g }) => ({ kind, g, key: `${kind}|${g.name}`, signature: g.cards.map((c) => c.id).join(',') }))
+    .filter(({ g, key, signature }) => g.cards.length > 0 && closed[key] !== signature)
+  const kinds = [...new Set(groups.map((p) => p.kind))]
   // a card the open prompt can pick is clickable here, as it is in the original's windows
   const targets = new Set(prompt?.type === 'GAME_TARGET' ? (prompt.event.targets ?? []) : [])
   return (
     <>
-      {groups.map(({ kind, g }, i) => {
-        const key = `${kind}|${g.name}`
-        const signature = g.cards.map((c) => c.id).join(',')
-        if (closed[key] === signature) return null
+      {kinds.map((kind, i) => {
+        const piles = groups.filter((p) => p.kind === kind)
+        const count = piles.reduce((n, p) => n + p.g.cards.length, 0)
         return (
-          <FloatingWindow key={key} foldOn={state.turn} at={i} title={`${zoneTitle(g.name)} · ${kind} (${g.cards.length})`} start={{ x: 70 + i * 36, y: 84 + i * 36 }} testId="info-window" tab={kind} place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
-            <div className="card-grid">
-              {g.cards.map((card) => (
-                <div key={card.id} className="grid-card">
-                  <CardTile card={card} width={150} highlight={targets.has(card.id) ? 'target' : null} onClick={targets.has(card.id) ? () => void answerUuid(card.id) : undefined} />
+          <FloatingWindow key={kind} foldOn={state.turn} at={i} parts={piles.length} title={piles.length > 1 ? `${kind} (${count})` : `${zoneTitle(piles[0].g.name)} · ${kind} (${count})`} start={{ x: 70 + i * 36, y: 84 + i * 36 }} testId="info-window" tab={kind} place={kind} onClose={() => setClosed({ ...closed, ...Object.fromEntries(piles.map((p) => [p.key, p.signature])) })}>
+            {piles.map(({ g, key }) => (
+              <section key={key} className="info-pile">
+                {piles.length > 1 && <h3>{zoneTitle(g.name)} ({g.cards.length})</h3>}
+                <div className="card-grid">
+                  {g.cards.map((card) => (
+                    <div key={card.id} className="grid-card">
+                      <CardTile card={card} width={150} highlight={targets.has(card.id) ? 'target' : null} onClick={targets.has(card.id) ? () => void answerUuid(card.id) : undefined} />
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </section>
+            ))}
           </FloatingWindow>
         )
       })}
