@@ -11,7 +11,7 @@ import { diffGame, digLine, scryLine, stormLine } from '../lib/fx/diff'
 import { mergeSigns, signLine, type SignEvent } from '../lib/fx/signs'
 import { motionOn, useFx } from '../lib/fx/useFx'
 import { holdTab, keepSignIn, releaseTab, tokenFor } from '../lib/signIn'
-import { closeAccount, openAccount, type Saved } from '../lib/accountSettings'
+import { askNewAccount, closeAccount, openAccount, type Saved } from '../lib/accountSettings'
 import { useSettings } from '../lib/useSettings'
 import { pageFacts } from '../lib/pageFacts'
 import { useUi } from '../lib/useUi'
@@ -1111,7 +1111,15 @@ let reactionKey = 0
         return false
       }
       const ok = await get().connect(url, username, password, null, undefined, stay)
-      if (ok) set({ recoveryCode })
+      if (ok) {
+        set({ recoveryCode })
+        // the code comes first: it is shown only once
+        const stop = useStore.subscribe((s) => {
+          if (s.recoveryCode) return
+          stop()
+          void askNewAccount()
+        })
+      }
       return ok
     },
 

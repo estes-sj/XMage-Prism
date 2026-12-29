@@ -160,6 +160,7 @@ test('two people: looks, reactions, a rematch, and a record that counts it', asy
     await p.getByRole('button', { name: 'Create account' }).click()
     await p.getByTestId('recovery-saved').check()
     await p.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
+    await p.getByRole('button', { name: 'Keep these' }).click()
     await expect(p.getByText(`Signed in as ${name}`)).toBeAttached()
   })
 

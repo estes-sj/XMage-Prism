@@ -2,6 +2,7 @@ import type { Settings } from '../protocol/messages'
 import { choose } from './ask'
 import { TOUCH } from './touch'
 import { DEFAULT_ENGINE, DEFAULT_UI, useSettings, type UiSettings } from './useSettings'
+import { useUi } from './useUi'
 
 /**
  * The settings of a registered player, kept in the account so they are the same in every browser. The browser's own copy
@@ -187,6 +188,27 @@ export function openAccount(who: Account, saved: Saved | null) {
   keepSynced(name, saved)
   finishSetup()
   void saveNow()
+}
+
+/** An account was created in a browser with settings, maybe those of another player: it has them now, or starts over with the setup. */
+export async function askNewAccount() {
+  const name = account?.name
+  if (!name || !setupDone()) return
+  const answer = await choose('Which settings do you want?', 'This browser already has settings, maybe from another player. Keep them for your new account, or start fresh with the setup?', [
+    { label: 'Keep these', value: 'keep' },
+    { label: 'Start the setup', value: 'fresh', kind: 'primary' },
+  ])
+  if (answer !== 'fresh' || account?.name !== name) return
+  try {
+    localStorage.removeItem(DONE_KEY)
+  } catch {
+    // storage blocked, the setup opens all the same
+  }
+  const { ui, setUi, setEngine } = useSettings.getState()
+  setUi({ ...DEFAULT_UI, notify: ui.notify })
+  setEngine(DEFAULT_ENGINE)
+  account.skips(DEFAULT_ENGINE)
+  useUi.getState().setSetupOpen(true)
 }
 
 /** Signing out: what is still waiting is sent before the connection closes. */
