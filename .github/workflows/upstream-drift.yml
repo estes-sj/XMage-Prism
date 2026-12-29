@@ -41,6 +41,7 @@ jobs:
         if: steps.compare.outputs.new == 'true'
         env:
           ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          NEWS_WEBHOOK: ${{ secrets.NEWS_WEBHOOK }}
         run: |
           theirs=${{ steps.compare.outputs.theirs }} ours=${{ steps.compare.outputs.ours }} branch=upstream/$theirs
           git -C mage checkout -q FETCH_HEAD
@@ -71,6 +72,12 @@ jobs:
             if [ -z "$bad" ]; then state="Every patch applies and the build is running."; else state="Some patches or cards need work by hand."; fi
             jq -n --arg text "**XMage $theirs is out**, this repository is at $ours. $state <$issue>" '{content: $text, allowed_mentions: {parse: []}}' |
               curl -sS --fail -o /dev/null -H 'Content-Type: application/json' -d @- "$ALERT_WEBHOOK" || echo "::warning::Discord did not take the message"
+          fi
+          # the players' channel. The release that follows is announced by the server itself, once it runs it
+          if [ -n "$NEWS_WEBHOOK" ]; then
+            jq -n --arg now "$theirs" --arg ours "$ours" '{allowed_mentions: {parse: []}, embeds: [{title: "XMage \($now) is out", url: "https://github.com/magefree/mage/wiki/Release-changes", color: 6266067,
+              description: "XMage, the rules engine under XMage Prism, has a new version. Prism runs \($ours) now, and an update to the new one is being prepared.\n\nGames on Prism go on as usual. Signing in on the public XMage beta server from Prism may not work until that update is out. We post here when it is."}]}' |
+              curl -sS --fail -o /dev/null -H 'Content-Type: application/json' -d @- "$NEWS_WEBHOOK" || echo "::warning::Discord did not take the news"
           fi
   drift:
     # once a day is enough for this one
