@@ -237,7 +237,7 @@ const PLAYERS = [2, 3, 4]
  * Settings. Finish now keeps what was changed, the rest stays at its default, and an Auto face becomes a random portrait.
  */
 export default function TableSetup() {
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(() => Math.max(0, STEPS.findIndex((s) => s.name === useUi.getState().setupAt)))
   const [players, setPlayers] = useState(2)
   // on a small screen the panel lies over the table and folds away
   const [folded, setFolded] = useState(false)
@@ -269,7 +269,7 @@ export default function TableSetup() {
     // also for who came by the address: the 3D table shows its default views in turn
     useUi.getState().setSetupOpen(true)
     return () => {
-      useUi.getState().setSetupOpen(false)
+      useUi.setState({ setupOpen: false, setupAt: null })
       useStore.getState().endDemo()
       // the sample game sent no settings to the server
       const now = useSettings.getState().engine

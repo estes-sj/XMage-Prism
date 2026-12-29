@@ -71,6 +71,8 @@ interface UiStore {
   setFocusPick: (pick: FocusPick | null) => void
   /** the first-time setup is open: after the first sign-in, or from Settings */
   setupOpen: boolean
+  /** the step the setup starts on; null for the first */
+  setupAt: string | null
   setSetupOpen: (open: boolean) => void
   /** the stack entry under the pointer: its arrows and targets light up */
   hoverStack: string | null
@@ -145,6 +147,7 @@ export const useUi = create<UiStore>((set) => ({
   focusLast: null,
   setFocusPick: (focusPick) => set({ focusPick }),
   setupOpen: false,
+  setupAt: null,
   hoverStack: null,
   attackPick: null,
   panel3d: null,

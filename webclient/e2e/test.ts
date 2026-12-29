@@ -62,7 +62,7 @@ export const test = base.extend<{ allowErrors: RegExp | null; askStart: boolean;
           if (localStorage.getItem('xmage.deckText') === null) localStorage.setItem('xmage.deckText', '')
           // the board changes at once and no tip holds it back, as the specs expect; the specs for those turn them back on
           const settings = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
-          localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...settings, ui: { ...settings.ui, animations: false, tips: false } }))
+          localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...settings, ui: { ...settings.ui, animations: false, tips: false, detailAsked: true } }))
         } catch {
           // storage blocked, the page asks
         }

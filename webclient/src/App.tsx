@@ -2,6 +2,7 @@ import { Loading } from './components/Loading'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { setupDone } from './lib/accountSettings'
+import { DetailOffer } from './screens/lobby/DetailOffer'
 import { ErrorBoundary, CrashCard } from './components/ErrorBoundary'
 import { Login } from './screens/Login'
 import { Lobby } from './screens/Lobby'
@@ -204,6 +205,7 @@ export default function App() {
       {code}
       {reconnecting && <ReconnectBanner />}
       {shown !== 'game' && <InstallTip />}
+      {shown === 'lobby' && !code && <DetailOffer />}
       <Toasts
         items={[
           ...(inGame ? updates.filter((a) => a !== read) : []).map((a) => ({ key: `u${a}`, text: a, kind: 'bad' as const, onClose: () => setRead(a), testId: 'server-update', note: 'click to close' })),

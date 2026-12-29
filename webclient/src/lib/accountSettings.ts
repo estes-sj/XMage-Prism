@@ -15,7 +15,7 @@ type Part = keyof Saved
 const PER_DEVICE: (keyof UiSettings)[] = [
   'battlefieldScale', 'boardSplit', 'handScale', 'handView', 'rowSharing', 'boardRows', 'artifactRow', 'cardLook', 'boardLayout', 'view', 'logFolded', 'roomLogFolded', 'textSize',
   // what a phone can draw says nothing about a computer
-  'highDetail', 'showFps', 'cardTint', 'cameraLock', 'roomFollows',
+  'highDetail', 'detailAsked', 'showFps', 'cardTint', 'cameraLock', 'roomFollows',
   'sound', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicInLobby', 'roomSongs', 'musicVolume', 'roomVolume', 'vibrate',
 ]
 /** the browser asks for this permission itself, so it cannot come from elsewhere */
@@ -91,7 +91,7 @@ function putInPlace(saved: Saved) {
   const { ui, engine, setUi, setEngine } = useSettings.getState()
   const known = toSaved(DEFAULT_UI, DEFAULT_ENGINE)
   const patch = { ...fitting(saved.ui, known.ui!), ...fitting(saved[DEVICE], known[DEVICE]!) } as Partial<UiSettings>
-  if (!none(changed(toSaved({ ...ui, ...patch }, engine), toSaved(ui, engine)))) setUi(patch)
+  if (!none(changed(toSaved({ ...ui, ...patch }, engine), toSaved(ui, engine)))) setUi({ detailAsked: ui.detailAsked, ...patch }) // an account from before High detail chose nothing
   const next = { ...engine, ...fitting(saved.engine, DEFAULT_ENGINE) }
   if (same(next, engine)) return
   setEngine(next)

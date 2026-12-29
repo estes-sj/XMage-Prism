@@ -41,6 +41,7 @@ export const CHANGES: Version[] = [
     ],
     items: [
       feature('Things in the 3D rooms answer a click, each with its own sound: fires flare up, candles nearly go out, ponds make rings, gears spin, the bard strums, and loose things such as vases and chests rock. Needs High detail and animations'),
+      feature('If your settings are from before High detail, the lobby asks once whether you want it, where your device is fast enough. You can look at an example table first'),
       fix('An Oxide bot is one line in the list of players online, with how many of its seats are free, not a line for each seat'),
       fix('The browser’s Back button, or a back swipe on a phone, no longer throws you out of a running game'),
       fix('Long questions in a game are set as plain text: in large letters they could push the cards and buttons out of the window'),

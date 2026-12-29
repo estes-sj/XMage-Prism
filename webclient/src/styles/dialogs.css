@@ -162,6 +162,12 @@
   white-space: pre-line;
   margin: 0;
 }
+.offer-art {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
 .ask-field label {
   display: grid;
   gap: 6px;

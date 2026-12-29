@@ -91,6 +91,8 @@ export interface UiSettings {
   calm: boolean
   /** with full animations: real light, trails and sparks, drawn by the graphics card (glow.ts) */
   highDetail: boolean
+  /** the player chose with or without High detail, so it is not offered any more */
+  detailAsked: boolean
   /** show how many pictures a second the light layer draws */
   showFps: boolean
   /** the cards on the 3D table take the color of a room's light; otherwise a plain white light falls on them */
@@ -143,7 +145,7 @@ export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 /** a mouse and a wide window: artifacts sit with the lands there and the creatures keep their rows to themselves */
 const DESKTOP = typeof matchMedia === 'undefined' || matchMedia('(pointer: fine) and (min-width: 1001px)').matches
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, boardSplit: 0, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, rowSharing: !DESKTOP, boardRows: true, artifactRow: DESKTOP, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, roomLogFolded: true, arena: 'felt', showRooms: true, roomFollows: true, avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, roomSongs: DESKTOP, musicVolume: 0.15, roomVolume: 0.3, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', listSort: 'dealt', animations: true, calm: false, highDetail: false, showFps: false, cardTint: false, cameraLock: true, priorityLight: false, animSpeed: 1, screenShake: true, restKeywords: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false, keys: {}, cleanChat: true, tips: true }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, boardSplit: 0, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, rowSharing: !DESKTOP, boardRows: true, artifactRow: DESKTOP, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, roomLogFolded: true, arena: 'felt', showRooms: true, roomFollows: true, avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, roomSongs: DESKTOP, musicVolume: 0.15, roomVolume: 0.3, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', listSort: 'dealt', animations: true, calm: false, highDetail: false, detailAsked: false, showFps: false, cardTint: false, cameraLock: true, priorityLight: false, animSpeed: 1, screenShake: true, restKeywords: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false, keys: {}, cleanChat: true, tips: true }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,
@@ -217,7 +219,7 @@ export const useSettings = create<SettingsStore>((set, get) => ({
   ui: migrateUi(read('ui', DEFAULT_UI)),
   engine: read('engine', DEFAULT_ENGINE),
   setUi(patch) {
-    const ui = { ...get().ui, ...patch }
+    const ui = { ...get().ui, ...('highDetail' in patch && { detailAsked: true }), ...patch }
     set({ ui })
     write(ui, get().engine)
   },
