@@ -113,7 +113,8 @@ export default function App() {
   const reconnecting = useStore((s) => s.reconnecting)
   const username = useStore((s) => s.username)
   const inGame = useStore((s) => s.game !== null)
-  useStayInGame(inGame && !demo)
+  // not the setup's example table, a lesson, a replay or a game one only watches: nothing is lost there
+  useStayInGame(useStore((s) => !!s.game && !s.demo && !s.game.watching && !s.game.replay))
   const editing = useUi((s) => s.deckEditorOpen)
   const closeEditor = useUi((s) => s.setDeckEditorOpen)
   const setupOpen = useUi((s) => s.setupOpen)

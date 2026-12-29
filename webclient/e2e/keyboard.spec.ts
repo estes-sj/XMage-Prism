@@ -61,8 +61,8 @@ test('sign in, start a game, play a land, pass and concede with the keyboard onl
       await tabTo(page, '[data-testid=ask-right]', 'the keep-hand button')
       await page.keyboard.press('Enter')
     } else if (kind === 'GAME_TARGET') {
-      // who starts: the player's own panel
-      await tabTo(page, '.seat.mine [data-testid=player-target]', 'my player panel', 200)
+      // who starts: the player's own panel; or a card to discard, when no land came down
+      await tabTo(page, '.seat.mine [data-testid=player-target], .hand .card-tile.hl-target', 'my player panel or a card to discard', 200)
       await page.keyboard.press('Enter')
     } else if (kind === 'GAME_SELECT') {
       const land = page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first()
