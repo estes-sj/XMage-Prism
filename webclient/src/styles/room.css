@@ -639,6 +639,10 @@ html:has(.in-room) :is(body, #root) {
   border-color: #0000;
   background: none;
 }
+/* the line is one flow of text there, without the gaps of its grid */
+:is(.in-room, .in-flat):not(.phone) .log-panel.folded .log-time {
+  margin-left: 0.6em;
+}
 
 /* ---------- the stack in a room: a pile of slabs hung on one chain, deeper ones farther back ---------- */
 :is(.in-room, .in-flat) .sidebar .stack-list {
