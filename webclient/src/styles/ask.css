@@ -980,9 +980,16 @@
 .game.board > .ask-slot > .ask-panel .ask-acts > :is(.ask-go, .ask-no) {
   min-height: 46px;
 }
+/* side by side while the words fit, else each on its own line: a long "Leave in current zone" squeezed the other away */
+.game.board > .ask-slot > .ask-panel .ask-acts {
+  flex-wrap: wrap;
+}
+.game.board > .ask-slot > .ask-panel .ask-acts > .ask-no {
+  flex: 1 1 max-content;
+}
 .game.board > .ask-slot > .ask-panel .ask-acts > .ask-go,
 .game.board > .ask-slot > .ask-panel .ask-acts > .ask-no:only-child {
-  flex: 1;
+  flex: 999 1 max-content;
   min-width: 0;
 }
 .board > .ask-slot .ask-count {
