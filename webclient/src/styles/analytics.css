@@ -84,6 +84,7 @@
   box-shadow: -1px 0 var(--gold);
 }
 .an-version {
+  margin-top: 28px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -117,7 +118,13 @@
   margin: 0 0 6px;
 }
 .an-table > div {
-  overflow-x: auto;
+  max-height: 480px;
+  overflow: auto;
+}
+.an-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
 }
 .an-table table {
   border-collapse: collapse;

@@ -12,6 +12,7 @@ import mage.cards.repository.DatabaseUtils;
 import mage.db.EntityManager;
 import mage.db.model.Feedback;
 import mage.game.result.ResultProtos;
+import mage.server.AuthorizedUser;
 import mage.server.AuthorizedUserRepository;
 import mage.server.record.UserStatsRepository;
 import mage.server.web.dto.Dto;
@@ -36,6 +37,21 @@ final class AccountData {
     private static final String WIPE = "PRAGMA secure_delete = ON";
 
     private AccountData() {
+    }
+
+    /** The name of every account. */
+    static List<String> names() throws SQLException {
+        return names(DatabaseUtils.prepareH2Connection(DatabaseUtils.DB_NAME_USERS, false));
+    }
+
+    static List<String> names(String usersDb) throws SQLException {
+        JdbcConnectionSource db = new JdbcConnectionSource(usersDb);
+        try {
+            Dao<AuthorizedUser, Object> dao = DaoManager.createDao(db, AuthorizedUser.class);
+            return dao.queryRaw(dao.queryBuilder().selectColumns("name").prepareStatementString()).getResults().stream().map(row -> row[0]).toList();
+        } finally {
+            db.closeQuietly();
+        }
     }
 
     /** What the player may take along. Hashes of the password, the recovery code and the saved sign-ins say nothing and stay out. */

@@ -16,6 +16,13 @@ interface Data {
   formats: { format: string; games: number; minutes: number }[]
   bots: { kind: string; skill: number; games: number; won: number; secondsPerTurn: number; slowestTurn: number }[]
   commanders: { name: string; games: number; won: number }[]
+  /** people by finished games, in the time shown and ever: the first 100 of `recentCount` and `everCount` */
+  players: { registered: number; guests: number; recent: Played[]; recentCount: number; ever: Played[]; everCount: number }
+}
+interface Played {
+  name: string
+  registered: boolean
+  games: number
 }
 
 const RANGES = [
@@ -109,6 +116,15 @@ export default function Analytics() {
             {range > 1 && <Chart title="Games finished" points={days.map((d) => ({ at: new Date(d.day), value: d.finished ?? 0, release: begun[d.day] }))} byHour={false} />}
           </div>
           <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC. A gold line marks the first day of a new version.</p>
+          <h2>Players</h2>
+          <div className="an-tiles">
+            <Tile label="Registered players" value={data.players.registered} />
+            <Tile label="Guests who played" value={data.players.guests} />
+          </div>
+          <div className="an-tables">
+            <Table title={`Most games, ${RANGES.find(([n]) => n === range)![1].toLowerCase()}`} {...ranking(data.players.recent, data.players.recentCount)} />
+            <Table title="Most games, all time" {...ranking(data.players.ever, data.players.everCount)} />
+          </div>
           <label className="an-version">
             Version for the tables below
             <select value={version} onChange={(e) => setVersion(e.target.value)} data-testid="an-version">
@@ -143,6 +159,12 @@ export default function Analytics() {
     </div>
   )
 }
+
+const ranking = (list: Played[], count: number) => ({
+  note: count > list.length ? `The first ${list.length} of ${count} people.` : `${count} ${count === 1 ? 'person' : 'people'}.`,
+  head: ['Player', 'Account', 'Games'],
+  rows: list.map((p, i) => [`${i + 1}. ${p.name}`, p.registered ? 'Registered' : 'Guest', p.games]),
+})
 
 function Tile({ label, value, bad }: { label: string; value: number | string; bad?: boolean }) {
   return (

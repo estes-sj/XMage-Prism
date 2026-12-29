@@ -3,24 +3,31 @@ package mage.server.web;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import mage.game.result.ResultProtos;
+import mage.server.record.TableRecord;
+import mage.server.record.TableRecordRepository;
 import org.apache.log4j.Logger;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * What Metrics counted, put together for the people who run the server: the page at #/analytics, and one Discord message
@@ -33,12 +40,14 @@ final class Analytics {
     private static final int GOLD = 0xd8a63f;
     private static final int RED = 0xee6464;
     static final int MAX_DAYS = 365;
+    /** the longest list of players sent to the page */
+    static final int MAX_PLAYERS = 100;
 
     private Analytics() {
     }
 
     /** The last `days` days, today among them, with the games of that time added up: those of one version, or all when it is empty. */
-    static ObjectNode page(int days, String version) {
+    static ObjectNode page(int days, String version) throws SQLException {
         LocalDate from = LocalDate.now(ZoneOffset.UTC).minusDays(Math.max(1, Math.min(MAX_DAYS, days)) - 1L);
         List<JsonNode> all = Metrics.games(from);
         ObjectNode out = games(version.isEmpty() ? all : all.stream().filter(g -> version.equals(version(g))).toList());
@@ -46,6 +55,44 @@ final class Analytics {
         all.forEach(g -> versions.put(version(g), versions.path(version(g)).asInt() + 1));
         out.put("limit", ServerLimits.MAX_AI);
         out.set("days", Json.MAPPER.valueToTree(Metrics.days(from)));
+        // shortcut: reads every match ever played, once a minute while the page is open; keep sums if that gets slow
+        out.set("players", players(TableRecordRepository.instance.getAfter(0), AccountData.names(), from.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()));
+        return out;
+    }
+
+    /**
+     * Who played the most games, since `from` and ever, out of the results the engine keeps by name. Computer players and
+     * connected bots are left out. A name counts as registered when it is an account now, so also for games before that.
+     */
+    static ObjectNode players(List<TableRecord> records, Collection<String> accounts, long from) {
+        Map<String, String> registered = new HashMap<>();
+        accounts.forEach(a -> registered.put(a.toLowerCase(Locale.ROOT), a));
+        Map<String, Integer> recent = new HashMap<>();
+        Map<String, Integer> ever = new HashMap<>();
+        Map<String, String> spelled = new HashMap<>();
+        for (TableRecord record : records) {
+            ResultProtos.TableProto table = record.getProto();
+            if (table == null) continue;
+            Stream.concat(Stream.of(table.getMatch()), table.getTourney().getRoundsList().stream().flatMap(r -> r.getMatchesList().stream())).forEach(match -> {
+                for (ResultProtos.MatchPlayerProto p : match.getPlayersList()) {
+                    // Sam and sam are one player
+                    String key = p.getName().toLowerCase(Locale.ROOT);
+                    if (match.getGames() == 0 || !p.getHuman() || BotRegistry.isBotName(key) && !registered.containsKey(key)) continue;
+                    spelled.put(key, registered.getOrDefault(key, p.getName()));
+                    ever.merge(key, match.getGames(), Integer::sum);
+                    if (match.getEndTimeMs() >= from) recent.merge(key, match.getGames(), Integer::sum);
+                }
+            });
+        }
+        ObjectNode out = Json.MAPPER.createObjectNode();
+        out.put("registered", registered.size());
+        out.put("guests", ever.keySet().stream().filter(k -> !registered.containsKey(k)).count());
+        Map.of("recent", recent, "ever", ever).forEach((field, games) -> {
+            out.put(field + "Count", games.size());
+            ArrayNode list = out.putArray(field);
+            games.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).limit(MAX_PLAYERS)
+                    .forEach(e -> list.addObject().put("name", spelled.get(e.getKey())).put("registered", registered.containsKey(e.getKey())).put("games", e.getValue()));
+        });
         return out;
     }
 

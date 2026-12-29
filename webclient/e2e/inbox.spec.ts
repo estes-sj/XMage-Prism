@@ -64,6 +64,7 @@ test('an answer to feedback reaches the inbox of its player only', async ({ page
 
   await boss.goto('/#/analytics')
   await expect(boss.getByTestId('analytics')).toContainText('Online at the peak')
+  await expect(boss.getByTestId('analytics')).toContainText('Registered players')
 })
 
 test('a guest finds the answer in the same browser under any name, and an account made there keeps it', async ({ page, browser }) => {
@@ -78,11 +79,11 @@ test('a guest finds the answer in the same browser under any name, and an accoun
   await form.getByLabel('Title').fill('My hand')
   await form.getByLabel(/Message|What happened/).fill('I cannot click it')
   if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-guest.png` })
-  // the server takes one message every five seconds
+  // the server takes one message every 30 seconds from one address, and the test before this one sent some
   await expect(async () => {
     if (await page.getByTestId('feedback-send').isVisible()) await page.getByTestId('feedback-send').click()
     await expect(page.getByTestId('feedback-done')).toBeVisible({ timeout: 2000 })
-  }).toPass({ intervals: [3000], timeout: 30_000 })
+  }).toPass({ intervals: [3000], timeout: 45_000 })
   const key = await page.evaluate(() => localStorage.getItem('xmage.guestInbox')!)
   const number = `guest-${createHash('sha256').update(key).digest('hex').slice(0, 16)}`
   execFileSync('node', ['../Mage.Server.WebGateway/tools/answer.mjs', box, number, 'My hand', 'Fixed in 0.10.0'])

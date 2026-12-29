@@ -10,6 +10,7 @@ export const LEGAL_CHANGE = {
     'Feedback also sends your browser, device, screen size and graphics settings. The form shows them before you send.',
     'Answers to your feedback are kept in your inbox: with an account until you delete it, for a guest up to 30 days.',
     'The server counts games and visits without names: for example the format, the room, the commanders and who won, a person or a computer.',
+    'The people who run the server can see how many games each name has played.',
     'With an account, the day you made it and the day of your last visit are kept.',
     'The songs of the rooms can come from another site, which then sees your IP address and browser.',
   ],
