@@ -531,12 +531,10 @@ test('sagas: History of Benalia makes a knight on each of two turns, then pumps 
     return p.mine && p.step === 'PRECOMBAT_MAIN' && p.type === 'GAME_SELECT' && (await stackSize(page)) === 0
   }
   const turn = (await gameState(page)).turn as number
-  await passUntil(page, async () => (await gameState(page)).turn >= turn + 2 && (await myMain()), 180_000)
-  // the computer may have killed a knight meanwhile, the lore counters it cannot touch
+  await passUntil(page, async () => (await gameState(page)).turn >= turn + 2 && (await myMain()) && (await knights()) >= 1, 180_000)
+  // the computer may have killed a knight meanwhile, the lore counters it cannot touch; the board can show my main phase a moment before the chapter's ability is on the stack
   expect(counters(await permanent(page, true, 'History of Benalia'), 'lore')).toBe(2)
-  expect(await knights()).toBeGreaterThanOrEqual(1)
-  await passUntil(page, async () => (await gameState(page)).turn >= turn + 4 && (await myMain()), 180_000)
-  expect(await count(page, true, 'graveyard', 'History of Benalia')).toBe(1)
+  await passUntil(page, async () => (await gameState(page)).turn >= turn + 4 && (await count(page, true, 'graveyard', 'History of Benalia')) === 1, 180_000)
 })
 
 test('a crowded board: 300 tokens arrive without an update loop, and a spell on one of them still resolves quickly', async ({ page }) => {
