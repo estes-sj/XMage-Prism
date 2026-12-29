@@ -342,6 +342,16 @@ body.pointing * {
   .phone .ph-act:has(> .replay-dock) {
     width: 58vw;
   }
+  /* nobody plays from the hand in a replay: on a small phone it gives the bar its room */
+  .phone .ph-bottom:has(.replay-dock) {
+    grid-template-columns: auto minmax(90px, 1fr) auto;
+  }
+  /* that narrow, a fan would lean over its neighbours */
+  @media (max-width: 700px) {
+    .phone .ph-bottom:has(.replay-dock) .ph-fan-card {
+      rotate: none;
+    }
+  }
   .phone .replay-dock .prompt {
     display: none;
   }
