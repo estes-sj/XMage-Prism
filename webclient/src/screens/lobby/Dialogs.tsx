@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { aboutDevice } from '../../lib/device'
 import { useStore } from '../../state/store'
 import { Modal } from '../../components/game/Modal'
 import { PROTOCOL_VERSION } from '../../protocol/messages'
@@ -82,6 +83,8 @@ export function FeedbackDialog({ onClose, request }: { onClose: () => void; requ
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [done, setDone] = useState(false)
+  const [device, setDevice] = useState('')
+  useEffect(() => void aboutDevice().then(setDevice), [])
 
   const add = async (files: FileList | null) => {
     setProblem('')
@@ -101,7 +104,7 @@ export function FeedbackDialog({ onClose, request }: { onClose: () => void; requ
     setBusy(true)
     setProblem('')
     try {
-      await rpc('feedback', { type, title, message, contact, images: pictures.map((p) => ({ data: p.data })) })
+      await rpc('feedback', { type, title, message, contact, device, images: pictures.map((p) => ({ data: p.data })) })
       setDone(true)
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e))
@@ -173,6 +176,10 @@ export function FeedbackDialog({ onClose, request }: { onClose: () => void; requ
             <span>Name or email</span>
             <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={100} placeholder="optional, if you want an answer" />
           </label>
+          <details className="muted small-text" data-testid="feedback-device">
+            <summary>Your browser, screen and graphics settings go along, to help find the problem</summary>
+            <p style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{device}</p>
+          </details>
           {problem && <p className="bad" role="alert">{problem}</p>}
         </div>
       )}

@@ -1163,6 +1163,7 @@ final class WebSession {
                 String title = FeedbackSender.clip(payload.path("title").asText(""), FeedbackSender.MAX_TITLE, "title");
                 String message = FeedbackSender.clip(payload.path("message").asText(""), FeedbackSender.MAX_MESSAGE, "message");
                 String contact = FeedbackSender.clip(payload.path("contact").asText(""), FeedbackSender.MAX_CONTACT, "name or email");
+                String device = FeedbackSender.clip(payload.path("device").asText(""), 600, "device");
                 if (title.isEmpty() || message.isEmpty()) {
                     throw new IllegalArgumentException("Write a title and a message");
                 }
@@ -1195,7 +1196,7 @@ final class WebSession {
                 // the server's own list too, as the Swing client's Feedback dialog does
                 server.serverAddFeedbackMessage(sessionId, userName, title, kind, message, contact);
                 if (FeedbackSender.configured()) {
-                    FeedbackSender.send(userName, kind, title, message, contact, images);
+                    FeedbackSender.send(userName, kind, title, message, contact, device, images);
                 }
                 reply(id, p -> p.put("sent", true));
                 break;

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { aboutDevice } from '../../lib/device'
 import { useStore } from '../../state/store'
 
 // what was typed for the last game: the card closes for a look at the table and opens again
@@ -14,7 +15,7 @@ export function EndFeedback({ gameId, about }: { gameId: string; about: string }
     setBusy(true)
     setProblem('')
     try {
-      await useStore.getState().rpc('feedback', { type: 'After a game', title: about, message: now.text })
+      await useStore.getState().rpc('feedback', { type: 'After a game', title: about, message: now.text, device: await aboutDevice() })
       change({ sent: true })
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e))
@@ -32,7 +33,7 @@ export function EndFeedback({ gameId, about }: { gameId: string; about: string }
     <form className="end-feedback" data-testid="end-feedback" onSubmit={(e) => (e.preventDefault(), void send())}>
       <label>
         <span>How was this game? Tell us what you liked, or what went wrong.</span>
-        <textarea rows={2} maxLength={3500} value={now.text} onChange={(e) => change({ text: e.target.value })} placeholder="Goes to the people who run this server, with your name" />
+        <textarea rows={2} maxLength={3500} value={now.text} onChange={(e) => change({ text: e.target.value })} placeholder="Goes to the people who run this server, with your name, browser and screen size" />
       </label>
       {now.text.trim() && (
         <button type="submit" disabled={busy} data-testid="end-feedback-send">
