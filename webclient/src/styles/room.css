@@ -571,6 +571,10 @@ html:has(.in-room) :is(body, #root) {
   border-radius: 7px;
   background: linear-gradient(color-mix(in srgb, var(--edge) 20%, #0b0b0dcc), #0b0b0dcc);
 }
+/* on a low screen the card shrinks, so the tray keeps its foot above the bottom edge */
+:is(.in-room, .in-flat) .zone-piles .pile-cards {
+  width: min(52px, 8.5vh - 18px);
+}
 :is(.in-room, .in-flat) .zone-piles button.pile:hover {
   border-color: var(--edge-hi);
 }

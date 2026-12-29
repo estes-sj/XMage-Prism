@@ -5,6 +5,8 @@ import type { Card, Player } from '../../protocol/messages'
 import { CardImage } from '../CardImage'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings, type HandSort } from '../../lib/useSettings'
+import { isRoom } from '../../lib/looks'
+import { useTableArena } from '../../lib/tableArena'
 import { useUi } from '../../lib/useUi'
 import { handFocus, handLayout } from '../../lib/handLayout'
 import { useStore } from '../../state/store'
@@ -248,7 +250,8 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   const byHeight = Math.floor(cut ? (size.h - 6) / (1.4 * SHOWN) : (size.h - 14) / 1.4)
   // High detail: the hand is held in the middle, below your board, as a slight fan
   const fanned = useSettings((s) => s.ui.highDetail) && peek
-  const wide = size.w - 16 - (peek ? PILES_WIDTH + (fanned ? TRAYS_WIDTH : 0) : tools ? TOOLS_WIDTH : 0)
+  const trays = isRoom(useTableArena()) || fanned
+  const wide = size.w - 16 - (peek ? PILES_WIDTH + (trays ? TRAYS_WIDTH : 0) : tools ? TOOLS_WIDTH : 0)
   const leaning = fanned ? Math.min(1.3, 9 / n) : 0
   // the top corner of the outermost cards leans out by this much: they turn about a point 30% below their foot
   const out = (w: number) => Math.ceil(1.82 * w * Math.sin((((n - 1) / 2) * leaning * Math.PI) / 180))

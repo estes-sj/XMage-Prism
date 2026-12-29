@@ -108,6 +108,19 @@ test('the zone piles sit beside the hand, the library shows the card back', asyn
   await expect(page.locator('.zone-piles img.card-back, .zone-piles .card-back').first()).toBeVisible()
 })
 
+test('in a room a large hand leaves its buttons free, and the piles stand whole on a low screen too', async ({ page }) => {
+  for (const [width, height] of [[1500, 860], [1280, 720], [1366, 640]]) {
+    await page.setViewportSize({ width, height })
+    await open(page, 'board', '?noprompt', { arena: 'grove', showRooms: true, highDetail: false, view: '2d' })
+    // a click only lands when no card lies over the button
+    await page.getByTestId('hand-tools-open').click({ position: { x: 4, y: 10 }, timeout: 5000 })
+    for (const pile of await page.locator('.zone-piles .pile').all()) {
+      const box = (await pile.boundingBox())!
+      expect(box.y + box.height, `${width}x${height}`).toBeLessThanOrEqual(height)
+    }
+  }
+})
+
 test('the card under the pointer floats large with reminder text for its keywords', async ({ page }) => {
   await open(page, 'board')
   await page.locator('.battlefield .card-tile').filter({ has: page.getByAltText('Serra Angel') }).first().hover()
