@@ -368,6 +368,13 @@ test('without a graphics card the 3D button is off and says why', async ({ page,
   await expect(page.getByTestId('view-toggle')).toHaveAttribute('title', /graphics card|no WebGL 2/)
 })
 
+test('on a tablet the toys and the camera buttons stay clear of each other', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await open(page)
+  const toys = (await page.getByTestId('toy-bar').boundingBox())!
+  expect(toys.x + toys.width).toBeLessThan((await page.locator('.camera-bar').boundingBox())!.x)
+})
+
 test('four players sit two to a side: you bottom right, the next player beside you, the other two across', async ({ page }) => {
   await open(page, 'board', '&players=4')
   // the panels list the other players in turn order, then you

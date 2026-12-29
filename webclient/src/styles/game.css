@@ -2063,6 +2063,19 @@ button.icon-btn.view-toggle {
   gap: 4px;
   z-index: 2;
 }
+/* solid, or the names and pile counts on the table behind them show through their words */
+:is(.camera-bar, .toy-bar) button {
+  background: var(--panel-2);
+}
+/* beside the player panels a tablet has room for both bars in one row only when they are slim */
+@media (max-width: 1099px) {
+  .table3d:not(.wide) :is(.camera-bar, .toy-bar) button {
+    padding-inline: 5px;
+  }
+  .table3d:not(.wide) .toy-bar > span {
+    display: none;
+  }
+}
 /* table toys in a player panel: dice, counters and notes everyone at the table sees */
 .toy-chips {
   display: flex;
