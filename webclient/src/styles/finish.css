@@ -515,7 +515,7 @@ button.player-name,
   height: 18px;
 }
 /* on a phone the lesson takes the top line, and the stack starts under it */
-body:has(.phone) .coach {
+body:has(.game.phone) .coach {
   inset: 4px 6px auto;
   width: auto;
   max-width: 520px;
@@ -523,12 +523,12 @@ body:has(.phone) .coach {
   padding: 8px 12px;
   gap: 4px;
 }
-body:has(.phone) .coach p {
+body:has(.game.phone) .coach p {
   min-height: 0;
   font-size: 14px;
   line-height: 1.35;
 }
-body:has(.phone):has(.coach) .phone .ph-stack {
+body:has(.game.phone):has(.coach) .phone .ph-stack {
   top: 142px !important;
 }
 /* why a card cannot be played, and what the combat will do, over the buttons */

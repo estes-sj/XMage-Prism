@@ -42,6 +42,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('Things in the 3D rooms answer a click, each with its own sound: fires flare up, candles nearly go out, ponds make rings, gears spin, the bard strums, and loose things such as vases and chests rock. Needs High detail and animations'),
       fix('The browser’s Back button, or a back swipe on a phone, no longer throws you out of a running game'),
+      fix('On a tablet held upright, the box of the first lessons no longer covers the top bar and the opponent’s life'),
       fix('The pile of spells at the 3D table is no longer cut off at the right edge, and the label that counts them is always readable'),
       fix('The gauntlet, sealed and draft runs, and your solved puzzles belong to your account: another account in the same browser no longer sees them. A guest who creates an account takes them along'),
     ],
