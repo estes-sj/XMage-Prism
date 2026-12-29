@@ -251,7 +251,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         )}
         </span>
         </span>
-        <span className="pp-life" aria-label="life" title="Life">
+        <span className="pp-life" aria-label="life" title={`Life: ${life.toLocaleString()}`}>
           <LifeShield out={player.left || life <= 0} cracks={shieldLevel(life, forty)} />
           <b className={`life ${lifeFlash ? `flash-${lifeFlash}` : ''}`} data-testid="life">
             <LifeRoll value={life} />
