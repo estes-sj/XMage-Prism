@@ -449,13 +449,28 @@ input[type='checkbox']:focus-visible {
 }
 
 /* ---------- portraits, foils, borders ---------- */
+/* the picture reaches 1.7 times as far as the hole in it, which sits on the portrait's edge */
 .seat-frame {
   position: absolute;
-  inset: -9%;
-  width: 118%;
-  height: 118%;
-  overflow: visible;
+  inset: -26.5%;
+  width: 153%;
+  height: 153%;
+  max-width: none;
   pointer-events: none;
+}
+/* its crest and its base stand out by a quarter: the panel round it would cut them off */
+.pp-medal:has(> .seat-frame) {
+  margin: 10px 8px 8px 8px;
+}
+.phone .pp-medal:has(> .seat-frame) {
+  margin: 4px 6px;
+}
+/* three opponents or more share the line: no room to spare */
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .pp-medal:has(> .seat-frame) {
+  margin: 0 2px;
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-medal:has(> .seat-frame) {
+  margin: 14px 0 12px;
 }
 .frame-grid {
   display: flex;
@@ -464,24 +479,30 @@ input[type='checkbox']:focus-visible {
 }
 .frame-opt {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 84px;
+  height: 84px;
   min-height: 0;
   padding: 0;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 12px;
   display: grid;
   place-items: center;
 }
+.frame-opt:has(img) {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
 .frame-opt img {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
 }
 .frame-opt .seat-frame {
   inset: 0;
   width: 100%;
   height: 100%;
+  border-radius: 0;
 }
 .frame-opt:disabled {
   /* closed, and still worth wanting */
