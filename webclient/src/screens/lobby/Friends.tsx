@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { RoomUser } from '../../protocol/messages'
+import { seatOpen } from '../../lib/botSeats'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { confirmBox } from '../../lib/ask'
 import { useInvite } from '../../lib/invite'
@@ -54,7 +55,7 @@ export function Friends({ online }: { online: RoomUser[] }) {
       ))}
       {friends.map((f) => {
         const at = here.has(f) ? tableOf(f) : undefined
-        const joinable = at && at.state === 'WAITING' && at.id !== mine?.id && at.seats.some((s) => !s.name)
+        const joinable = at && seatOpen(at) && at.id !== mine?.id
         return (
           <div key={f} className={`friend ${here.has(f) ? 'here' : ''}`} data-testid="friend">
             <img src={avatarUrl(avatarFor(f, null))} alt="" width={26} height={26} />

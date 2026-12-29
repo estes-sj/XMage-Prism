@@ -1,3 +1,4 @@
+import { seatOpen } from '../lib/botSeats'
 import { useStackedLobby } from '../lib/useShortScreen'
 import { RecordPage } from './lobby/RecordPage'
 import { Shelf } from './lobby/Shelf'
@@ -1298,7 +1299,7 @@ export function Lobby() {
   const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to), 'page')
   const remote = useStore((s) => s.remote)
   const mine = tables.find((t) => !t.tournament && ['WAITING', 'READY_TO_START', 'STARTING'].includes(t.state) && t.seats.some((s) => s.name === username))
-  const waiting = tables.filter((t) => !t.tournament && t.state === 'WAITING' && !t.seats.some((s) => s.name === username)).length
+  const waiting = tables.filter((t) => !t.tournament && seatOpen(t) && !t.seats.some((s) => s.name === username)).length
 
   // bullets added since What's new was last opened: a count on its star
   const unseen = useUnseenChanges(page === 'new')

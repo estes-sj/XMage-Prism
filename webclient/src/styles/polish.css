@@ -122,6 +122,10 @@ button.primary {
 .state-waiting {
   color: #e8c46a;
 }
+/* the chair is drawn in black */
+.state-waiting img {
+  filter: invert(0.75);
+}
 .state-active {
   color: #7fdc9e;
 }

@@ -18,6 +18,7 @@ import { bracketName } from './Computers'
 import { SkeletonRows } from '../../components/Skeleton'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 import { avatarFor, avatarUrl } from '../../lib/looks'
+import { seatOpen } from '../../lib/botSeats'
 import { LockIcon } from '../../components/icons'
 
 const VIEW_KEY = 'xmage.tablesView'
@@ -106,6 +107,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
   const full = seated.length >= table.seats.length
   const mine = table.seats.some((s) => s.name === username)
   const waiting = table.state === 'WAITING'
+  const open = seatOpen(table)
   const ready = table.state === 'READY_TO_START'
   const active = stateGroup(table.state) === 'Active'
 
@@ -121,12 +123,12 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
 
   const actions = (
     <div className="row">
-      {waiting && !mine && !full && deckText.trim() && (
+      {open && !mine && deckText.trim() && (
         <button ref={joinButton} className="small primary" disabled={busy} onClick={() => void join()}>
           Join
         </button>
       )}
-      {waiting && !mine && !full && !deckText.trim() && (
+      {open && !mine && !deckText.trim() && (
         <button ref={chooseButton} className="small primary" disabled={busy} onClick={() => setChoosing(true)} data-testid="choose-deck-button">
           Choose deck
         </button>
@@ -286,7 +288,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
     if (!invite || signingIn) return
     useInvite.setState({ tableId: null })
     const table = tables.find((t) => t.id === invite)
-    const open = table && table.state === 'WAITING' && table.seats.some((s) => !s.name)
+    const open = table && seatOpen(table)
     useStore.setState({
       notice: { text: open ? `You were invited to “${table.name}”. Press Join on its row, or Choose deck there if no deck is loaded.` : 'The table in that invite link is gone, full, or already playing.', ok: !!open, at: Date.now() },
     })

@@ -35,3 +35,6 @@ export function seatsNow(seats: Seat[], free: string[]): { seats: Seat[]; questi
   const table = [...[...sit].map(([k, n]) => `${n} ${botName(k)}`), `${computers} ${computers === 1 ? 'computer' : 'computers'}`]
   return { seats: now, question: `${why.join(' ')} Play with ${table.join(' and ')} instead?` }
 }
+
+/** A person can sit down: a seat kept for a computer stands empty for the moments until it comes. */
+export const seatOpen = (table: { state: string; seats: { name: string; playerType: string }[] }) => table.state === 'WAITING' && table.seats.some((s) => !s.name && !s.playerType.startsWith('COMPUTER'))

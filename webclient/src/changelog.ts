@@ -52,6 +52,7 @@ export const CHANGES: Version[] = [
       fix('In the deck editor, Help and Settings stay on the screen on a tablet and with large text, and long pile names no longer run into the next pile'),
       fix('On a phone, a draft pack and sealed cards show three cards in a row, and no cards show through under the button that takes one'),
       fix('On a phone, the result of a game shows the table of players whole again, and the message about a lost connection takes the full width'),
+      fix('A seat that a computer is about to take is no longer offered with a Join button'),
       fix('Pointing at a pile of cards no longer makes a sound'),
       fix('At the 3D table the stack stands at the lower right, over the log, and no longer hides a player'),
       fix('The smaller entries of the stack show only the art, without cut-off words'),

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { SeatOptions } from '../state/store'
-import { seatsNow } from './botSeats'
+import { seatsNow, seatOpen } from './botSeats'
 
 const own: SeatOptions = { type: 'BOT:OxideV2', skill: 6, deck: { source: 'precon', bracket: 2, colors: '' } }
 
@@ -19,4 +19,12 @@ it('says when none is free', () => {
   const r = seatsNow(['BOT:Oxide'], [])
   expect(r.seats).toEqual(['COMPUTER_MAD'])
   expect(r.question).toBe('No Oxide is free right now. Play with 1 computer instead?')
+})
+
+it('offers an empty seat to a person, never one that a computer is about to take', () => {
+  const at = (playerType: string, name = '', state = 'WAITING') => ({ state, seats: [{ name: 'Host', playerType: 'HUMAN' }, { name, playerType }] })
+  expect(seatOpen(at('HUMAN'))).toBe(true)
+  expect(seatOpen(at('COMPUTER_MAD'))).toBe(false)
+  expect(seatOpen(at('HUMAN', 'Guest'))).toBe(false)
+  expect(seatOpen(at('HUMAN', '', 'DUELING'))).toBe(false)
 })
