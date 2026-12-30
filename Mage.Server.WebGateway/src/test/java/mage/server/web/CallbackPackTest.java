@@ -6,6 +6,7 @@ import mage.interfaces.callback.ClientCallback;
 import mage.interfaces.callback.ClientCallbackMethod;
 import mage.util.ManaUtil;
 import mage.view.GameClientMessage;
+import org.jboss.remoting.callback.Callback;
 import org.junit.jupiter.api.Test;
 
 import java.io.ObjectStreamClass;
@@ -57,6 +58,24 @@ class CallbackPackTest {
         GameClientMessage noView = new GameClientMessage(null, null, "text");
         assertThat(handler.read(ClientCallbackMethod.GAME_INFORM_PERSONAL, null, noView)).isNull();
         assertThat(handler.read(ClientCallbackMethod.GAME_ASK, null, noView)).isNull();
+    }
+
+    @Test
+    void anUpdateOlderThanTheQuestionOfItsGameIsLeftOut() throws Exception {
+        List<Integer> sent = new ArrayList<>();
+        WebCallbackHandler handler = new WebCallbackHandler(call -> sent.add(call.getMessageId()));
+        UUID game = UUID.randomUUID();
+        Object[][] calls = {{ClientCallbackMethod.USER_REQUEST_DIALOG, game, 28}, {ClientCallbackMethod.GAME_SELECT, game, 26}, {ClientCallbackMethod.GAME_UPDATE_AND_INFORM, game, 25},
+                {ClientCallbackMethod.GAME_UPDATE, UUID.randomUUID(), 24}, {ClientCallbackMethod.CHATMESSAGE, game, 23},
+                {ClientCallbackMethod.GAME_UPDATE, game, 27}};
+        for (Object[] c : calls) {
+            ClientCallback call = new ClientCallback((ClientCallbackMethod) c[0], (UUID) c[1], "x");
+            call.pack(null);
+            call.setMessageId((int) c[2]);
+            handler.handleCallbackOneway(new Callback(call), false);
+        }
+        // another game's update and a line of chat may come late
+        assertThat(sent).isEqualTo(List.of(28, 26, 24, 23, 27));
     }
 
     /** Other XMage servers and the original client have the class without a number of its own. */

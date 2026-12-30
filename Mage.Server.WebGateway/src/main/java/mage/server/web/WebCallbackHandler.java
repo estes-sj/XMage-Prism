@@ -10,6 +10,8 @@ import org.jboss.remoting.callback.AsynchInvokerCallbackHandler;
 import org.jboss.remoting.callback.Callback;
 import org.jboss.remoting.callback.HandleCallbackException;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -21,6 +23,9 @@ import java.util.function.Consumer;
 final class WebCallbackHandler implements AsynchInvokerCallbackHandler, ClientCallback.LocalReader {
 
     private final Consumer<ClientCallback> sink;
+
+    /** The number of the newest question of each game. The session sends one message at a time, so a plain map will do. */
+    private final Map<UUID, Integer> newestQuestion = new HashMap<>();
 
     WebCallbackHandler(Consumer<ClientCallback> sink) {
         this.sink = sink;
@@ -76,6 +81,14 @@ final class WebCallbackHandler implements AsynchInvokerCallbackHandler, ClientCa
             return;
         }
         ClientCallback call = (ClientCallback) payload;
+        // the session sends questions before the updates that wait. Such an older update would put an old board under the
+        // question, so it is left out, as upstream's client does
+        if (call.getMethod().getType() == ClientCallbackType.DIALOG && call.getMethod() != ClientCallbackMethod.USER_REQUEST_DIALOG) { // it has no board
+            newestQuestion.put(call.getObjectId(), call.getMessageId());
+        } else if (call.getMethod().getType() == ClientCallbackType.UPDATE
+                && call.getMessageId() < newestQuestion.getOrDefault(call.getObjectId(), 0)) {
+            return;
+        }
         // what read() left alone is zipped, as for the remoting transport
         call.decompressData();
         try {
