@@ -664,12 +664,14 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     if (!asked && now.trim() && now !== readyDeck()?.text && !SAMPLE_DECKS.some((d) => d.text === now)) return
     const known = MODES.some((m) => m.deckType === rules)
     // a sample keeps its place at the four large buttons, where the deck check explains what does not fit
-    if (!asked && known && now.trim() && now !== readyDeck()?.text) return
+    if (!asked && known && now.trim() && (now !== readyDeck()?.text || rules === deckType)) return
     setProblem(null)
     setGettingReady(true)
     try {
       if (!asked && known) return setStarter(SAMPLE_DECKS[isCommander(rules) ? 1 : 0].text)
-      const fits = !asked && !!now.trim() && (await rpc<{ deck: DeckPreview }>('deckPreview', { text: now, deckType: rules })).deck.valid
+      // the ready-made deck of another format gives way also where it is legal; with only other players it stays
+      const keep = !asked && !!now.trim() && (now !== readyDeck()?.text || rules === deckType)
+      const fits = keep && (await rpc<{ deck: DeckPreview }>('deckPreview', { text: now, deckType: rules })).deck.valid
       if (fits || run !== readyRun.current) return
       let made = await makeBotDeck(rules, 'precon', 0, colors)
       // "another" is another one, as far as the format has more in these colors

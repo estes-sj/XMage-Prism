@@ -178,7 +178,7 @@ test('a format button sets the game, its rules and seats, and a Brawl game start
   await formats.getByRole('button', { name: 'Pioneer' }).click()
   await formats.getByRole('button', { name: 'Fewer' }).click()
   await expect(formats.getByRole('button')).toHaveText(['Brawl', 'Momir Basic', 'Standard', 'Modern', 'Pauper', 'Pioneer', 'More…'])
-  await formats.getByRole('button', { name: 'Modern' }).click()
+  await formats.getByRole('button', { name: 'Modern', exact: true }).click()
   await expect(page.getByTestId('create-table')).toContainText('Modern vs 1 computer')
   await expect(page.getByRole('button', { name: 'Duel', exact: true })).toHaveAttribute('aria-pressed', 'false')
   await formats.getByRole('button', { name: 'Brawl' }).click()
@@ -230,6 +230,24 @@ test('a format button gives a new player a legal deck in the colors picked, and 
     await expect(page.getByTestId('create-table'), name).toBeEnabled()
     if (/Brawl|Modern/.test(name)) await shot(`ready-${name}`)
   }
+  // each format has its own; more players or a larger Commander game change no deck
+  await formats.getByRole('button', { name: 'Standard' }).click()
+  await expect(page.getByTestId('create-table')).toBeEnabled()
+  const standard = await text()
+  await ready.getByRole('group', { name: 'Players' }).getByRole('button', { name: '4' }).click()
+  await expect(page.getByTestId('create-table')).toContainText('Standard vs 3 computers')
+  await expect(page.getByTestId('create-table')).toBeEnabled()
+  expect(await text()).toBe(standard)
+  await formats.getByRole('button', { name: 'Modern', exact: true }).click()
+  await expect.poll(text).not.toBe(standard)
+  await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
+  await expect.poll(text).toContain('Krenko')
+  await ready.getByRole('button', { name: 'Get a ready-made deck' }).click()
+  await expect(ready.getByRole('button', { name: 'Another ready-made deck' })).toBeEnabled()
+  const precon = await text()
+  await page.getByRole('button', { name: 'Commander Free For All', exact: true }).click()
+  await expect(page.getByTestId('create-table')).toBeEnabled()
+  expect(await text()).toBe(precon)
   // Momir Basic: the lands follow the colors at once
   await formats.getByRole('button', { name: 'Momir Basic' }).click()
   // picked while the first deck is still being made
