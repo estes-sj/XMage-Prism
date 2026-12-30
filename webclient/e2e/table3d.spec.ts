@@ -524,6 +524,27 @@ test('an attacker dragged onto the opponent attacks them', async ({ page }) => {
   await expect.poll(answers).toEqual([mine, foe])
 })
 
+test('high detail shows the portrait frames of the seats round their portraits', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('xmage.force3d', '1') // also without a graphics card
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: true, frame: '' }, engine: {} }))
+  })
+  await page.goto('/#/demo/board?noprompt')
+  await page.waitForFunction(() => !!(window as any).__table3d, null, { timeout: 30_000 })
+  const shown = () => page.evaluate(() => !!(window as any).__table3d.screenOf('portrait-frame'))
+  expect(await shown()).toBe(false)
+  // the server passes on what the other player chose
+  const theirs = (frame: string) => page.evaluate((frame) => {
+    const store = (window as any).__xmageStore
+    const { game } = store.getState()
+    store.setState({ game: { ...game, looks: { [game.state.players.find((p: any) => !p.you).name]: { sleeve: '', mat: '', frame } } } })
+  }, frame)
+  await theirs('five')
+  await expect.poll(shown, { timeout: 20_000 }).toBe(true)
+  await theirs('')
+  await expect.poll(shown, { timeout: 20_000 }).toBe(false)
+})
+
 test('a locked camera is moved by the view buttons only, and free orbit unlocks it', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('xmage.force3d', '1') // also without a graphics card

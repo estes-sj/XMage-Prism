@@ -4,10 +4,12 @@
  */
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AdditiveBlending, CanvasTexture, Color, DoubleSide, ExtrudeGeometry, Object3D, Path, Quaternion, RepeatWrapping, ShapeGeometry, Shape, Vector3, type BufferGeometry, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Texture, type WebGLProgramParametersWithUniforms } from 'three'
+import { AdditiveBlending, CanvasTexture, Color, DoubleSide, ExtrudeGeometry, Object3D, Path, Quaternion, RepeatWrapping, ShapeGeometry, Shape, SRGBColorSpace, TextureLoader, Vector3, type BufferGeometry, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Texture, type WebGLProgramParametersWithUniforms } from 'three'
 import type { Card, Game, Player } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { motionOn } from '../../../lib/fx/useFx'
+import { frameUrl } from '../../../lib/frames'
+import { useSeatLook } from '../../../lib/seatLook'
 import { useSeatAvatar } from '../../../lib/seats'
 import { momentNow, momentOf, startMoment, swell } from './moment'
 import { running } from '../fx/runner'
@@ -383,9 +385,38 @@ export function Beads({ counters, w, h }: { counters: Card['counters']; w: numbe
   )
 }
 
+/** The ornate frame of a milestone round a portrait, behind it: the life, the name and the ring of a target stay on top. */
+function PortraitFrame({ url, dim }: { url: string; dim: boolean }) {
+  const [map, setMap] = useState<Texture | null>(null)
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    let made: Texture | null = null
+    let gone = false
+    new TextureLoader().load(url, (t) => {
+      if (gone) return t.dispose()
+      t.colorSpace = SRGBColorSpace
+      setMap((made = t))
+      invalidate()
+    })
+    return () => {
+      gone = true
+      setMap(null)
+      made?.dispose()
+    }
+  }, [url, invalidate])
+  // the hole in the picture, 84 of its 144 half pixels, meets the outer ring of the portrait, whose middle is a little up
+  return map && (
+    <mesh name="portrait-frame" position={[0, 0.195, -0.01]} raycast={() => null}>
+      <planeGeometry args={[2.86, 2.86]} />
+      <meshBasicMaterial map={map} color={dim ? '#555' : '#fff'} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  )
+}
+
 /** A player at the table: their picture in a ring of life, standing at the edge. It is also what you click to target them. */
 export function Portrait({ player, life, coming, dealt, x, z, border, onClick }: { /** the most combat damage one commander has dealt them, of the 21 that kill */ dealt: number; player: Player; /** what they have now: the old total until a strike lands */ life: number; /** combat damage on its way to them */ coming: number; x: number; z: number; border: string; onClick?: () => void }) {
   const src = useSeatAvatar()(player)
+  const frame = frameUrl(useSeatLook()(player).look.frame)
   const invalidate = useThree((s) => s.invalidate)
   const cursor = useCursor()
   const ref = useFacing()
@@ -476,7 +507,8 @@ export function Portrait({ player, life, coming, dealt, x, z, border, onClick }:
         <meshStandardMaterial color="#8a6420" metalness={0.7} roughness={0.35} />
       </mesh>
       {/* clear of its foot, so the name shows from any side */}
-      <group ref={ref} position-y={1.27}>
+      <group ref={ref} position-y={1.27} scale={frame ? 0.9 : 1}>
+        {frame && <PortraitFrame url={frame} dim={left} />}
         <mesh
           name={player.id}
           onClick={onClick ? (e) => (e.stopPropagation(), e.delta < DRAGGED && onClick()) : undefined}
