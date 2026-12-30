@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, type Group, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
 import { roofless } from './sky'
 import { Plumes } from './plumes'
-import { HAUNTS, RoomCat } from './cat'
+import { RoomPet } from './pet'
+import { HAUNTS } from './haunts'
 import { Flyers } from './flyers'
 import { Crowd } from './crowd'
 import { Ships } from './ships'
@@ -608,7 +609,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
         </group>
       ))}
       {(['bats', 'books'] as const).map((kind) => head.marks.some((m) => m.kind === kind) && <Flyers key={kind} kind={kind} uniforms={made.uniforms} />)}
-      {head.lamps && HAUNTS[arena] && <RoomCat arena={arena} uniforms={made.uniforms} lamps={head.lamps} pets={made.pokes.pets} live={live} />}
+      {head.lamps && HAUNTS[arena] && <RoomPet home={HAUNTS[arena]} uniforms={made.uniforms} lamps={head.lamps} pets={made.pokes.pets} live={live} />}
       {head.marks.some((m) => m.kind === 'spout') && <Plumes marks={head.marks} uniforms={made.uniforms} />}
       {head.marks.some((m) => m.kind === 'crowd') && [1, -1].map((z) => <group key={z} position-z={z < 0 ? 2 * CUT : 0} scale-z={z}><Crowd uniforms={made.uniforms} clear={CLEAR_VIEW} /></group>)}
       {arena === 'stardeck' && <Ships uniforms={made.uniforms} live={live} />}

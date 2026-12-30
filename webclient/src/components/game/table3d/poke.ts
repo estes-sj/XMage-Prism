@@ -1,4 +1,5 @@
 import { type Ray, Vector3, Vector4 } from 'three'
+import type { KinName } from './kin'
 import type { Mark } from '../arena/live'
 import { POKES } from '../arena/looks'
 import { stirred } from '../arena/stir'
@@ -54,7 +55,7 @@ const KNOCK: Record<string, Touch> = { foundry: 'clank', stardeck: 'clank', skyl
 
 type P3 = [number, number, number]
 export interface Thing {
-  kind: Mark['kind'] | 'thing' | 'cat'
+  kind: Mark['kind'] | 'thing' | KinName
   /** the number its quad has in the shader */
   seed: number
   /** where it is, in the room's own axes */
@@ -64,6 +65,9 @@ export interface Thing {
   sheet?: Vector3[]
   /** a creature with a life of its own: what a click does to it */
   touched?: () => void
+  sound?: Touch
+  /** hidden just now */
+  gone?: boolean
   /** what it turns around */
   around?: Vector3
 }
@@ -338,7 +342,7 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
       const airborne = flyers.flatMap((kind: Flyer) => flying(kind, now / 1000 + fled.value.x, fled.value.y).map((p, n): Thing => ({ kind, seed: -2 - n, at: new Vector3(...p), ball: 0.75 })))
         // shortcut: flyers.tsx hides those near the camera by their depth, which a ray does not know: near the edge of the screen a visible one may not answer
         .filter((f) => f.at.distanceTo(ray.origin) > from * 1.3)
-      const met = hitBy(ray, [...things.filter((t) => !under(t.at)), ...airborne, ...pets.filter((p) => p.at.distanceTo(ray.origin) > from)])
+      const met = hitBy(ray, [...things.filter((t) => !under(t.at)), ...airborne, ...pets.filter((p) => !p.gone && p.at.distanceTo(ray.origin) > from)])
       const way = ray.direction.x < 0 ? -1 : 1
       const hit = met && met.at.distanceTo(ray.origin) < (wall?.far ?? Infinity) + 1.2 ? met : wall?.loose ? null : stands(ray)
       if (!hit) {
@@ -351,7 +355,7 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
       const { thing } = hit
       if (thing.touched) {
         thing.touched()
-        return { kind: thing.kind, sound: 'purr' }
+        return { kind: thing.kind, sound: thing.sound }
       }
       const reach = REACH[thing.kind as Mark['kind']]!
       let at = FLAT.has(thing.kind as Mark['kind']) ? hit.at : (thing.around ?? thing.at)

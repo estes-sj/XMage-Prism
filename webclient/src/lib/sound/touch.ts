@@ -3,7 +3,7 @@ import { bench, even } from './answers'
 /*
  * What the things in a 3D room sound like when somebody clicks them. Made in the browser, as short and as quiet as the room.
  */
-const SECONDS = { whoosh: 1.7, puff: 0.8, plop: 1.1, blub: 1.2, cloth: 0.9, creak: 1.4, hum: 2.2, chime: 2.4, zap: 0.6, hiss: 1.8, bubble: 1.3, moan: 2.6, dig: 1.4, tick: 0.5, growl: 2.2, purr: 3.2, clang: 1.6, knock: 0.7, clank: 0.9, coins: 1.1, strum: 2.4 }
+const SECONDS = { whoosh: 1.7, puff: 0.8, plop: 1.1, blub: 1.2, cloth: 0.9, creak: 1.4, hum: 2.2, chime: 2.4, zap: 0.6, hiss: 1.8, bubble: 1.3, moan: 2.6, dig: 1.4, tick: 0.5, growl: 2.2, purr: 3.2, yip: 0.9, squeak: 0.6, skitter: 0.8, clang: 1.6, knock: 0.7, clank: 0.9, coins: 1.1, strum: 2.4 }
 export type Touch = keyof typeof SECONDS
 export const TOUCHES = Object.keys(SECONDS) as Touch[]
 
@@ -88,6 +88,25 @@ export function touch(kind: Touch, rate: number, random = Math.random): Float32A
       band(() => 620, 0.7, (t) => 0.35 * whole(t) * breath(t) * beat(t))
       break
     }
+    case 'yip':
+      // two short barks, high and hoarse
+      for (const [from, high] of [[0.02, 1], [0.27, 1.12]]) {
+        const bark = swell(0.012, 0.07, from)
+        const fall = (t: number) => high * (1 + 0.55 * Math.exp(-Math.max(0, t - from) / 0.03))
+        voice((t) => 520 * fall(t), [1, 0.6, 0.45, 0.25], scaled(0.6, bark))
+        band((t) => 1500 * fall(t), 1.2, scaled(0.8, bark))
+      }
+      break
+    case 'squeak':
+      for (const from of [0.01, 0.14, 0.22]) voice((t) => 2700 + 900 * Math.sin(Math.min(Math.PI, Math.max(0, t - from) * 40)), [1, 0.2], scaled(0.5, swell(0.008, 0.035, from)))
+      break
+    case 'skitter':
+      // small claws on stone, faster and then gone
+      for (let n = 0, at = 0.02; n < 14; n++, at += 0.045 + 0.02 * random()) {
+        const from = at
+        band(() => 2300 + 260 * (n % 3), 0.6, scaled(1 - n / 16, swell(0.002, 0.008, from)))
+      }
+      break
     case 'clang':
       bell(523, [[1, 1], [2.32, 0.7], [3.85, 0.5], [5.1, 0.3]], 0, 0.4)
       band(() => 3200, 1, scaled(0.5, swell(0.001, 0.02)))
