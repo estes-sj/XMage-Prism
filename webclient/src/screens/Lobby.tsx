@@ -4,7 +4,7 @@ import { RecordPage } from './lobby/RecordPage'
 import { Shelf } from './lobby/Shelf'
 import { lessonsSeen, seeLessons } from '../demo/lessonsSeen'
 import { WhatsChanged } from './lobby/WhatsChanged'
-import { useDiscordUrl, useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
+import { PATREON_URL, useDiscordUrl, useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
 import { useFlip } from '../lib/useFlip'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { TOUCH } from '../lib/touch'
@@ -1185,6 +1185,9 @@ function UserMenu({ onAccount, onRecord }: { onAccount: () => void; onRecord: ()
             Analytics
           </button>
         )}
+        <button role="menuitem" onClick={pick(() => window.open(PATREON_URL, '_blank', 'noopener'))} data-testid="patreon-button">
+          Support us on Patreon
+        </button>
         <button role="menuitem" onClick={pick(() => useUi.getState().setAboutOpen(true))}>
           About XMage Prism
         </button>

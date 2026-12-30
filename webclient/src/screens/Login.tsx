@@ -1,6 +1,6 @@
 import { Spinner } from '../components/Loading'
 import { useEffect, useRef, useState } from 'react'
-import { COFFEE_URL, useDiscordUrl, useDocsUrl, useSignInPlaces, useTrailerUrl, useTurnstileKey } from '../lib/useDocs'
+import { COFFEE_URL, PATREON_URL, useDiscordUrl, useDocsUrl, useSignInPlaces, useTrailerUrl, useTurnstileKey } from '../lib/useDocs'
 import { Modal } from '../components/game/Modal'
 import { Turnstile } from '../components/Turnstile'
 import { imageCandidates } from '../images/resolver'
@@ -405,6 +405,10 @@ export function Login() {
             </a>
           )}
           {discord && ' · '}
+          <a href={PATREON_URL} target="_blank" rel="noopener noreferrer">
+            Patreon
+          </a>
+          {' · '}
           <a href={COFFEE_URL} target="_blank" rel="noopener noreferrer">
             Buy me a coffee
           </a>

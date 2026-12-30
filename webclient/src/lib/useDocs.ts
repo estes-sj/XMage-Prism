@@ -57,7 +57,8 @@ function loadConfig(): Promise<ServerConfig> {
   return loaded
 }
 
-/** The project's tip jar, linked on the login page and in About. */
+/** Where people can support the project, linked on the login page and in About; Patreon also in the user menu. */
+export const PATREON_URL = 'https://www.patreon.com/xmageprism'
 export const COFFEE_URL = 'https://buymeacoffee.com/samuelestem'
 
 /** The words Wizards' Fan Content Policy asks for. */
