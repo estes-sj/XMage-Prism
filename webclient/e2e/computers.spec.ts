@@ -1,5 +1,6 @@
 import { expect, test } from './test'
 import { login, uniqueName } from './helpers'
+import { FORMATS } from '../src/lib/formats'
 
 // Commander brackets for the computers' decks, each computer's own settings and saved presets.
 test.describe.configure({ timeout: 180_000 })
@@ -151,44 +152,37 @@ test('computers get made-up names and an AI tag in the game', async ({ page }) =
 test('a random deck for a computer is legal in formats with their own cards', async ({ page }) => {
   await login(page, uniqueName('fmt'))
   // refused with an error when no legal deck comes out
-  for (const deckType of ['Constructed - Standard', 'Constructed - Modern', 'Constructed - Pauper', 'Constructed - Premodern', 'Variant Magic - Brawl', 'Variant Magic - Tiny Leaders', 'Variant Magic - Momir Basic', 'Variant Magic - Penny Dreadful Commander', 'Variant Magic - Duel Commander']) {
+  for (const deckType of ['Variant Magic - Oathbreaker', 'Constructed - Standard', 'Constructed - Modern', 'Constructed - Pauper', 'Constructed - Premodern', 'Variant Magic - Brawl', 'Variant Magic - Tiny Leaders', 'Variant Magic - Momir Basic', 'Variant Magic - Penny Dreadful Commander', 'Variant Magic - Duel Commander']) {
     const made = await page.evaluate(async (deckType) => {
       const { rpc } = (globalThis as unknown as { __xmageStore: { getState: () => { rpc: (m: string, p: object) => Promise<{ deck: { text: string } }> } } }).__xmageStore.getState()
-      const { deck } = await rpc('botDeck', { deckType, source: 'precon', bracket: 0, colors: '' })
+      const { deck } = await rpc('botDeck', { deckType, source: 'random', bracket: 0, colors: '' })
       return deck.text
     }, deckType)
     expect(made, deckType).toContain('[')
   }
 })
 
-test('a format button sets the game, its rules and seats, and a Brawl game starts against a random deck', async ({ page }) => {
+test('a format button sets the game, its rules and seats, and a Brawl game starts', async ({ page }) => {
   await login(page, uniqueName('fmt'))
   const formats = page.getByTestId('formats')
-  const deckType = 'Variant Magic - Brawl'
-  // a deck for me from the same generator the computers use
-  await page.evaluate(async (deckType) => {
-    const s = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState()
-    const options = { colors: 'XX', format: `type:${deckType}`, size: 60, singleton: true, artifacts: false, nonBasicLands: false, colorless: false, commander: true, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' }
-    const { deck } = await s.rpc('deckGenerate', { options })
-    const text = (list: { name: string; count: number }[]) => list.map((c) => `${c.count} ${c.name}`).join('\n')
-    s.setDeckText(`${text(deck.main)}\n\n${text(deck.sideboard)}`)
-  }, deckType)
-  await formats.getByRole('button', { name: 'Brawl Free For All' }).click()
-  await expect(page.getByTestId('create-table')).toContainText('Brawl Free For All vs 3 computers')
-  await expect(page.getByTestId('new-game')).toContainText('3 computers · skill 4 · random deck')
+  const ready = page.getByTestId('ready-deck')
+  await expect(formats.getByRole('button')).toHaveText(['Brawl', 'Momir Basic', 'Standard', 'Modern', 'Pauper', 'More…'])
+  await formats.getByRole('button', { name: 'Brawl' }).click()
+  await expect(ready).toContainText('led by a legendary creature')
+  await ready.getByRole('group', { name: 'Players' }).getByRole('button', { name: '4' }).click()
+  await expect(page.getByTestId('create-table')).toContainText('Brawl vs 3 computers')
+  await expect(page.getByTestId('new-game')).toContainText('3 computers · skill 4 · ready-made deck')
   // every format is one the server knows, and one picked behind More stays in view
   await formats.getByRole('button', { name: 'More…' }).click()
-  await expect(formats.getByRole('button')).toHaveCount(14)
-  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-more.png` })
-  await formats.getByRole('button', { name: 'Pauper' }).click()
+  await expect(formats.getByRole('button')).toHaveCount(FORMATS.length + 1)
+  await formats.getByRole('button', { name: 'Pioneer' }).click()
   await formats.getByRole('button', { name: 'Fewer' }).click()
-  await expect(formats.getByRole('button')).toHaveText(['Brawl', 'Brawl Free For All', 'Standard', 'Modern', 'Pauper', 'More…'])
-  await formats.getByRole('button', { name: 'Modern' }).click()
+  await expect(formats.getByRole('button')).toHaveText(['Brawl', 'Momir Basic', 'Standard', 'Modern', 'Pauper', 'Pioneer', 'More…'])
+  await formats.getByRole('button', { name: 'Modern', exact: true }).click()
   await expect(page.getByTestId('create-table')).toContainText('Modern vs 1 computer')
   await expect(page.getByRole('button', { name: 'Duel', exact: true })).toHaveAttribute('aria-pressed', 'false')
-  await formats.getByRole('button', { name: 'Brawl', exact: true }).click()
-  await expect(formats.getByRole('button', { name: 'Brawl', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-formats.png` })
+  await formats.getByRole('button', { name: 'Brawl' }).click()
+  await expect(formats.getByRole('button', { name: 'Brawl' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
 })
@@ -219,4 +213,58 @@ test('Play stays locked until the game is there, so a second press makes no seco
     return getState().tables.filter((t) => t.name.includes(n)).length
   }, name)
   expect(games).toBe(1)
+})
+
+test('a format button gives a new player a legal deck in the colors picked, and leaves a deck of their own alone', async ({ page }) => {
+  test.setTimeout(180_000)
+  await login(page, uniqueName('ready'))
+  const formats = page.getByTestId('formats')
+  const ready = page.getByTestId('ready-deck')
+  const shot = (n: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${n}-${page.viewportSize()!.width}.png` }) : undefined)
+  const text = () => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => { deckText: string } } }).__xmageStore.getState().deckText)
+  await formats.getByRole('button', { name: 'More…' }).click()
+  for (const { name, about } of FORMATS) {
+    await formats.getByRole('button', { name, exact: true }).click()
+    await expect(ready).toContainText(about)
+    await expect(page.getByTestId('deck-card').locator('.deck-valid.ok'), name).toContainText(`Valid for ${name}`, { timeout: 30_000 })
+    await expect(page.getByTestId('create-table'), name).toBeEnabled()
+    if (/Brawl|Modern/.test(name)) await shot(`ready-${name}`)
+  }
+  // each format has its own; more players or a larger Commander game change no deck
+  await formats.getByRole('button', { name: 'Standard' }).click()
+  await expect(page.getByTestId('create-table')).toBeEnabled()
+  const standard = await text()
+  await ready.getByRole('group', { name: 'Players' }).getByRole('button', { name: '4' }).click()
+  await expect(page.getByTestId('create-table')).toContainText('Standard vs 3 computers')
+  await expect(page.getByTestId('create-table')).toBeEnabled()
+  expect(await text()).toBe(standard)
+  await formats.getByRole('button', { name: 'Modern', exact: true }).click()
+  await expect.poll(text).not.toBe(standard)
+  await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
+  await expect.poll(text).toContain('Krenko')
+  await ready.getByRole('button', { name: 'Get a ready-made deck' }).click()
+  await expect(ready.getByRole('button', { name: 'Another ready-made deck' })).toBeEnabled()
+  const precon = await text()
+  await page.getByRole('button', { name: 'Commander Free For All', exact: true }).click()
+  await expect(page.getByTestId('create-table')).toBeEnabled()
+  expect(await text()).toBe(precon)
+  // Momir Basic: the lands follow the colors at once
+  await formats.getByRole('button', { name: 'Momir Basic' }).click()
+  // picked while the first deck is still being made
+  await ready.getByRole('button', { name: 'Blue' }).click()
+  await ready.getByRole('button', { name: 'Green' }).click()
+  await expect.poll(text).toMatch(/30 .*Island[\s\S]*30 .*Forest/)
+  await expect(page.getByTestId('deck-card').locator('.deck-valid.ok')).toBeVisible()
+  await shot('ready-momir')
+  // back at a large button the sample is back, and a deck of my own stays
+  await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
+  await expect.poll(text).toContain('Krenko')
+  await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => { setDeckText: (t: string) => void } } }).__xmageStore.getState().setDeckText('60 Mountain\n1 Shock'))
+  await formats.getByRole('button', { name: 'Momir Basic' }).click()
+  await expect(page.getByTestId('deck-fix')).toBeVisible()
+  expect(await text()).toBe('60 Mountain\n1 Shock')
+  await ready.getByRole('button', { name: 'Get a ready-made deck' }).click()
+  await expect.poll(text).toMatch(/30 .*Island/)
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
 })

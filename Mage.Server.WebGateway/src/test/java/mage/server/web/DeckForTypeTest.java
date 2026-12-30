@@ -38,10 +38,31 @@ class DeckForTypeTest {
 
     @Test
     void aRandomDeckHasTheSizeOfItsFormat() {
-        assertThat(WebSession.randomOptions("Constructed - Canadian Highlander")).extracting("size", "singleton", "commander").containsExactly(100, true, false);
-        assertThat(WebSession.randomOptions("Constructed - Australian Highlander")).extracting("size", "singleton").containsExactly(60, true);
-        assertThat(WebSession.randomOptions("Constructed - Modern")).extracting("size", "singleton").containsExactly(60, false);
-        assertThat(WebSession.randomOptions("Variant Magic - Brawl")).extracting("size", "commander").containsExactly(60, true);
-        assertThat(WebSession.randomOptions("Variant Magic - Tiny Leaders")).extracting("size", "commander").containsExactly(50, true);
+        assertThat(WebSession.randomOptions("Constructed - Canadian Highlander", "")).extracting("size", "singleton", "commander").containsExactly(100, true, false);
+        assertThat(WebSession.randomOptions("Constructed - Australian Highlander", "")).extracting("size", "singleton").containsExactly(60, true);
+        assertThat(WebSession.randomOptions("Constructed - Modern", "")).extracting("size", "singleton").containsExactly(60, false);
+        assertThat(WebSession.randomOptions("Variant Magic - Brawl", "")).extracting("size", "commander").containsExactly(60, true);
+        assertThat(WebSession.randomOptions("Variant Magic - Tiny Leaders", "")).extracting("size", "commander").containsExactly(50, true);
+    }
+
+    @Test
+    void aMomirDeckHas60LandsOfTheChosenColors() {
+        assertThat(WebSession.momirLands("")).isEqualTo("12 Plains\n12 Island\n12 Swamp\n12 Mountain\n12 Forest");
+        assertThat(WebSession.momirLands("UBG")).isEqualTo("20 Island\n20 Swamp\n20 Forest");
+        assertThat(WebSession.momirLands("R")).isEqualTo("60 Mountain");
+    }
+
+    @Test
+    void everyReadyMadeDeckHas60CardsAndNoDoubleInASingletonFormat() {
+        var lists = BotDecks.readyLists();
+        assertThat(lists).containsKeys("Standard", "Modern", "Pioneer", "Pauper", "Legacy", "Premodern", "Brawl", "Oathbreaker");
+        lists.forEach((format, decks) -> decks.forEach((name, text) -> {
+            var lines = text.lines().map(l -> l.replaceFirst("^SB: ", "")).toList();
+            assertThat(lines).as(name).allMatch(l -> l.matches("\\d+ .+")).doesNotHaveDuplicates();
+            assertThat(lines.stream().mapToInt(l -> Integer.parseInt(l.split(" ")[0])).sum()).as(format + " " + name).isEqualTo(60);
+            if (format.equals("Brawl") || format.equals("Oathbreaker")) {
+                assertThat(lines).as(name).allMatch(l -> l.startsWith("1 ") || l.matches("\\d+ (Plains|Island|Swamp|Mountain|Forest)"));
+            }
+        }));
     }
 }

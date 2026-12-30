@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { FAN_NOTICE, useContact, useDiscordUrl } from '../lib/useDocs'
 
 /** the day the words below last changed; a change players should hear of also goes into lib/legal.ts */
-const DATE = 'December 29, 2026'
+const DATE = 'December 30, 2026'
 
 /** Who to write to: the server's SERVER_CONTACT, or the Feedback dialog, which a guest can use too. */
 function Contact() {

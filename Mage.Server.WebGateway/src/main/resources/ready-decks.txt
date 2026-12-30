@@ -1,0 +1,182 @@
+# Ready-made decks for the lobby's format buttons and the computer players, read by BotDecks.
+# "== format | name", then the cards with "; " between them, lines are joined. After SB: comes the commander,
+# or the oathbreaker and its spell. A deck the format's rules refuse, say after a ban, is left out by the server.
+
+== Standard | Elf Army
+4 Llanowar Elves; 4 Dwynen's Elite; 4 Elvish Archdruid; 4 Beast-Kin Ranger; 4 Elfsworn Giant; 2 Dwynen, Gilt-Leaf Daen
+4 Elvish Regrower; 2 Reclamation Sage; 4 Bushwhack; 3 Overrun; 3 Giant Growth; 22 Forest
+== Standard | Goblin Rush
+4 Fanatical Firebrand; 4 Searslicer Goblin; 4 Goblin Boarders; 4 Battlesong Berserker; 4 Krenko, Mob Boss; 4 Courageous Goblin
+4 Goblin Surprise; 4 Burst Lightning; 4 Boltwave; 2 Goblin Negotiation; 22 Mountain
+== Standard | Vampire Feast
+4 Vampire Nighthawk; 4 Vengeful Bloodwitch; 4 Stromkirk Bloodthief; 4 High-Society Hunter; 3 Bloodthirsty Conqueror
+4 Vampire Gourmand; 4 Marauding Blight-Priest; 4 Hero's Downfall; 4 Stab; 1 Rune-Scarred Demon; 24 Swamp
+== Standard | Angels and Lifegain
+4 Healer's Hawk; 4 Savannah Lions; 4 Ajani's Pridemate; 4 Youthful Valkyrie; 4 Dazzling Angel; 4 Vanguard Seraph
+4 Serra Angel; 2 Giada, Font of Hope; 4 Banishing Light; 2 Valkyrie's Call; 24 Plains
+== Standard | Sky Raiders
+4 Spectral Sailor; 4 Mischievous Mystic; 4 Clinquant Skymage; 4 Brineborn Cutthroat; 4 Icewind Elemental; 3 Skyship Buccaneer
+4 Bigfin Bouncer; 2 High Fae Trickster; 4 Essence Scatter; 3 Run Away Together; 24 Island
+== Standard | Dragonfire
+4 Abrade; 4 Burst Lightning; 4 Brazen Scourge; 3 Firespitter Whelp; 4 Shivan Dragon; 2 Twinflame Tyrant; 4 Llanowar Elves
+4 Ruby, Daring Tracker; 3 Scavenging Ooze; 4 Bushwhack; 12 Mountain; 8 Forest; 4 Rugged Highlands
+
+== Modern | Burn
+4 Goblin Guide; 4 Monastery Swiftspear; 4 Eidolon of the Great Revel; 4 Lightning Bolt; 4 Lava Spike; 4 Rift Bolt; 4 Searing Blaze
+4 Skullcrack; 4 Skewer the Critics; 4 Light Up the Stage; 20 Mountain
+== Modern | Merfolk
+4 Aether Vial; 4 Silvergill Adept; 4 Lord of Atlantis; 4 Master of the Pearl Trident; 4 Merfolk Trickster; 4 Harbinger of the Tides
+4 Merrow Reejerey; 4 Cursecatcher; 3 Master of Waves; 3 Dismember; 2 Mutavault; 20 Island
+== Modern | Elves
+4 Llanowar Elves; 4 Elvish Mystic; 4 Heritage Druid; 4 Nettle Sentinel; 4 Elvish Archdruid; 4 Dwynen's Elite; 4 Elvish Visionary
+4 Ezuri, Renegade Leader; 4 Collected Company; 2 Overrun; 4 Imperious Perfect; 18 Forest
+== Modern | Soul Sisters
+4 Soul Warden; 4 Soul's Attendant; 4 Ajani's Pridemate; 4 Serra Ascendant; 4 Martyr of Sands; 4 Ranger of Eos; 4 Path to Exile
+4 Honor of the Pure; 4 Spectral Procession; 2 Archangel of Thune; 22 Plains
+== Modern | Zombies
+4 Gravecrawler; 4 Diregraf Ghoul; 4 Death Baron; 4 Lord of the Accursed; 4 Cryptbreaker; 4 Geralf's Messenger; 4 Undead Augur
+4 Fatal Push; 4 Go for the Throat; 2 Gray Merchant of Asphodel; 22 Swamp
+== Modern | Boros Heroes
+4 Champion of the Parish; 4 Thalia's Lieutenant; 4 Adanto Vanguard; 4 Boros Charm; 4 Lightning Helix; 4 Lightning Bolt
+4 Figure of Destiny; 4 Goblin Guide; 4 Path to Exile; 2 Ajani Vengeant; 4 Sacred Foundry; 4 Inspiring Vantage; 4 Battlefield Forge
+5 Plains; 5 Mountain
+
+== Pioneer | Red Deck Wins
+4 Monastery Swiftspear; 4 Soul-Scar Mage; 4 Eidolon of the Great Revel; 4 Bonecrusher Giant; 4 Goblin Chainwhirler; 4 Play with Fire
+4 Wild Slash; 4 Lightning Strike; 4 Skewer the Critics; 2 Torbran, Thane of Red Fell; 22 Mountain
+== Pioneer | Mono Black Devotion
+4 Knight of the Ebon Legion; 4 Gifted Aetherborn; 4 Nightveil Specter; 4 Gray Merchant of Asphodel; 4 Bloodsoaked Champion
+2 Erebos, God of the Dead; 4 Thoughtseize; 4 Fatal Push; 4 Hero's Downfall; 2 Read the Bones; 24 Swamp
+== Pioneer | Mono Green Stompy
+4 Llanowar Elves; 4 Elvish Mystic; 4 Pelt Collector; 4 Steel Leaf Champion; 4 Kalonian Tusker; 4 Polukranos, World Eater
+4 Ghalta, Primal Hunger; 4 Aspect of Hydra; 4 Lovestruck Beast; 2 Surrak, the Hunt Caller; 22 Forest
+== Pioneer | White Weenie
+4 Thraben Inspector; 4 Adanto Vanguard; 4 Venerated Loxodon; 4 Benalish Marshal; 4 Thalia's Lieutenant; 4 Brave the Elements
+4 Adeline, Resplendent Cathar; 4 History of Benalia; 4 Declaration in Stone; 2 Archangel Avacyn; 22 Plains
+== Pioneer | Blue Spirits
+4 Mausoleum Wanderer; 4 Spectral Sailor; 4 Rattlechains; 4 Supreme Phantom; 4 Empyrean Eagle; 4 Selfless Spirit; 4 Brazen Borrower
+4 Spell Queller; 3 Essence Scatter; 4 Hallowed Fountain; 4 Glacial Fortress; 11 Island; 6 Plains
+
+== Pauper | Burn
+4 Voldaren Epicure; 4 Ghitu Lavarunner; 4 Keldon Marauders; 4 Thermo-Alchemist; 4 Lightning Bolt; 4 Chain Lightning; 4 Lava Spike
+4 Rift Bolt; 4 Skewer the Critics; 4 Fireblast; 20 Mountain
+== Pauper | Elves
+4 Llanowar Elves; 4 Elvish Mystic; 4 Fyndhorn Elves; 4 Priest of Titania; 4 Elvish Vanguard; 4 Timberwatch Elf; 4 Wellwisher
+4 Lys Alana Huntmaster; 4 Quirion Ranger; 4 Vines of Vastwood; 2 Winding Way; 18 Forest
+== Pauper | White Weenie
+4 Thraben Inspector; 4 Doomed Traveler; 4 Squadron Hawk; 4 Battle Screech; 4 Guardians' Pledge; 4 Kor Skyfisher; 4 Attended Knight
+4 Journey to Nowhere; 4 Leonin Skyhunter; 2 Raffine's Informant; 22 Plains
+== Pauper | Mono Black Control
+4 Chittering Rats; 4 Gray Merchant of Asphodel; 4 Phyrexian Rager; 4 Gurmag Angler; 4 Cuombajj Witches; 4 Sign in Blood
+4 Snuff Out; 4 Cast Down; 4 Chainer's Edict; 24 Swamp
+== Pauper | Blue Tempo
+4 Delver of Secrets; 4 Spellstutter Sprite; 4 Mulldrifter; 4 Moon-Circuit Hacker; 4 Counterspell; 4 Preordain; 4 Ponder
+4 Snap; 4 Vapor Snag; 4 Faerie Seer; 20 Island
+
+== Legacy | Goblins
+4 Goblin Lackey; 4 Mogg War Marshal; 4 Goblin Piledriver; 4 Goblin Warchief; 4 Goblin Matron; 4 Goblin Ringleader; 4 Gempalm Incinerator
+4 Lightning Bolt; 2 Siege-Gang Commander; 2 Krenko, Mob Boss; 4 Aether Vial; 20 Mountain
+== Legacy | Merfolk
+4 Aether Vial; 4 Force of Will; 4 Daze; 4 Silvergill Adept; 4 Lord of Atlantis; 4 Master of the Pearl Trident; 4 Cursecatcher
+4 Merrow Reejerey; 4 True-Name Nemesis; 4 Mutavault; 20 Island
+== Legacy | Elves
+4 Llanowar Elves; 4 Fyndhorn Elves; 4 Priest of Titania; 4 Heritage Druid; 4 Nettle Sentinel; 4 Elvish Archdruid; 4 Elvish Visionary
+4 Green Sun's Zenith; 4 Craterhoof Behemoth; 2 Ezuri, Renegade Leader; 2 Gaea's Cradle; 4 Imperious Perfect; 16 Forest
+== Legacy | Death and Taxes
+4 Thalia, Guardian of Thraben; 4 Mother of Runes; 4 Stoneforge Mystic; 4 Flickerwisp; 4 Phyrexian Revoker; 4 Swords to Plowshares
+4 Aether Vial; 1 Umezawa's Jitte; 1 Batterskull; 4 Serra Avenger; 4 Wasteland; 22 Plains
+== Legacy | Pox and Rats
+4 Dark Confidant; 4 Hymn to Tourach; 4 Thoughtseize; 4 Bitterblossom; 4 Gatekeeper of Malakir; 4 Vampire Nighthawk; 4 Fatal Push
+4 Snuff Out; 4 Gurmag Angler; 24 Swamp
+
+== Premodern | Goblins
+4 Goblin Lackey; 4 Mogg Fanatic; 4 Goblin Piledriver; 4 Goblin Warchief; 4 Goblin Matron; 4 Goblin Ringleader; 4 Gempalm Incinerator
+4 Siege-Gang Commander; 4 Lightning Bolt; 2 Goblin Sharpshooter; 22 Mountain
+== Premodern | Elves
+4 Llanowar Elves; 4 Fyndhorn Elves; 4 Priest of Titania; 4 Wirewood Symbiote; 4 Wellwisher; 4 Elvish Champion; 4 Timberwatch Elf
+4 Deranged Hermit; 4 Overrun; 4 Giant Growth; 20 Forest
+== Premodern | White Weenie
+4 Savannah Lions; 4 Soltari Priest; 4 Soltari Monk; 4 Silver Knight; 4 White Knight; 4 Crusade; 4 Swords to Plowshares; 4 Empyrial Armor
+4 Exalted Angel; 2 Disenchant; 22 Plains
+== Premodern | Black Knights
+4 Black Knight; 4 Carnophage; 4 Hypnotic Specter; 4 Phyrexian Negator; 4 Nantuko Shade; 4 Phyrexian Rager; 4 Duress
+4 Smother; 4 Diabolic Edict; 24 Swamp
+== Premodern | Sea Fliers
+4 Cloud Sprite; 4 Spiketail Hatchling; 4 Rishadan Airship; 4 Air Elemental; 4 Man-o'-War; 4 Thieving Magpie; 4 Counterspell
+4 Mana Leak; 4 Impulse; 24 Island
+== Premodern | Green Stompy
+4 Llanowar Elves; 4 River Boa; 4 Albino Troll; 4 Blastoderm; 4 Rancor; 4 Giant Growth; 4 Wild Mongrel; 4 Pouncing Jaguar
+4 Call of the Herd; 2 Silvos, Rogue Elemental; 22 Forest
+
+== Brawl | Lathril's Elves
+1 Llanowar Elves; 1 Dwynen's Elite; 1 Elvish Archdruid; 1 Dwynen, Gilt-Leaf Daen; 1 Beast-Kin Ranger; 1 Elfsworn Giant
+1 Elvish Regrower; 1 Reclamation Sage; 1 Scavenging Ooze; 1 Mossborn Hydra; 1 Vampire Nighthawk; 1 Rune-Scarred Demon
+1 Burglar Rat; 1 Infestation Sage; 1 Vengeful Bloodwitch; 1 Diregraf Ghoul; 1 Reassembling Skeleton; 1 Solemn Simulacrum
+1 Hero's Downfall; 1 Bake into a Pie; 1 Eaten Alive; 1 Stab; 1 Bushwhack; 1 Bite Down; 1 Overrun; 1 Garruk's Uprising
+1 Phyrexian Arena; 1 Exsanguinate; 1 Swiftfoot Boots; 1 Heraldic Banner; 1 Grow from the Ashes; 1 Vivien Reid; 1 Gnarlid Colony
+1 Wary Thespian; 1 Crypt Feaster; 1 Jungle Hollow; 1 Evolving Wilds; 12 Forest; 10 Swamp; SB: 1 Lathril, Blade of the Elves
+== Brawl | Krenko's Horde
+1 Fanatical Firebrand; 1 Searslicer Goblin; 1 Goblin Boarders; 1 Battlesong Berserker; 1 Courageous Goblin; 1 Frenzied Goblin
+1 Goblin Surprise; 1 Goblin Negotiation; 1 Burst Lightning; 1 Boltwave; 1 Abrade; 1 Shivan Dragon; 1 Drakuseth, Maw of Flames
+1 Twinflame Tyrant; 1 Firespitter Whelp; 1 Brazen Scourge; 1 Gorehorn Raider; 1 Axgard Cavalry; 1 Firebrand Archer
+1 Kellan, Planar Trailblazer; 1 Flamewake Phoenix; 1 Etali, Primal Storm; 1 Chandra, Flameshaper; 1 Slumbering Cerberus
+1 Spitfire Lagac; 1 Strongbox Raider; 1 Slagstorm; 1 Fiery Annihilation; 1 Thrill of Possibility; 1 Swiftfoot Boots
+1 Heraldic Banner; 1 Solemn Simulacrum; 1 Banner of Kinship; 1 Sower of Chaos; 1 Crackling Cyclops; 24 Mountain; SB: 1 Krenko, Mob Boss
+== Brawl | Giada's Angels
+1 Healer's Hawk; 1 Savannah Lions; 1 Youthful Valkyrie; 1 Dazzling Angel; 1 Vanguard Seraph; 1 Serra Angel; 1 Exemplar of Light
+1 Angel of Finality; 1 Herald of Eternal Dawn; 1 Valkyrie's Call; 1 Ajani's Pridemate; 1 Helpful Hunter; 1 Felidar Savior
+1 Inspiring Paladin; 1 Hare Apparent; 1 Dauntless Veteran; 1 Cathar Commando; 1 Skyknight Squire; 1 Prideful Parent
+1 Mischievous Pup; 1 Crystal Barricade; 1 Sun-Blessed Healer; 1 Squad Rallier; 1 Banishing Light; 1 Day of Judgment
+1 Stroke of Midnight; 1 Luminous Rebuke; 1 Joust Through; 1 Authority of the Consuls; 1 Ajani, Caller of the Pride
+1 Celestial Armor; 1 Swiftfoot Boots; 1 Heraldic Banner; 1 Solemn Simulacrum; 1 Arahbo, the First Fang; 24 Plains
+SB: 1 Giada, Font of Hope
+== Brawl | Koma's Deep
+1 Llanowar Elves; 1 Scavenging Ooze; 1 Mossborn Hydra; 1 Reclamation Sage; 1 Ghalta, Primal Hunger; 1 Quilled Greatwurm
+1 Tatyova, Benthic Druid; 1 Zimone, Paradox Sculptor; 1 Spectral Sailor; 1 Brineborn Cutthroat; 1 Skyship Buccaneer
+1 High Fae Trickster; 1 Sphinx of Forgotten Lore; 1 Grappling Kraken; 1 Icewind Elemental; 1 Bigfin Bouncer; 1 Cephalid Inkmage
+1 Loot, Exuberant Explorer; 1 Wary Thespian; 1 Affectionate Indrik; 1 Gnarlid Colony; 1 Cackling Prowler; 1 Solemn Simulacrum
+1 Essence Scatter; 1 Refute; 1 Bushwhack; 1 Bite Down; 1 Run Away Together; 1 Think Twice; 1 Grow from the Ashes
+1 Garruk's Uprising; 1 Vivien Reid; 1 Kiora, the Rising Tide; 1 Imprisoned in the Moon; 1 Heraldic Banner
+1 Thornwood Falls; 1 Evolving Wilds; 12 Forest; 10 Island; SB: 1 Koma, World-Eater
+== Brawl | Tinybones' Thieves
+1 Burglar Rat; 1 Infestation Sage; 1 Diregraf Ghoul; 1 Reassembling Skeleton; 1 Vampire Nighthawk; 1 Vengeful Bloodwitch
+1 Stromkirk Bloodthief; 1 High-Society Hunter; 1 Bloodthirsty Conqueror; 1 Marauding Blight-Priest; 1 Vampire Gourmand
+1 Rune-Scarred Demon; 1 Abyssal Harvester; 1 Arbiter of Woe; 1 Billowing Shriekmass; 1 Crypt Feaster; 1 Gutless Plunderer
+1 Hungry Ghoul; 1 Tragic Banshee; 1 Zul Ashur, Lich Lord; 1 Vampire Soulcaller; 1 Soul-Shackled Zombie; 1 Solemn Simulacrum
+1 Hero's Downfall; 1 Bake into a Pie; 1 Eaten Alive; 1 Stab; 1 Pilfer; 1 Phyrexian Arena; 1 Exsanguinate; 1 Zombify
+1 Liliana, Dreadhorde General; 1 Swiftfoot Boots; 1 Heraldic Banner; 1 Seeker's Folly; 24 Swamp; SB: 1 Tinybones, Bauble Burglar
+
+== Oathbreaker | Chandra's Fire
+1 Lightning Bolt; 1 Chain Lightning; 1 Burst Lightning; 1 Searing Spear; 1 Incinerate; 1 Shock; 1 Magma Jet; 1 Stoke the Flames
+1 Fireblast; 1 Skewer the Critics; 1 Goblin Guide; 1 Monastery Swiftspear; 1 Young Pyromancer; 1 Goblin Chieftain; 1 Mogg War Marshal
+1 Krenko, Mob Boss; 1 Siege-Gang Commander; 1 Goblin Rabblemaster; 1 Hellrider; 1 Thundermaw Hellkite; 1 Shivan Dragon
+1 Glorybringer; 1 Hazoret the Fervent; 1 Inferno Titan; 1 Hero of Oxid Ridge; 1 Eidolon of the Great Revel; 1 Bonecrusher Giant
+1 Goblin Chainwhirler; 1 Anger of the Gods; 1 Arcane Signet; 1 Mind Stone; 1 Fellwar Stone; 1 Solemn Simulacrum; 1 Harmonic Prodigy
+24 Mountain; SB: 1 Chandra, Torch of Defiance; SB: 1 Fiery Confluence
+== Oathbreaker | Garruk's Wilds
+1 Llanowar Elves; 1 Elvish Mystic; 1 Fyndhorn Elves; 1 Rampant Growth; 1 Cultivate; 1 Kodama's Reach; 1 Eternal Witness
+1 Reclamation Sage; 1 Kalonian Tusker; 1 Leatherback Baloth; 1 Steel Leaf Champion; 1 Thrun, the Last Troll; 1 Courser of Kruphix
+1 Scavenging Ooze; 1 Tireless Tracker; 1 Polukranos, World Eater; 1 Carnage Tyrant; 1 Craterhoof Behemoth; 1 Avenger of Zendikar
+1 Primeval Titan; 1 Terastodon; 1 Woodfall Primus; 1 Beast Within; 1 Harmonize; 1 Kalonian Hydra; 1 Managorger Hydra; 1 Thragtusk
+1 Acidic Slime; 1 Ram Through; 1 Lovestruck Beast; 1 Sakura-Tribe Elder; 1 Wood Elves; 1 Arcane Signet; 1 Solemn Simulacrum
+24 Forest; SB: 1 Garruk Wildspeaker; SB: 1 Overrun
+== Oathbreaker | Elspeth's Legion
+1 Soldier of the Pantheon; 1 Thraben Inspector; 1 Precinct Captain; 1 Adanto Vanguard; 1 Benalish Marshal; 1 Brimaz, King of Oreskos
+1 Hero of Bladehold; 1 Captain of the Watch; 1 Attended Knight; 1 Blade Splicer; 1 Serra Angel; 1 Baneslayer Angel; 1 Angel of Sanctions
+1 Sun Titan; 1 Restoration Angel; 1 Adeline, Resplendent Cathar; 1 Thalia, Guardian of Thraben; 1 Raise the Alarm
+1 Spectral Procession; 1 Honor of the Pure; 1 Glorious Anthem; 1 History of Benalia; 1 Swords to Plowshares; 1 Path to Exile
+1 Council's Judgment; 1 Wrath of God; 1 Oblivion Ring; 1 Banishing Light; 1 Secure the Wastes; 1 Angel of Invention; 1 Field Marshal
+1 Arcane Signet; 1 Mind Stone; 1 Solemn Simulacrum; 24 Plains; SB: 1 Elspeth, Sun's Champion; SB: 1 Martial Coup
+== Oathbreaker | Liliana's Graveyard
+1 Gravecrawler; 1 Diregraf Ghoul; 1 Cryptbreaker; 1 Lord of the Accursed; 1 Death Baron; 1 Undead Warchief; 1 Geralf's Messenger
+1 Gray Merchant of Asphodel; 1 Gravedigger; 1 Phyrexian Rager; 1 Vampire Nighthawk; 1 Grave Titan; 1 Massacre Wurm; 1 Skinrender
+1 Rune-Scarred Demon; 1 Sheoldred, Whispering One; 1 Ravenous Chupacabra; 1 Champion of the Perished; 1 Undead Augur
+1 Fleshbag Marauder; 1 Go for the Throat; 1 Hero's Downfall; 1 Fatal Push; 1 Read the Bones; 1 Sign in Blood; 1 Night's Whisper
+1 Phyrexian Arena; 1 Damnation; 1 Victimize; 1 Chainer's Edict; 1 Bitterblossom; 1 Arcane Signet; 1 Mind Stone; 1 Solemn Simulacrum
+24 Swamp; SB: 1 Liliana, Dreadhorde General; SB: 1 Zombify
+== Oathbreaker | Jace's Tricks
+1 Mulldrifter; 1 Man-o'-War; 1 Snapcaster Mage; 1 Spellstutter Sprite; 1 Vendilion Clique; 1 Brazen Borrower; 1 Air Elemental
+1 Consecrated Sphinx; 1 Sphinx of Uthuun; 1 Frost Titan; 1 Spectral Sailor; 1 Warkite Marauder; 1 Thieving Magpie; 1 Cloudkin Seer
+1 Talrand, Sky Summoner; 1 Murmuring Mystic; 1 Master of Waves; 1 Counterspell; 1 Mana Leak; 1 Essence Scatter; 1 Negate
+1 Preordain; 1 Ponder; 1 Brainstorm; 1 Impulse; 1 Vapor Snag; 1 Into the Roil; 1 Capsize; 1 Cyclonic Rift; 1 Pongify
+1 Arcane Signet; 1 Mind Stone; 1 Fellwar Stone; 1 Solemn Simulacrum; 24 Island; SB: 1 Jace Beleren; SB: 1 Fact or Fiction
