@@ -1,0 +1,21 @@
+diff --git a/Mage/src/main/java/mage/abilities/effects/EffectImpl.java b/Mage/src/main/java/mage/abilities/effects/EffectImpl.java
+index cfe0170..2b231fd 100644
+--- a/Mage/src/main/java/mage/abilities/effects/EffectImpl.java
++++ b/Mage/src/main/java/mage/abilities/effects/EffectImpl.java
+@@ -22,7 +22,7 @@ public abstract class EffectImpl implements Effect {
+ 
+     // read related docs about static and dynamic targets in ContinuousEffectImpl.affectedObjectsSet
+     // warning, do not change it directly, use setTargetPointer instead
+-    private TargetPointer targetPointer = new FirstTargetPointer();
++    private TargetPointer targetPointer;
+ 
+     protected String staticText = "";
+     protected Map<String, Object> values;
+@@ -31,6 +31,7 @@ public abstract class EffectImpl implements Effect {
+     public EffectImpl(Outcome outcome) {
+         this.id = UUID.randomUUID();
+         this.outcome = outcome;
++        this.targetPointer = new FirstTargetPointer(); // fork: not in the field, a copy made one for nothing
+ 
+         initNewTargetPointer();
+     }

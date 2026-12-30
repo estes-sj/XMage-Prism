@@ -1,0 +1,101 @@
+diff --git a/Mage/src/main/java/mage/abilities/AbilityImpl.java b/Mage/src/main/java/mage/abilities/AbilityImpl.java
+index 414e3d1..98dec48 100644
+--- a/Mage/src/main/java/mage/abilities/AbilityImpl.java
++++ b/Mage/src/main/java/mage/abilities/AbilityImpl.java
+@@ -85,14 +85,14 @@ public abstract class AbilityImpl implements Ability {
+     private boolean worksFaceDown = false;
+     private boolean worksPhasedOut = false;
+     private int sourceObjectZoneChangeCounter;
+-    private List<Watcher> watchers = new ArrayList<>(); // access to it by GetWatchers only (it can be overridden by some abilities)
++    private List<Watcher> watchers; // access to it by GetWatchers only (it can be overridden by some abilities)
+     private List<Ability> subAbilities = null;
+     private boolean canFizzle = true; // for Gilded Drake
+     private boolean canBeCopied = true;
+     private TargetAdjuster targetAdjuster = null;
+     private CostAdjuster costAdjuster = null;
+-    private List<Hint> hints = new ArrayList<>();
+-    protected List<CardIcon> icons = new ArrayList<>();
++    private List<Hint> hints;
++    protected List<CardIcon> icons;
+     private Outcome customOutcome = null; // uses for AI decisions instead effects
+     private MageIdentifier identifier = MageIdentifier.Default; // used to identify specific ability (e.g. to match with corresponding watcher)
+     private String appendToRule = null;
+@@ -110,6 +110,11 @@ public abstract class AbilityImpl implements Ability {
+         this.modes = new Modes();
+     }
+ 
++    /** Fork: null when there is none, a game copy has thousands of abilities. The getters make the list when somebody asks. */
++    private static <T> List<T> copyOrNone(List<T> list) {
++        return list == null || list.isEmpty() ? null : CardUtil.deepCopyObject(list);
++    }
++
+     protected AbilityImpl(final AbilityImpl ability) {
+         this.id = ability.id;
+         this.originalId = ability.originalId;
+@@ -122,7 +127,7 @@ public abstract class AbilityImpl implements Ability {
+         this.manaCosts = ability.manaCosts.copy();
+         this.manaCostsToPay = ability.manaCostsToPay.copy();
+         this.costs = ability.costs.copy();
+-        this.watchers = CardUtil.deepCopyObject(ability.watchers);
++        this.watchers = copyOrNone(ability.watchers);
+ 
+         this.subAbilities = CardUtil.deepCopyObject(ability.subAbilities);
+         this.modes = ability.getModes().copy();
+@@ -138,8 +143,8 @@ public abstract class AbilityImpl implements Ability {
+         this.canBeCopied = ability.canBeCopied;
+         this.targetAdjuster = ability.targetAdjuster;
+         this.costAdjuster = ability.costAdjuster;
+-        this.hints = CardUtil.deepCopyObject(ability.hints);
+-        this.icons = CardUtil.deepCopyObject(ability.icons);
++        this.hints = copyOrNone(ability.hints);
++        this.icons = copyOrNone(ability.icons);
+         this.customOutcome = ability.customOutcome;
+         this.identifier = ability.identifier;
+         this.activated = ability.activated;
+@@ -1011,6 +1016,9 @@ public abstract class AbilityImpl implements Ability {
+ 
+     @Override
+     public List<Watcher> getWatchers() {
++        if (watchers == null) {
++            watchers = new ArrayList<>();
++        }
+         return watchers;
+     }
+ 
+@@ -1958,12 +1966,18 @@ public abstract class AbilityImpl implements Ability {
+ 
+     @Override
+     public List<Hint> getHints() {
++        if (this.hints == null) {
++            this.hints = new ArrayList<>();
++        }
+         return this.hints;
+     }
+ 
+     @Override
+     public Ability addHint(Hint hint) {
+         this.makeSureNonSingletonClass();
++        if (this.hints == null) {
++            this.hints = new ArrayList<>();
++        }
+         this.hints.add(hint);
+         return this;
+     }
+@@ -1986,11 +2000,17 @@ public abstract class AbilityImpl implements Ability {
+ 
+     @Override
+     public List<CardIcon> getIcons(Game game) {
++        if (this.icons == null) {
++            this.icons = new ArrayList<>();
++        }
+         return this.icons;
+     }
+ 
+     @Override
+     public Ability addIcon(CardIcon cardIcon) {
++        if (this.icons == null) {
++            this.icons = new ArrayList<>();
++        }
+         this.icons.add(cardIcon);
+         return this;
+     }

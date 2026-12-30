@@ -1,17 +1,29 @@
 diff --git a/Mage/src/main/java/mage/abilities/Modes.java b/Mage/src/main/java/mage/abilities/Modes.java
-index 999e0df..8c2cc38 100644
+index 999e0df..2da04ef 100644
 --- a/Mage/src/main/java/mage/abilities/Modes.java
 +++ b/Mage/src/main/java/mage/abilities/Modes.java
-@@ -37,7 +37,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+@@ -26,6 +26,7 @@ import mage.util.RandomUtil;
+ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes> {
+ 
+     private static final Logger logger = Logger.getLogger(Modes.class);
++    private static final long serialVersionUID = 2804944397631648174L; // fork: the one it had before, for saved replays
+ 
+     // TODO: add performance tests for infinite modes and make sure limit works fine, see ChooseModalAbilityAITest
+     private static final int MAX_MODES_TO_SELECT = 5; // limit human and AI choices, cause some modes allow to select infinite amount of times
+@@ -37,9 +38,9 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
      private Mode currentMode; // current active mode for resolving
  
      private boolean isPreselected = false; // true after filled by AI auto-select, e.g. hide choose call on good options
 -    private final List<UUID> selectedModes = new ArrayList<>(); // all selected modes (this + duplicate), use getSelectedModes all the time to keep modes order
+-    private final Map<UUID, Mode> selectedDuplicateModes = new LinkedHashMap<>(); // for 2x selects: additional selected modes
+-    private final Map<UUID, UUID> selectedDuplicateToOriginalModeRefs = new LinkedHashMap<>(); // for 2x selects: stores ref from duplicate to original mode
 +    private final List<UUID> selectedModes; // all selected modes (this + duplicate), use getSelectedModes all the time to keep modes order
-     private final Map<UUID, Mode> selectedDuplicateModes = new LinkedHashMap<>(); // for 2x selects: additional selected modes
-     private final Map<UUID, UUID> selectedDuplicateToOriginalModeRefs = new LinkedHashMap<>(); // for 2x selects: stores ref from duplicate to original mode
++    private Map<UUID, Mode> selectedDuplicateModes = Collections.emptyMap(); // fork: made when needed, a game copy has thousands of abilities; for 2x selects: additional selected modes
++    private Map<UUID, UUID> selectedDuplicateToOriginalModeRefs = Collections.emptyMap(); // for 2x selects: stores ref from duplicate to original mode
      private UUID choosingPlayerId; // player who chose the selected modes (controller or opponent), example: dilemma
-@@ -56,11 +56,13 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+ 
+     private int minModes;
+@@ -56,11 +57,13 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
      private TargetController chooseController;
      private boolean mayChooseSameModeMoreThanOnce = false; // example: choose three... you may choose the same mode more than once
      private boolean mayChooseNone = false;
@@ -25,7 +37,7 @@ index 999e0df..8c2cc38 100644
          this.currentMode = new Mode((Effect) null);
          this.put(currentMode.getId(), currentMode);
          this.minModes = 1;
-@@ -71,6 +73,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+@@ -71,14 +74,18 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
      }
  
      protected Modes(final Modes modes) {
@@ -33,7 +45,21 @@ index 999e0df..8c2cc38 100644
          for (Map.Entry<UUID, Mode> entry : modes.entrySet()) {
              this.put(entry.getKey(), entry.getValue().copy());
          }
-@@ -96,11 +99,12 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+         this.isPreselected = modes.isPreselected;
+-        for (Map.Entry<UUID, Mode> entry : modes.selectedDuplicateModes.entrySet()) {
+-            selectedDuplicateModes.put(entry.getKey(), entry.getValue().copy());
++        if (!modes.selectedDuplicateModes.isEmpty()) {
++            makeRoomForDuplicates();
++            for (Map.Entry<UUID, Mode> entry : modes.selectedDuplicateModes.entrySet()) {
++                selectedDuplicateModes.put(entry.getKey(), entry.getValue().copy());
++            }
++            selectedDuplicateToOriginalModeRefs.putAll(modes.selectedDuplicateToOriginalModeRefs);
+         }
+-        selectedDuplicateToOriginalModeRefs.putAll(modes.selectedDuplicateToOriginalModeRefs);
+         this.choosingPlayerId = modes.choosingPlayerId;
+ 
+         this.minModes = modes.minModes;
+@@ -96,17 +103,25 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
          this.mayChooseSameModeMoreThanOnce = modes.mayChooseSameModeMoreThanOnce;
          this.mayChooseNone = modes.mayChooseNone;
          this.isRandom = modes.isRandom;
@@ -48,7 +74,20 @@ index 999e0df..8c2cc38 100644
              this.currentMode = values().iterator().next();
          } else {
              this.currentMode = get(modes.getMode().getId()); // TODO: bugged - can lost multi selects here?
-@@ -177,7 +181,10 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+         }
+     }
+ 
++    private void makeRoomForDuplicates() {
++        if (selectedDuplicateModes.isEmpty()) {
++            selectedDuplicateModes = new LinkedHashMap<>();
++            selectedDuplicateToOriginalModeRefs = new LinkedHashMap<>();
++        }
++    }
++
+     @Override
+     public Modes copy() {
+         return new Modes(this);
+@@ -177,7 +192,10 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
       */
      public List<UUID> getSelectedModes() {
          // modes can be selected in any order by user, but execution must be in rule's order
@@ -60,7 +99,7 @@ index 999e0df..8c2cc38 100644
          for (Mode mode : this.values()) {
              for (UUID selectedId : this.selectedModes) {
                  // selectedModes contains original mode and 2+ selected as duplicates (new modes)
-@@ -379,6 +386,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+@@ -379,6 +397,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
              this.clearAlreadySelectedModes(source, game);
          }
          this.clearSelectedModes();
@@ -68,7 +107,7 @@ index 999e0df..8c2cc38 100644
  
          // runtime check
          if (this.isRandom && limitUsageByOnce) {
-@@ -415,6 +423,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+@@ -415,6 +434,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
              if (this.isRandom && (chooseInsteadOfRandomCondition == null || !chooseInsteadOfRandomCondition.apply(game, source))) {
                  // TODO: research rules of Cult of Skaro after WHO release (is it random from all modes or from available/valid)
                  this.addSelectedMode(availableModes.get(RandomUtil.nextInt(availableModes.size())).getId());
@@ -76,7 +115,15 @@ index 999e0df..8c2cc38 100644
                  return isSelectedValid(source, game);
              }
  
-@@ -758,6 +767,10 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+@@ -552,6 +572,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+             UUID originalId = modeId;
+             duplicateMode.setRandomId();
+             modeId = duplicateMode.getId();
++            makeRoomForDuplicates();
+             selectedDuplicateModes.put(modeId, duplicateMode);
+             selectedDuplicateToOriginalModeRefs.put(duplicateMode.getId(), originalId);
+         }
+@@ -758,6 +779,10 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
          this.mayChooseSameModeMoreThanOnce = mayChooseSameModeMoreThanOnce;
      }
  
