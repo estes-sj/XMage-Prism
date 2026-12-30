@@ -54,6 +54,8 @@ export const CHANGES: Version[] = [
       fix('On a tablet held upright, the box of the first lessons no longer covers the top bar and the opponent’s life'),
       fix('The pile of spells at the 3D table is no longer cut off at the right edge, and the label that counts them is always readable'),
       fix('The gauntlet, sealed and draft runs, and your solved puzzles belong to your account: another account in the same browser no longer sees them. A guest who creates an account takes them along'),
+      fix('On a tablet held upright with the Compact layout, the answer buttons ran off the right edge. They are under the prompt now.'),
+      fix('With five or six players in a low window (such as 1366 x 768), players\' plates lay over each other in Focus, and your own went under the prompt in Pod grid. They are smaller there and show whole.'),
     ],
   },
   {

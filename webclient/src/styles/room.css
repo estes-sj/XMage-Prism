@@ -523,6 +523,61 @@ html:has(.in-room) :is(body, #root) {
     margin-top: 4px;
   }
 }
+/* five or six players in a low window: rows too short for the portrait above the name, plates ran over each other and under the prompt */
+@media (max-height: 900px) {
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .pp-frame {
+    margin: 2px 8px 2px 6px;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .pp-frame::before {
+    inset: 0;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .player-panel {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .pp-head {
+    display: grid;
+    grid-template: 'medal tags life' auto 'name name name' auto / auto minmax(0, 1fr) auto;
+    justify-items: start;
+    gap: 1px 8px;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .pp-medal {
+    width: 34px;
+    height: 34px;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .player-panel .pp-avatar {
+    width: 29px;
+    height: 29px;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .pp-life {
+    grid-area: life;
+    align-self: center;
+    width: 32px;
+    height: 36px;
+    margin: 0;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .player-panel .pp-life b {
+    margin-top: 3px;
+    font-size: 14px;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .player-panel .pp-name {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: left;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) :is(.pp-zones, .pp-tracker) {
+    padding-top: 0;
+  }
+  .game:not(.phone) :is(.focus-side .seat.mini:not(:only-child), .layout-grid:has(.grid-seats > :nth-child(4)) > .seat.mine) .player-panel .pp-zones .chip {
+    gap: 1px;
+    padding-block: 2px;
+  }
+  /* as in the other narrow plates: the count of the command zone stays */
+  .game:not(.phone) .focus-side .seat.mini:not(:only-child) .command-zone {
+    display: none;
+  }
+}
 /* windows over the table are cut from the same material */
 .in-room :is(.ask-win, .ask-panel) {
   --acc: var(--edge-hi);
