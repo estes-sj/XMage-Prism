@@ -28,6 +28,26 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.10.2',
+    date: '2026-12-30',
+    highlights: [
+      { title: 'The lava bubbles up', text: 'Click it: a bubble swells under the crust and bursts into a glowing ring.', image: 'roomlava.webp' },
+      { title: 'Rooms with more life', text: 'Banners billow, steam shoots up, the wolf stirs, and bats and flying books hurry off.', image: 'roomsteam.webp' },
+      { title: 'One game at a time', text: 'Start a second game with computers, and you choose: back to the first one, or concede it.', image: 'onegame.webp' },
+    ],
+    summary: [
+      { title: 'Livelier rooms', text: 'More things in the 3D rooms answer a click, and those that hardly moved now do so clearly.' },
+      { title: 'One game with computers', text: 'You can no longer leave a game with computer players running and start another by accident.' },
+      { title: 'A steady table on phones', text: 'Your life and the boards stay in place while you pass priority.' },
+    ],
+    items: [
+      feature('In the 3D rooms, lava bubbles up and bursts where you click, cloth and paper swing clearly, steam and glowing things are stronger, and the sleeping wolf breathes deeply. Bats and flying books answer a click too. Needs High detail and animations'),
+      feature('You can have one game with computer players at a time. If you start another, Prism asks whether you want to go back to the first one or concede it'),
+      fix('On a phone, the life totals and the boards no longer jump as you pass priority'),
+      fix('In the 3D rooms, things hidden under the cards no longer make a sound when you click there'),
+    ],
+  },
+  {
     version: '0.10.1',
     date: '2026-12-30',
     highlights: [
