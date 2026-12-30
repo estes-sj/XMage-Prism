@@ -1,10 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, type Group, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
+import { useSettings } from '../../../lib/useSettings'
 import { roofless } from './sky'
 import { Plumes } from './plumes'
-import { RoomPet } from './pet'
-import { HAUNTS } from './haunts'
+import { RoomPets } from './pet'
 import { Flyers } from './flyers'
 import { Crowd } from './crowd'
 import { Ships } from './ships'
@@ -534,6 +534,7 @@ export const THIN = { alphaToCoverage: true, blending: CustomBlending, blendSrc:
 export function SolidRoom({ room, arena, position, scale, table }: { room: SolidData; arena: string; position: P3; scale: number; table: P3 }) {
   const invalidate = useThree((s) => s.invalidate)
   const live = useLive()
+  const life = useSettings((s) => s.ui.roomLife)
   const { head, mesh, steady, moving } = room
   const made = useMemo(() => {
     const pokes = makePokes(head.marks, { place: mesh.getAttribute('position').array, index: mesh.index!.array, piece: mesh.getAttribute('piece').array, lo: head.lo, size: head.size, cut: CUT }, arena)
@@ -609,7 +610,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
         </group>
       ))}
       {(['bats', 'books'] as const).map((kind) => head.marks.some((m) => m.kind === kind) && <Flyers key={kind} kind={kind} uniforms={made.uniforms} />)}
-      {head.lamps && HAUNTS[arena] && <RoomPet home={HAUNTS[arena]} uniforms={made.uniforms} lamps={head.lamps} pets={made.pokes.pets} live={live} />}
+      {life && head.lamps && <RoomPets arena={arena} uniforms={made.uniforms} lamps={head.lamps} pets={made.pokes.pets} live={live} />}
       {head.marks.some((m) => m.kind === 'spout') && <Plumes marks={head.marks} uniforms={made.uniforms} />}
       {head.marks.some((m) => m.kind === 'crowd') && [1, -1].map((z) => <group key={z} position-z={z < 0 ? 2 * CUT : 0} scale-z={z}><Crowd uniforms={made.uniforms} clear={CLEAR_VIEW} /></group>)}
       {arena === 'stardeck' && <Ships uniforms={made.uniforms} live={live} />}

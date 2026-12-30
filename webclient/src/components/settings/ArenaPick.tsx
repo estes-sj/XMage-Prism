@@ -5,6 +5,7 @@ import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { roomName } from '../RoomPick'
 import { RoomFollows } from './RoomFollows'
+import { RoomLife } from './RoomLife'
 
 /** Behind the table: the room everyone in a game shares, or a flat background only you see. */
 export function ArenaPick() {
@@ -53,6 +54,7 @@ export function ArenaPick() {
         </div>
       </div>
       {rooms && <RoomFollows />}
+      {rooms && <RoomLife />}
       {said.text && said.room === shared && noticed < said.at && <p className="small-text" role="status" data-testid="room-said">{said.text}</p>}
     </div>
   )

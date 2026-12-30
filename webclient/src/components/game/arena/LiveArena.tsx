@@ -104,6 +104,18 @@ export function LiveArena({ dim, still = false }: { dim: number; still?: boolean
       stop()
     }
   }, [arena, live, dim])
+  const life = useSettings((s) => s.ui.roomLife) && live
+  useEffect(() => {
+    const box = ref.current
+    if (!box || !life || !isRoom(arena)) return
+    let stop = () => {}
+    let gone = false
+    void import('./pets').then((m) => !gone && (stop = m.runPets(arena, arenaUrl(arena), box, dim))).catch(() => {})
+    return () => {
+      gone = true
+      stop()
+    }
+  }, [arena, life, dim])
   useEffect(() => {
     const box = ref.current
     if (!follows || !box) return

@@ -8,6 +8,7 @@ import { ARENA_GROUPS, AVATAR_IDS, THEMES, arenaTile, avatarUrl, isRoom } from '
 import { why3dUnavailable } from '../../lib/webgl'
 import { AutoPassCheck, BoardSection, ComfortSection, FramePicker, GameSection, HandPicks, MotionSoundSection, SeatArtPicks, StepsSection } from '../settings/Sections'
 import { RoomFollows } from '../settings/RoomFollows'
+import { RoomLife } from '../settings/RoomLife'
 import { GameScreen } from '../game/GameScreen'
 import { copiesOfOpponent } from '../../demo/Demo'
 import { dressGame, printCard } from '../../demo/mock/cards'
@@ -98,6 +99,7 @@ function LookStep() {
         </Panel>
         <Panel title="Battlefield" wide>
           {isRoom(ui.arena) && <RoomFollows />}
+          {isRoom(ui.arena) && <RoomLife />}
           {ARENA_GROUPS.map((group) => (
             <div key={group.name} className="arena-group" role="group" aria-label={group.name}>
               <h4>{group.name}</h4>

@@ -134,8 +134,10 @@ test('the Look step can keep a room still under the mouse', async ({ page }) => 
   await page.getByTestId('setup-next').click()
   await page.locator('.setup-arena').filter({ hasText: 'Library' }).click()
   await page.getByTestId('room-follows').uncheck()
+  await page.getByTestId('room-life').uncheck()
   if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-setup.png` })
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui.roomFollows)).toBe(false)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui.roomLife)).toBe(false)
 })
 
 test('the Board step explains the 3D camera lock, which starts on', async ({ page }) => {

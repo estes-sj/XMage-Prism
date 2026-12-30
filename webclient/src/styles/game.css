@@ -1966,6 +1966,11 @@ button.chip.action:hover {
   width: 100%;
   height: 100%;
 }
+.live-arena .room-pets {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
 /* a commander steps out of the smoke, over the whole table */
 .entrance {
   position: fixed;
