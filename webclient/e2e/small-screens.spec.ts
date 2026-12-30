@@ -84,3 +84,24 @@ test('a hand left raised in the last game does not cover the question about the 
   await expect(page.getByTestId('opening-hand').getByRole('button').first()).toBeVisible()
   await expect(page.getByTestId('hand-window')).toHaveCount(0)
 })
+
+for (const players of [3, 4]) {
+  test(`on a phone with ${players} players every opponent's hand and lands are in view, also while one is picked`, async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 660 })
+    await page.goto(`/#/demo/target?players=${players}&noprompt`)
+    const counts = page.locator('.ph-opp [data-zone=hand], .ph-opp [data-testid=land-chip]')
+    const inView = async () => {
+      await expect(counts).toHaveCount(2 * (players - 1))
+      for (const count of await counts.all()) await expect(count).toBeInViewport({ ratio: 1 })
+    }
+    await inView()
+    await page.evaluate(() => {
+      const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+      const game = store.getState().game
+      const targets = game.state.players.filter((p: { you: boolean }) => !p.you).map((p: { id: string }) => p.id)
+      store.setState({ game: { ...game, prompt: { type: 'GAME_TARGET', event: { message: 'Select target opponent', targets, options: {} } } } })
+    })
+    await expect(page.locator('.ph-opp .hl-target')).toHaveCount(players - 1)
+    await inView()
+  })
+}

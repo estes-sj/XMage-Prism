@@ -207,9 +207,14 @@
 .phone .ph-opp.on .player-panel {
   box-shadow: inset 0 -2px 0 var(--acc-hi);
 }
-/* a pod: of the counts only the lands have room */
-.phone .ph-opps:has(.ph-opp + .ph-opp) .pp-zones .chip:not(.land-chip) {
+/* a pod: of the counts only the hand and the lands have room */
+.phone .ph-opps:has(.ph-opp + .ph-opp) .pp-zones .chip:not(.land-chip, [data-zone='hand']) {
   display: none;
+}
+/* a revealed hand opens from its count, over the tab that brings the board to the front */
+.phone .ph-opp .pp-zones .chip.action[data-zone='hand'] {
+  position: relative;
+  z-index: 3;
 }
 /* three or more, or a small phone: the portrait says who it is */
 .phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .pp-name {
@@ -221,13 +226,35 @@
     gap: 3px;
     padding-right: 4px;
   }
-  .phone .ph-opps:has(.ph-opp + .ph-opp) .player-panel .pp-zones .land-chip {
+  .phone .ph-opps:has(.ph-opp + .ph-opp) .player-panel .pp-zones .chip {
     gap: 2px;
     padding: 2px 0;
+  }
+  .phone .ph-opps:has(.ph-opp + .ph-opp) .player-panel .pp-zones {
+    gap: 5px;
   }
   .phone .ph-opp .pp-name {
     display: none;
   }
+}
+/* three of them: hand over lands beside the life, so that all three fit side by side */
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .player-panel .pp-zones {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+/* picking one of them, the button to their board needs room as well */
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .ph-opp .player-panel.hl-target {
+  padding-right: 4px;
+}
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .ph-opp .player-panel.hl-target > * {
+  column-gap: 3px;
+}
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .player-panel .pp-zones .chip {
+  min-height: 0;
+  padding: 0;
+  font-size: 11px;
+  line-height: 13px;
 }
 
 /* ---------- the boards: the opponents' over yours, the whole width ---------- */
