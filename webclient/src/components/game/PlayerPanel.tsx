@@ -210,6 +210,9 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         <span className="pp-name" title={player.name}>
           {player.name}
         </span>
+        {/* the ring round the picture shows it, this says it to a screen reader. Not among the tags: their empty row is
+            gone, and coming back at each priority it pushed the life aside */}
+        {player.hasPriority && <span className="sr-only">has priority</span>}
         <span className="pp-tags">
         {/* computers have made-up names, the tag tells them apart from people */}
         {!player.human && (
@@ -217,8 +220,6 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
             AI
           </span>
         )}
-        {/* the ring round the picture shows it, this says it to a screen reader */}
-        {player.hasPriority && <span className="sr-only">has priority</span>}
         {player.monarch && (
           <span className="tag" title="The monarch">
             <MonarchIcon size={12} /> monarch

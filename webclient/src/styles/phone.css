@@ -1026,6 +1026,8 @@
     grid-area: act;
     justify-content: flex-end;
     min-width: 0;
+    /* the usual question's height, also while waiting: the boards above stay where they are as you pass */
+    min-height: 60px;
   }
   .phone .ph-me {
     grid-area: me;
