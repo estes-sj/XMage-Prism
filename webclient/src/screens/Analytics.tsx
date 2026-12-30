@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../state/store'
 import { ARENAS } from '../lib/looks'
 import { FINALES, SONGS } from '../lib/sound/bard'
@@ -9,6 +9,7 @@ import { addDays, answers, axisTop, calendar, counts, gameTypes, hourly, release
 import '../styles/analytics.css'
 
 interface Data {
+  player?: Player
   /** the most computer players the server seats */
   limit: number
   /** the oldest day there is anything of, and the first one the server counted itself */
@@ -28,6 +29,24 @@ interface Data {
   commanders: { name: string; games: number; won: number }[]
   /** people by finished games, in the time shown and ever: the first 100 of `recentCount` and `everCount` */
   players: { registered: number; guests: number; /** by the day of their first finished match */ newGuests: Record<string, number>; /** made before new ones were counted: by their first match */ oldAccounts: Record<string, number>; recentCount: number; everCount: number; found: Played[]; onSite: { name: string; minutes: number; last: string }[] } & Record<'recent' | 'recentLongest' | 'ever' | 'everLongest', Played[]>
+}
+interface Sum {
+  games: number
+  won: number
+}
+/** everything about one player, out of the match results */
+interface Player {
+  name: string
+  registered: boolean
+  matchCount: number
+  /** matches they left or timed out of */
+  quit?: number
+  formats?: Record<string, Sum>
+  against?: Partial<Record<'people' | 'computers', Sum>>
+  days?: Record<string, Sum>
+  met: { name: string; games: number }[]
+  /** the newest first, not all when `matchCount` is higher */
+  matches: { end: number; format: string; deckType: string; games: number; won: number; draws: number; left: boolean; timeout: boolean; minutes?: number; others: { name: string; human: boolean; won: number }[] }[]
 }
 interface Played {
   name: string
@@ -86,13 +105,14 @@ export default function Analytics() {
   const [version, setVersion] = useState('')
   const [order, setOrder] = useState<'' | 'Longest'>('')
   const [find, setFind] = useState('')
+  const [player, setPlayer] = useState('')
   const [ended, setEnded] = useState<Ending[]>(['completed', 'cutShort', 'unknown'])
   const [data, setData] = useState<Data | null>(null)
   const [problem, setProblem] = useState('')
   useEffect(() => {
     let current = true // a slow answer for the range before must not replace this one
     const load = () =>
-      void rpc<Data>('analytics', { days: range, until, version, find }).then(
+      void rpc<Data>('analytics', { days: range, until, version, find, player }).then(
         (d) => current && (setData(d), setProblem('')),
         (e: unknown) => current && setProblem(e instanceof Error ? e.message : String(e)),
       )
@@ -102,7 +122,7 @@ export default function Analytics() {
       current = false
       clearInterval(timer)
     }
-  }, [rpc, range, until, version, find])
+  }, [rpc, range, until, version, find, player])
   const days = data?.days ?? []
   const byHour = range <= 7
   const today = new Date().toISOString().slice(0, 10)
@@ -127,6 +147,11 @@ export default function Analytics() {
   const most = (field: Peak) => Math.max(0, ...days.map((d) => d[field] ?? 0))
   const chart = { byHour }
   // match results are older than the count of days, so these two charts begin earlier than the others
+  const open = (name: string) => (
+    <button className="link" onClick={() => setPlayer(name)}>
+      {name}
+    </button>
+  )
   const { newGuests = {}, oldAccounts = {} } = data?.players ?? {}
   const formatDays = data?.formatDays ?? {}
   const dates = data ? calendar(start > data.first ? start : data.first, end) : []
@@ -201,12 +226,13 @@ export default function Analytics() {
             <input type="search" name="find" placeholder="Name, or a part of it" aria-label="Look up a player" maxLength={40} />
             <button type="submit">Look up</button>
           </form>
+          {player && data.player?.name.toLowerCase() === player.toLowerCase() && <OnePlayer key={player} player={data.player} open={open} onClose={() => setPlayer('')} />}
           {find && !data.players.found.length && <p className="muted">No account and no player of a finished match has “{find}” in the name.</p>}
           <Table
             title="Players found"
-            note="At most 20 players, the most games first. Days are in UTC. Visits are kept for accounts only: the day it was made since December 28, 2026, the time on the site since version 0.10.1."
+            note="Pick a name for the match history and win rates. At most 20 players, the most games first. Days are in UTC. Visits are kept for accounts only: the day it was made since December 28, 2026, the time on the site since version 0.10.1."
             head={['Player', 'Account', 'Games', 'Won', 'Time in matches', 'First match', 'Last match', 'Account made', 'Last visit', 'Time on site', 'Game types']}
-            rows={data.players.found.map((p) => [p.name, p.registered ? 'Registered' : 'Guest', p.games, share(p.won, p.games), time(p.minutes), p.first ?? '–', p.last ?? '–', p.visits?.first ?? '–', p.visits?.last ?? '–', p.visits?.minutes === undefined ? '–' : time(Math.floor(p.visits.minutes)), Object.entries(p.formats ?? {}).sort((a, b) => b[1] - a[1]).map(([f, n]) => `${f} ×${n}`).join(', ') || '–'])}
+            rows={data.players.found.map((p) => [open(p.name), p.registered ? 'Registered' : 'Guest', p.games, share(p.won, p.games), time(p.minutes), p.first ?? '–', p.last ?? '–', p.visits?.first ?? '–', p.visits?.last ?? '–', p.visits?.minutes === undefined ? '–' : time(Math.floor(p.visits.minutes)), Object.entries(p.formats ?? {}).sort((a, b) => b[1] - a[1]).map(([f, n]) => `${f} ×${n}`).join(', ') || '–'])}
           />
           <label className="an-version">
             Rank players by
@@ -216,9 +242,9 @@ export default function Analytics() {
             </select>
           </label>
           <div className="an-tables">
-            <Table title={`Top players, ${shown}`} {...ranking(data.players[`recent${order}`], data.players.recentCount)} />
-            <Table title="Top players, all time" {...ranking(data.players[`ever${order}`], data.players.everCount)} />
-            <Table title="Most time on the site" note="Accounts only, counted since version 0.10.1 while signed in, also when the page only stands open." head={['Player', 'Time on site', 'Last visit']} rows={data.players.onSite.map((p, i) => [`${i + 1}. ${p.name}`, time(p.minutes), p.last || '–'])} />
+            <Table title={`Top players, ${shown}`} {...ranking(data.players[`recent${order}`], data.players.recentCount, open)} />
+            <Table title="Top players, all time" {...ranking(data.players[`ever${order}`], data.players.everCount, open)} />
+            <Table title="Most time on the site" note="Accounts only, counted since version 0.10.1 while signed in, also when the page only stands open." head={['Player', 'Time on site', 'Last visit']} rows={data.players.onSite.map((p, i) => [<>{i + 1}. {open(p.name)}</>, time(p.minutes), p.last || '–'])} />
           </div>
           <label className="an-version">
             Version for the tables below
@@ -272,10 +298,66 @@ export default function Analytics() {
   )
 }
 
-const ranking = (list: Played[], count: number) => ({
+/** "Bob won 1, 3 computers won 0" */
+const opponents = (others: Player['matches'][number]['others']) => {
+  const bots = others.filter((o) => !o.human)
+  const won = bots.reduce((n, o) => n + o.won, 0)
+  return [...others.filter((o) => o.human).map((o) => `${o.name} won ${o.won}`), ...(bots.length ? [`${bots.length} ${bots.length === 1 ? 'computer' : 'computers'} won ${won}`] : [])].join(', ') || '–'
+}
+
+/** One player: how often they win, whom they meet, and every match. */
+function OnePlayer({ player: p, open, onClose }: { player: Player; open: (name: string) => ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: 'nearest' }) // new browsers return a promise, which React would take for a clean-up
+  }, [])
+  const all = Object.values(p.formats ?? {}).reduce((a, b) => ({ games: a.games + b.games, won: a.won + b.won }), { games: 0, won: 0 })
+  const rate = (s?: Sum) => (s ? `${share(s.won, s.games)} of ${s.games}` : '–')
+  const played = Object.keys(p.days ?? {}).sort()
+  const last = played[played.length - 1]
+  const dates = last ? calendar(played[0] > addDays(last, -89) ? played[0] : addDays(last, -89), last) : []
+  return (
+    <section className="an-player" ref={ref} aria-label={p.name} data-testid="an-player">
+      <header>
+        <h2>{p.name}</h2>
+        <span className="muted">{p.registered ? 'Registered' : 'Guest'}</span>
+        <button onClick={onClose}>Close</button>
+      </header>
+      {!p.matchCount && <p className="muted">No finished match yet.</p>}
+      {p.matchCount > 0 && (
+        <>
+          <div className="an-tiles">
+            <Tile label="Games won" value={rate(all)} />
+            <Tile label="With other people" value={rate(p.against?.people)} />
+            <Tile label="Only against computers" value={rate(p.against?.computers)} />
+            <Tile label="Matches left or timed out" value={`${p.quit ?? 0} of ${p.matchCount}`} />
+          </div>
+          <Chart title="Games by day" series={['Won', 'Not won']} byHour={false} points={dates.map((day) => ({ at: new Date(day), value: p.days?.[day]?.games ?? 0, parts: [p.days?.[day]?.won ?? 0, (p.days?.[day]?.games ?? 0) - (p.days?.[day]?.won ?? 0)] }))} />
+          <div className="an-tables">
+            <Table title="Win rate by game type" note="With four players, one game in four is average." head={['Game type', 'Games', 'Won', 'Win rate']} rows={Object.entries(p.formats ?? {}).sort((a, b) => b[1].games - a[1].games).map(([f, s]) => [f, s.games, s.won, share(s.won, s.games)])} />
+            <Table title="People met" head={['Player', 'Games together']} rows={p.met.map((m) => [open(m.name), m.games])} />
+          </div>
+          <Table
+            title="Match history"
+            note={`${p.matchCount > p.matches.length ? `The newest ${p.matches.length} of ${p.matchCount} matches. ` : ''}In your own time zone. Decks and commanders are not kept by name.`}
+            head={['Ended', 'Game type', 'Deck type', 'Result', 'Length', 'Others']}
+            rows={p.matches.map((m) => [
+              new Date(m.end).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), m.format, m.deckType || '–',
+              (m.games === 1 ? (m.won ? 'Won' : m.draws ? 'Draw' : 'Lost') : `Won ${m.won} of ${m.games}`) + (m.left ? ', left' : m.timeout ? ', timed out' : ''),
+              m.minutes === undefined ? '–' : time(m.minutes),
+              opponents(m.others),
+            ])}
+          />
+        </>
+      )}
+    </section>
+  )
+}
+
+const ranking = (list: Played[], count: number, open: (name: string) => ReactNode) => ({
   note: count > list.length ? `The first ${list.length} of ${count} people.` : `${count} ${count === 1 ? 'person' : 'people'}.`,
   head: ['Player', 'Account', 'Games', 'Won', 'Time in matches'],
-  rows: list.map((p, i) => [`${i + 1}. ${p.name}`, p.registered ? 'Registered' : 'Guest', p.games, share(p.won, p.games), time(p.minutes)]),
+  rows: list.map((p, i) => [<>{i + 1}. {open(p.name)}</>, p.registered ? 'Registered' : 'Guest', p.games, share(p.won, p.games), time(p.minutes)]),
 })
 
 function Tile({ label, value, bad }: { label: string; value: number | string; bad?: boolean }) {
@@ -349,7 +431,7 @@ function Chart({ title, points, byHour, unit = '', limit, series, children }: { 
   )
 }
 
-function Table({ title, head, rows, note }: { title: string; head: string[]; rows: (string | number)[][]; note?: string }) {
+function Table({ title, head, rows, note }: { title: string; head: string[]; rows: ReactNode[][]; note?: string }) {
   if (!rows.length) return null
   return (
     <section className="an-table">
@@ -361,7 +443,7 @@ function Table({ title, head, rows, note }: { title: string; head: string[]; row
             <tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr>
           </thead>
           <tbody>
-            {rows.map((r) => <tr key={`${r[0]} ${r[1]}`}>{r.map((c, i) => <td key={head[i]}>{c}</td>)}</tr>)}
+            {rows.map((r, n) => <tr key={n}>{r.map((c, i) => <td key={head[i]}>{c}</td>)}</tr>)}
           </tbody>
         </table>
       </div>

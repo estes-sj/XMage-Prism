@@ -153,6 +153,24 @@
 .an-chart b > span {
   font-weight: 400;
 }
+.an-player {
+  margin-block: 16px;
+  padding: 0 14px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+}
+.an-player > header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.an-player > header > button {
+  margin-left: auto;
+}
+.an-player .an-table thead th {
+  background: var(--panel);
+}
 .an-tables {
   display: flex;
   flex-wrap: wrap;
@@ -168,6 +186,10 @@
 .an-table > div {
   max-height: 480px;
   overflow: auto;
+}
+.an-table button.link {
+  padding: 0;
+  min-height: 0;
 }
 .an-table thead th {
   position: sticky;

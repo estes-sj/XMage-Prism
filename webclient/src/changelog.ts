@@ -48,6 +48,7 @@ export const CHANGES: Version[] = [
       feature('If your deck does not fit a table you want to join, or you have none yet, you can now generate one that does right there'),
       feature('The table setup can play a round for you: “Play a round” shows an attack, a block, a board wipe and your commander on your own table, at the pace of a real game'),
       feature('A message about the server, such as a restart, now pops up wherever you are, in a game too. Close it and it does not come back; the lobby keeps it as a banner while it matters'),
+      feature('The Privacy page changed: the people who run the server can see the finished matches of each name, with who else played and who won. The lobby tells you once'),
       fix('The button for true card colors on the 3D table is there on the simple boards too, not only in the rooms, and their lamp no longer yellows the cards unless you want it'),
       fix('Portrait frames now show on the 3D table too, with High detail on, round your portrait and everyone else’s'),
       fix('A message at the bottom right no longer slips behind the panels for a moment while the lobby changes'),

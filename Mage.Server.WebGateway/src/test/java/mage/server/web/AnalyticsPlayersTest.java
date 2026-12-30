@@ -58,6 +58,24 @@ class AnalyticsPlayersTest {
     }
 
     @Test
+    void onePlayersMatchesAndWhatTheyWon() {
+        long day = 24 * 3_600_000;
+        ResultProtos.MatchProto.Builder left = match(2 * day, 1, "sam", "Computer*").toBuilder().setGameType("Duel");
+        left.getPlayersBuilder(0).setQuit(ResultProtos.MatchQuitStatus.QUIT);
+        ResultProtos.MatchProto.Builder won = match(day, 3, "bob", "SAM", "Oxide_bot").toBuilder().setGameType("Free For All");
+        won.getPlayersBuilder(1).setWins(2);
+        JsonNode sam = Analytics.player(List.of(table(won.build()), table(left.build()), table(match(day, 0, "sam")), table(match(day, 1, "bob"))), List.of("Sam"), "sam");
+        assertThat(sam.path("name").asText() + " " + sam.path("registered").asBoolean() + " " + sam.path("matchCount").asInt() + " " + sam.path("quit").asInt()).isEqualTo("Sam true 2 1");
+        assertThat(sam.path("against").toString()).isEqualTo("{\"people\":{\"games\":3,\"won\":2},\"computers\":{\"games\":1,\"won\":0}}");
+        assertThat(sam.path("days").path("1970-01-02").path("won").asInt()).isEqualTo(2);
+        assertThat(sam.path("matches").path(0).path("format").asText()).isEqualTo("Duel");
+        assertThat(sam.path("matches").path(1).path("others").toString())
+                .isEqualTo("[{\"name\":\"bob\",\"human\":true,\"won\":0},{\"name\":\"Oxide_bot\",\"human\":false,\"won\":0}]");
+        assertThat(sam.path("met").toString()).isEqualTo("[{\"name\":\"bob\",\"games\":3}]");
+        assertThat(Analytics.player(List.of(), List.of(), "nobody").path("matchCount").asInt()).isZero();
+    }
+
+    @Test
     void whatWasBeforeTheCountComesOutOfTheMatchResults() {
         long day = 24 * 3_600_000;
         List<TableRecord> records = List.of(table(match(day, 3, "Sam", "bob")), table(match(2 * day, 5, "sam", "ann")), table(match(3 * day, 2, "late", "new")));

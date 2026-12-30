@@ -49,15 +49,17 @@ final class Analytics {
     /** the longest list of players sent to the page */
     static final int MAX_PLAYERS = 100;
     private static final int MAX_FOUND = 20;
+    /** the newest matches of one player sent to the page */
+    static final int MAX_MATCHES = 200;
 
     private Analytics() {
     }
 
     /**
      * The `days` days that end with `last` (today when it is empty), with the games of that time added up: those of one version, or all when it is
-     * empty. `find` looks up players by a part of their name.
+     * empty. `find` looks up players by a part of their name, `player` tells everything about one.
      */
-    static ObjectNode page(int days, String last, String version, String find) throws SQLException {
+    static ObjectNode page(int days, String last, String version, String find, String player) throws SQLException {
         LocalDate until = last.isEmpty() ? LocalDate.now(ZoneOffset.UTC) : LocalDate.parse(last);
         LocalDate from = until.minusDays(Math.max(1, Math.min(MAX_DAYS, days)) - 1L);
         List<JsonNode> all = upTo(until, Metrics.games(from));
@@ -80,6 +82,7 @@ final class Analytics {
         players.set("oldAccounts", oldAccounts(records, seen, from.toString(), old));
         out.set("formatDays", oldGames(formatDays(all), records, from.toString(), old));
         out.set("players", players);
+        if (!player.isBlank()) out.set("player", player(records, accounts, player.trim()));
         return out;
     }
 
@@ -246,6 +249,57 @@ final class Analytics {
             if (p.games > 0) line.put("first", day(p.first)).put("last", day(p.last)).set("formats", Json.MAPPER.valueToTree(p.formats));
         });
         return out;
+    }
+
+    /** One player's matches, newest first, and the games won by type, by who sat there, by person met and by day. */
+    static ObjectNode player(List<TableRecord> records, Collection<String> accounts, String name) {
+        ObjectNode out = Json.MAPPER.createObjectNode();
+        String account = accounts.stream().filter(name::equalsIgnoreCase).findFirst().orElse(null);
+        out.put("name", account == null ? name : account).put("registered", account != null);
+        List<ObjectNode> matches = new ArrayList<>();
+        Map<String, Integer> met = new HashMap<>();
+        for (TableRecord record : records) {
+            ResultProtos.TableProto table = record.getProto();
+            if (table == null) continue;
+            matches(List.of(record)).filter(m -> m.getGames() > 0).forEach(m -> {
+                ResultProtos.MatchPlayerProto me = m.getPlayersList().stream().filter(p -> p.getHuman() && name.equalsIgnoreCase(p.getName())).findFirst().orElse(null);
+                if (me == null) return;
+                ObjectNode match = Json.MAPPER.createObjectNode().put("end", m.getEndTimeMs()).put("format", m.getGameType()).put("deckType", m.getDeckType())
+                        .put("games", m.getGames()).put("won", me.getWins()).put("draws", m.getDraws())
+                        .put("left", me.getQuit() == ResultProtos.MatchQuitStatus.QUIT)
+                        .put("timeout", me.getQuit() == ResultProtos.MatchQuitStatus.IDLE_TIMEOUT || me.getQuit() == ResultProtos.MatchQuitStatus.TIMER_TIMEOUT);
+                // a tournament's time is that of all its rounds
+                if (table.hasMatch() && table.getStartTimeMs() > 0) match.put("minutes", Math.max(0, table.getEndTimeMs() - table.getStartTimeMs()) / 60_000);
+                ArrayNode others = match.putArray("others");
+                boolean people = false;
+                for (ResultProtos.MatchPlayerProto p : m.getPlayersList()) {
+                    if (p == me) continue;
+                    boolean human = p.getHuman() && (!BotRegistry.isBotName(p.getName().toLowerCase(Locale.ROOT)) || accounts.stream().anyMatch(p.getName()::equalsIgnoreCase));
+                    others.addObject().put("name", p.getName()).put("human", human).put("won", p.getWins());
+                    if (human) met.merge(p.getName(), m.getGames(), Integer::sum);
+                    people |= human;
+                }
+                add(out, "formats", m.getGameType(), m.getGames(), me.getWins());
+                add(out, "against", people ? "people" : "computers", m.getGames(), me.getWins());
+                add(out, "days", day(m.getEndTimeMs()), m.getGames(), me.getWins());
+                if (match.path("left").asBoolean() || match.path("timeout").asBoolean()) out.put("quit", out.path("quit").asInt() + 1);
+                matches.add(match);
+            });
+        }
+        matches.sort(Comparator.comparingLong((ObjectNode m) -> m.path("end").asLong()).reversed());
+        out.put("matchCount", matches.size());
+        ArrayNode list = out.putArray("matches");
+        matches.stream().limit(MAX_MATCHES).forEach(list::add);
+        ArrayNode people = out.putArray("met");
+        met.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).limit(MAX_FOUND)
+                .forEach(e -> people.addObject().put("name", e.getKey()).put("games", e.getValue()));
+        return out;
+    }
+
+    private static void add(ObjectNode out, String group, String key, int games, int won) {
+        ObjectNode sums = out.withObject("/" + group);
+        ObjectNode sum = sums.has(key) ? (ObjectNode) sums.get(key) : sums.putObject(key);
+        sum.put("games", sum.path("games").asInt() + games).put("won", sum.path("won").asInt() + won);
     }
 
     private static ObjectNode line(Map<String, String> spelled, Map<String, String> registered, Map.Entry<String, Played> e) {

@@ -2,14 +2,15 @@ import { create } from 'zustand'
 
 /** The last change to the Terms or Privacy page that players should hear of, and what it was. A typo needs no new one, only DATE in Legal.tsx. */
 export const LEGAL_CHANGE = {
-  id: '2026-12-30',
+  id: '2026-12-30-matches',
   date: 'December 30, 2026',
   what: 'Our Privacy page',
   href: '#/privacy',
   items: [
-    'New: with an account, how long you were signed in is kept as one total. The people who run the server can see it, with the day you made the account and the day of your last visit.',
-    'New: for each name they can also see the games won, the game types, the time in matches and the days of them, not only how many games.',
-    'New: the server counts, without names, which settings players change, and how they answer the page’s own questions, such as whether to switch to High detail.',
+    'New: the people who run the server can see the finished matches of each name: when, which game type, who else played, who won, and whether somebody left.',
+    'With an account, how long you were signed in is kept as one total. The people who run the server can see it, with the day you made the account and the day of your last visit.',
+    'For each name they can also see the games won, the game types, the time in matches and the days of them, not only how many games.',
+    'The server counts, without names, which settings players change, and how they answer the page’s own questions, such as whether to switch to High detail.',
     'Feedback also sends your browser, device, screen size and graphics settings. The form shows them before you send.',
     'Answers to your feedback are kept in your inbox: with an account until you delete it, for a guest up to 30 days.',
     'The server counts games and visits without names: for example the format, the room, the commanders and who won, a person or a computer.',
