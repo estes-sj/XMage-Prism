@@ -61,6 +61,21 @@ test('a gauntlet game starts with the life kept from the last one, and a loss en
   await expect(page.getByTestId('end-run')).toContainText('Beaten in game 2 of 5', { timeout: 30_000 })
 })
 
+test('a gauntlet game conceded from the lobby is lost too', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('xmage.runs.v1')) localStorage.setItem('xmage.runs.v1', JSON.stringify({ gauntlet: { kind: 'gauntlet', results: ['won'], deck: '', deckName: 'Goblins', life: 13, gameId: null } }))
+  })
+  await login(page, uniqueName('gc'))
+  await page.getByRole('button', { name: 'Load: Krenko goblins (Commander)' }).click()
+  await page.getByTestId('gauntlet-play').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  // as after the browser's way back: the game goes on without this page
+  await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().leaveGame())
+  await page.getByTestId('gauntlet-play').click()
+  await page.getByRole('button', { name: 'Concede it and start the new one' }).click()
+  await expect(page.getByTestId('gauntlet')).toContainText('Beaten in game 2 of 5', { timeout: 15_000 })
+})
+
 test('a draft with a friend: both take cards, the friend leaves, computers fill in, and the pool is built and played', async ({ browser }) => {
   test.setTimeout(150_000)
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()))

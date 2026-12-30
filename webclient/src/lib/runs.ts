@@ -99,6 +99,12 @@ const size = (text: string) => [...names(text).values()].reduce((a, b) => a + b,
 export async function playNext(run: Run, deck: string) {
   // first: going back to the old game must not count it as this one
   if (!(await useStore.getState().noBotGame())) return
+  // the old game may have been this run's own: conceding it lost it
+  const now = useRuns.getState()[run.kind]
+  if (run.gameId && now && !now.gameId) {
+    if (isOver(now)) return
+    run = { ...run, results: now.results, gameId: null }
+  }
   const big = size(deck) >= 99
   const at = LADDER[Math.min(won(run), LADDER.length - 1)]
   const options: CreateTableOptions = {
@@ -136,7 +142,9 @@ let pending: RunKind | null = null
 /** what the last finished game of a run did, for the result card */
 export const useRunResult = create<{ gameId: string; run: Run } | { gameId: null }>(() => ({ gameId: null }))
 
-useStore.subscribe((s) => {
+useStore.subscribe((s, before) => {
+  const given = s.conceded !== before.conceded && runOf(s.conceded ?? undefined, useRuns.getState())
+  if (given) setRun(given.kind, afterGame(given, 'lost', 0))
   const g = s.game
   if (!g || g.watching || g.replay || s.demo) return
   if (g.gameId !== last) {

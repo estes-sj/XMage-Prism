@@ -194,6 +194,8 @@ interface Store {
   status: ConnectionStatus
   /** true while the client is trying to get its connection back after losing it */
   reconnecting: boolean
+  /** the last game given up from outside it: its end never reaches this page */
+  conceded: string | null
   /** while signing in, which step it is on: 0 connecting, 1 signing in, 2 getting the lobby's lists */
   signIn: { step: number; name: string } | null
   /** which try it is on, and when the next one starts (0 while a try runs, or while the browser says it is offline) */
@@ -1101,7 +1103,7 @@ let reactionKey = 0
     ])
     if (what === 'concede') {
       if ((await client.call<{ gameId?: string }>('botGame', { concede: true })).gameId) throw new Error('Your old game has not ended yet. Try again in a moment.')
-      if (get().game?.gameId === gameId) set({ game: null, chat: [] })
+      set({ conceded: gameId, ...(get().game?.gameId === gameId && { game: null, chat: [] }) })
       return true
     }
     // the server sends the game again, as after a lost connection
@@ -1121,6 +1123,7 @@ let reactionKey = 0
     noBotGame,
     status: 'idle',
     reconnecting: false,
+    conceded: null,
     retry: null,
     signIn: null,
     retryNow: () => wake?.(),
