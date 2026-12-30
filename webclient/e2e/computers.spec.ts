@@ -160,3 +160,35 @@ test('a random deck for a computer is legal in formats with their own cards', as
     expect(made, deckType).toContain('[')
   }
 })
+
+test('a format button sets the game, its rules and seats, and a Brawl game starts against a random deck', async ({ page }) => {
+  await login(page, uniqueName('fmt'))
+  const formats = page.getByTestId('formats')
+  const deckType = 'Variant Magic - Brawl'
+  // a deck for me from the same generator the computers use
+  await page.evaluate(async (deckType) => {
+    const s = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState()
+    const options = { colors: 'XX', format: `type:${deckType}`, size: 60, singleton: true, artifacts: false, nonBasicLands: false, colorless: false, commander: true, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' }
+    const { deck } = await s.rpc('deckGenerate', { options })
+    const text = (list: { name: string; count: number }[]) => list.map((c) => `${c.count} ${c.name}`).join('\n')
+    s.setDeckText(`${text(deck.main)}\n\n${text(deck.sideboard)}`)
+  }, deckType)
+  await formats.getByRole('button', { name: 'Brawl Free For All' }).click()
+  await expect(page.getByTestId('create-table')).toContainText('Brawl Free For All vs 3 computers')
+  await expect(page.getByTestId('new-game')).toContainText('3 computers · skill 4 · random deck')
+  // every format is one the server knows, and one picked behind More stays in view
+  await formats.getByRole('button', { name: 'More…' }).click()
+  await expect(formats.getByRole('button')).toHaveCount(14)
+  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-more.png` })
+  await formats.getByRole('button', { name: 'Pauper' }).click()
+  await formats.getByRole('button', { name: 'Fewer' }).click()
+  await expect(formats.getByRole('button')).toHaveText(['Brawl', 'Brawl Free For All', 'Standard', 'Modern', 'Pauper', 'More…'])
+  await formats.getByRole('button', { name: 'Modern' }).click()
+  await expect(page.getByTestId('create-table')).toContainText('Modern vs 1 computer')
+  await expect(page.getByRole('button', { name: 'Duel', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await formats.getByRole('button', { name: 'Brawl', exact: true }).click()
+  await expect(formats.getByRole('button', { name: 'Brawl', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-formats.png` })
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
+})

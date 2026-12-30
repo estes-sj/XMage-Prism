@@ -59,6 +59,9 @@ const COMMANDER_FFA = 'Commander Free For All'
 const COMMANDER_DECK = 'Variant Magic - Commander'
 const isCommander = (name: string) => /Commander|Brawl|Oathbreaker|Tiny Leaders/i.test(name)
 
+/** The ready-made decks and the brackets are for 100 cards from all of Magic, as on the server (BotDecks.make). */
+const hasPrecons = (gameType: string, deckType: string) => isCommander(gameType) && /Commander/.test(deckType) && !/Penny Dreadful/.test(deckType)
+
 /** The four common games, each tile with a card's art: the set and number pick the printing. */
 const MODES = [
   { name: 'Duel', gameType: 'Two Player Duel', deckType: 'Constructed - Freeform', seats: 2, detail: '2 players · 60 cards', art: ['C16', '1'] },
@@ -66,6 +69,24 @@ const MODES = [
   { name: 'Free For All', gameType: 'Free For All', deckType: 'Constructed - Freeform', seats: 4, detail: '4 players · 60 cards', art: ['ONS', '211'] },
   { name: 'Commander Free For All', gameType: COMMANDER_FFA, deckType: COMMANDER_DECK, seats: 4, detail: '4 players · free mulligan', art: ['ELD', '303'] },
 ]
+const duel = (name: string) => ({ name, gameType: 'Two Player Duel', deckType: `Constructed - ${name}`, seats: 2 })
+/** Other formats, as small buttons under the four; a computer has a random deck for each. The first few always show, the others behind More. */
+const FORMATS = [
+  { name: 'Brawl', gameType: 'Brawl Two Player Duel', deckType: 'Variant Magic - Brawl', seats: 2 },
+  { name: 'Brawl Free For All', gameType: 'Brawl Free For All', deckType: 'Variant Magic - Brawl', seats: 4 },
+  duel('Standard'),
+  duel('Modern'),
+  duel('Pioneer'),
+  duel('Pauper'),
+  duel('Legacy'),
+  duel('Vintage'),
+  duel('Historic'),
+  { name: 'Duel Commander', gameType: COMMANDER_GAME, deckType: 'Variant Magic - Duel Commander', seats: 2 },
+  { name: 'Penny Dreadful Commander', gameType: 'Penny Dreadful Commander Free For All', deckType: 'Variant Magic - Penny Dreadful Commander', seats: 4 },
+  { name: 'Tiny Leaders', gameType: 'Tiny Leaders Two Player Duel', deckType: 'Variant Magic - Tiny Leaders', seats: 2 },
+  { name: 'Canadian Highlander', gameType: 'Canadian Highlander Two Player Duel', deckType: 'Constructed - Canadian Highlander', seats: 2 },
+]
+const FIRST_FORMATS = 4
 const artUrl = ([set, number]: string[]) => imageCandidates({ setCode: set, number } as Card, 'art_crop')[0] ?? ''
 
 /** A small map of the table: the seats around it, yours in gold, a crown for a commander game. */
@@ -468,8 +489,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   }, [aiAllowed, aiKinds, aiKind, computers])
   // precons are commander decks
   useEffect(() => {
-    if (!isCommander(gameType) && aiDeck === 'precon') setAiDeck('random')
-  }, [gameType, aiDeck])
+    if (!hasPrecons(gameType, deckType) && aiDeck === 'precon') setAiDeck('random')
+  }, [gameType, deckType, aiDeck])
   // one row per computer: a new one copies the last
   useEffect(() => {
     if (each && each.length !== computers && computers > 0) setEach(Array.from({ length: computers }, (_, i) => each[i] ?? { ...each[each.length - 1], text: '', summary: '' }))
@@ -661,7 +682,12 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     }
   }
   const seatChoices = Array.from({ length: Math.max(1, (type?.maxPlayers ?? 2) - Math.max(1, (type?.minPlayers ?? 2) - 1)) }, (_, i) => i + Math.max(1, (type?.minPlayers ?? 2) - 1)).slice(0, 9)
-  const modeName = MODES.find((m) => m.gameType === gameType)?.name ?? gameType
+  const format = FORMATS.find((f) => f.gameType === gameType && f.deckType === deckType)
+  const mode = format ? undefined : MODES.find((m) => m.gameType === gameType)
+  const modeName = (format ?? mode)?.name ?? gameType
+  // another XMage server can have fewer
+  const [moreFormats, toggleFormats] = useRemembered('xmage.moreFormats')
+  const formats = FORMATS.filter((f) => serverState?.gameTypes.some((g) => g.name === f.gameType) && serverState.deckTypes.includes(f.deckType))
   const against_text = vsAi
     ? [`${computers} computer${computers > 1 ? 's' : ''}`, !each && `skill ${Math.max(options.skill, minSkill)}`, !each && { precon: 'precon', random: 'random deck', same: 'same deck as mine', generated: 'generated deck', saved: 'a saved deck' }[aiDeck], humans > 0 && `${humans} open seat${humans > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
     : `${humans} open seat${humans === 1 ? '' : 's'} for people`
@@ -678,7 +704,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         <h2>Play</h2>
         <div className="mode-tiles" role="group" aria-label="Kind of game">
           {MODES.map((m) => (
-            <button key={m.name} aria-describedby={`mode-${m.seats}-${isCommander(m.gameType) ? 'c' : 'p'}`} aria-pressed={gameType === m.gameType} className={gameType === m.gameType ? 'on' : ''} onClick={() => fill(m.gameType, m.deckType, m.seats)}>
+            <button key={m.name} aria-describedby={`mode-${m.seats}-${isCommander(m.gameType) ? 'c' : 'p'}`} aria-pressed={m === mode} className={m === mode ? 'on' : ''} onClick={() => fill(m.gameType, m.deckType, m.seats)}>
               <span className="art" style={{ backgroundImage: `url("${artUrl(m.art)}")` }} />
               <SeatGlyph seats={m.seats} commander={isCommander(m.gameType)} />
               <b>{m.name}</b>
@@ -686,6 +712,21 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </button>
           ))}
         </div>
+        {formats.length > 0 && (
+          <div className="setups formats" role="group" aria-label="More formats" data-testid="formats">
+            {/* the one picked shows also when the others are folded */}
+            {formats.filter((f, i) => moreFormats || i < FIRST_FORMATS || f === format).map((f) => (
+              <button key={f.name} aria-pressed={f === format} className={`small ${f === format ? 'on' : ''}`} onClick={() => fill(f.gameType, f.deckType, f.seats)}>
+                {f.name}
+              </button>
+            ))}
+            {formats.length > FIRST_FORMATS && (
+              <button className="small" aria-expanded={moreFormats} onClick={() => toggleFormats(!moreFormats)}>
+                {moreFormats ? 'Fewer' : 'More…'}
+              </button>
+            )}
+          </div>
+        )}
         <div className="game-sum">
           <dl>
             <dt>Against</dt>
@@ -784,7 +825,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <label>
             Computer deck
             <select aria-label="The computer plays" value={aiDeck} onChange={(e) => { setAiDeck(e.target.value as typeof aiDeck); setAiText(''); setAiSummary(''); setAiShown(null) }}>
-              {isCommander(gameType) && <option value="precon">A precon</option>}
+              {hasPrecons(gameType, deckType) && <option value="precon">A precon</option>}
               <option value="random">A random deck</option>
               <option value="same">The same deck as mine</option>
               <option value="generated">A random deck, I pick the colors</option>
@@ -792,7 +833,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </select>
           </label>
           )}
-          {vsAi && !each && isCommander(gameType) && (aiDeck === 'random' || aiDeck === 'precon') && (
+          {vsAi && !each && hasPrecons(gameType, deckType) && (aiDeck === 'random' || aiDeck === 'precon') && (
             <label title="Commander brackets: what the deck may hold (Game Changers, mass land denial, extra turns)">
               Bracket
               <select aria-label="Computer bracket" value={bracket} onChange={(e) => { setBracket(Number(e.target.value)); setAiText(''); setAiSummary(''); setAiShown(null) }}>
