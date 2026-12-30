@@ -1,12 +1,13 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
 new file mode 100644
-index 0000000..df4c5e3
+index 0000000..e307e95
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
-@@ -0,0 +1,456 @@
+@@ -0,0 +1,462 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
++import mage.abilities.MageSingleton;
 +import mage.cards.Card;
 +import mage.cards.decks.Deck;
 +import mage.game.Game;
@@ -63,6 +64,7 @@ index 0000000..df4c5e3
 +    private static final Logger logger = Logger.getLogger(RemoteThinking.class);
 +
 +    static final int MAX_BYTES = 32 << 20;
++    private static final UUID NO_CARD = UUID.randomUUID();
 +    private static final int PART = 4096;
 +    private static final int CONNECT_MS = 500;
 +    /** for the way there and back, and a worker that waits for a free thread */
@@ -237,6 +239,10 @@ index 0000000..df4c5e3
 +
 +            @Override
 +            protected Object resolveObject(Object obj) {
++                if (obj instanceof MageSingleton && obj instanceof Ability) {
++                    // flying and the like are one object per process, named after the first card made with it: none is made here
++                    ((Ability) obj).setSourceId(NO_CARD);
++                }
 +                return obj instanceof CardName ? known.get(((CardName) obj).id) : obj;
 +            }
 +        }) {
