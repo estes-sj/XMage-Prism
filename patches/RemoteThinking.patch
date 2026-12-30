@@ -1,0 +1,358 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
+new file mode 100644
+index 0000000..d43d449
+--- /dev/null
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
+@@ -0,0 +1,352 @@
++package mage.player.ai;
++
++import mage.abilities.Ability;
++import mage.cards.Card;
++import mage.cards.decks.Deck;
++import mage.game.Game;
++import mage.game.combat.Combat;
++import mage.game.permanent.Permanent;
++import org.apache.log4j.Logger;
++
++import javax.crypto.Cipher;
++import javax.crypto.spec.GCMParameterSpec;
++import javax.crypto.spec.SecretKeySpec;
++import java.io.BufferedInputStream;
++import java.io.BufferedOutputStream;
++import java.io.ByteArrayInputStream;
++import java.io.ByteArrayOutputStream;
++import java.io.DataInputStream;
++import java.io.DataOutputStream;
++import java.io.IOException;
++import java.io.ObjectInputStream;
++import java.io.ObjectOutputStream;
++import java.io.Serializable;
++import java.io.UncheckedIOException;
++import java.net.InetSocketAddress;
++import java.net.Socket;
++import java.nio.charset.StandardCharsets;
++import java.security.GeneralSecurityException;
++import java.security.MessageDigest;
++import java.security.SecureRandom;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Collections;
++import java.util.HashMap;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++import java.util.UUID;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.concurrent.atomic.AtomicReference;
++import java.util.zip.Deflater;
++import java.util.zip.DeflaterOutputStream;
++import java.util.zip.InflaterInputStream;
++
++/**
++ * Fork: a computer's search in another process. The game copy the search begins with goes there packed, and the plan comes
++ * back: the moves alone, without the game copies of the tree.
++ */
++final class RemoteThinking {
++
++    private static final Logger logger = Logger.getLogger(RemoteThinking.class);
++
++    static final int MAX_BYTES = 32 << 20;
++    private static final int CONNECT_MS = 500;
++    /** for the way there and back, and a worker that waits for a free thread */
++    private static final int SPARE_MS = 2000;
++    private static final long AWAY_NANOS = 30_000_000_000L;
++    private static final SecureRandom RANDOM = new SecureRandom();
++    static final SecretKeySpec KEY = key(System.getenv("MAD_WORKER_KEY"));
++    static final byte[] NOTHING = new byte[0];
++    static final byte[] NO_CARDS = {1};
++    /** of the games that asked last */
++    private static final Map<UUID, Cards> CARDS = Collections.synchronizedMap(new LinkedHashMap<UUID, Cards>(16, 0.75f, true) {
++        @Override
++        protected boolean removeEldestEntry(Map.Entry<UUID, Cards> eldest) {
++            return size() > 100;
++        }
++    });
++    private static final AtomicInteger NEXT = new AtomicInteger();
++    /** MAD_WORKERS: host:port of each worker, see MadWorker. Empty: computers think in this process. */
++    private static final Worker[] WORKERS = workers(System.getenv("MAD_WORKERS"));
++
++    private RemoteThinking() {
++    }
++
++    /**
++     * The cards of a game as one packet: a commander game has 400, most of what there is to pack, and they stay the same.
++     * Made new each turn, so a card that did change is known soon. The questions then name these cards by their ids.
++     */
++    static final class Cards {
++        final UUID key = UUID.randomUUID();
++        final int turn;
++        final Set<UUID> ids;
++        final byte[] packed;
++        /** the workers that hold it */
++        final Set<Worker> at = ConcurrentHashMap.newKeySet();
++
++        Cards(Game game) throws IOException {
++            turn = game.getTurnNum();
++            Map<UUID, Card> cards = new HashMap<>();
++            game.getCards().forEach(card -> cards.put(card.getId(), card));
++            packed = pack(cards, Collections.emptySet());
++            ids = cards.keySet();
++        }
++    }
++
++    static final class CardName implements Serializable {
++        final UUID id;
++
++        CardName(UUID id) {
++            this.id = id;
++        }
++    }
++
++    static final class Question implements Serializable {
++        ComputerPlayer6 player;
++        Game game;
++        long thinkNanos;
++    }
++
++    /** One move of a plan, see ComputerPlayer6.getNextAction. */
++    static final class Step implements Serializable {
++        UUID playerId;
++        List<Ability> abilities;
++        Combat combat;
++        int gameValue;
++        int score;
++    }
++
++    /** known: the cards the other side holds already, only their ids are written. */
++    static byte[] pack(Object o, Set<UUID> known) throws IOException {
++        ByteArrayOutputStream bytes = new ByteArrayOutputStream(1 << 16);
++        Deflater fast = new Deflater(Deflater.BEST_SPEED);
++        try (ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(new DeflaterOutputStream(bytes, fast, 1 << 14), 1 << 14)) {
++            {
++                enableReplaceObject(true);
++            }
++
++            @Override
++            protected Object replaceObject(Object obj) {
++                if (obj instanceof Deck) {
++                    return null; // the players' lists, no search looks at them
++                }
++                if (obj instanceof Card && !(obj instanceof Permanent) && known.contains(((Card) obj).getId())) {
++                    return new CardName(((Card) obj).getId());
++                }
++                return obj;
++            }
++        }) {
++            out.writeObject(o);
++        } finally {
++            fast.end();
++        }
++        return bytes.toByteArray();
++    }
++
++    static Object unpack(byte[] bytes, Map<UUID, Card> known) throws IOException, ClassNotFoundException {
++        try (ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(new InflaterInputStream(new ByteArrayInputStream(bytes)), 1 << 14)) {
++            {
++                enableResolveObject(true);
++            }
++
++            @Override
++            protected Object resolveObject(Object obj) {
++                return obj instanceof CardName ? known.get(((CardName) obj).id) : obj;
++            }
++        }) {
++            return in.readObject();
++        }
++    }
++
++    static ArrayList<Step> plan(SimulationNode2 best) {
++        ArrayList<Step> steps = new ArrayList<>();
++        for (SimulationNode2 node = best; node != null; node = node.children.isEmpty() ? null : node.children.get(0)) {
++            Step step = new Step();
++            step.playerId = node.playerId;
++            step.abilities = node.abilities == null ? null : new ArrayList<>(node.abilities);
++            step.combat = node.combat;
++            step.gameValue = node.gameValue;
++            step.score = node.score;
++            steps.add(step);
++        }
++        return steps;
++    }
++
++    static SimulationNode2 node(List<Step> steps, SimulationNode2 root) {
++        SimulationNode2 first = null;
++        SimulationNode2 last = null;
++        for (Step step : steps) {
++            SimulationNode2 node = new SimulationNode2(last == null ? root : last, root.game, step.abilities, 0, step.playerId);
++            node.combat = step.combat;
++            node.gameValue = step.gameValue;
++            node.score = step.score;
++            if (first == null) first = node;
++            else last.children.add(node);
++            last = node;
++        }
++        return first;
++    }
++
++    /** What the other process does with a question. */
++    static byte[] answer(byte[] question, Map<UUID, Card> cards) throws IOException, ClassNotFoundException {
++        Question q = (Question) unpack(question, cards);
++        AtomicReference<SimulationNode2> best = new AtomicReference<>();
++        // the copies make the fields again that are not packed
++        q.player.copy().lookAtMoves(q.game.createSimulationForAI(), best, q.thinkNanos);
++        return pack(plan(best.get()), Collections.emptySet());
++    }
++
++    /**
++     * Lets a worker look at the moves and puts its plan under the root. False when none is set or none could answer: then
++     * the computer thinks here. Runs on the game's own thread, which would only wait for the search anyway.
++     */
++    @SuppressWarnings("unchecked")
++    static boolean ask(ComputerPlayer6 player, SimulationNode2 root, long thinkNanos) {
++        if (WORKERS.length == 0) {
++            return false;
++        }
++        int first = NEXT.getAndIncrement() & Integer.MAX_VALUE;
++        byte[] question = null;
++        Cards cards = null;
++        for (int i = 0; i < WORKERS.length; i++) {
++            Worker worker = WORKERS[(first + i) % WORKERS.length];
++            if (System.nanoTime() - worker.awayUntil < 0) {
++                continue;
++            }
++            long start = System.nanoTime();
++            // Throwable: a deep board could overflow the stack of the packing, and a game must not end for that
++            try {
++                if (question == null) {
++                    Question q = new Question();
++                    q.player = player;
++                    q.game = root.game;
++                    q.thinkNanos = thinkNanos;
++                    cards = CARDS.compute(q.game.getId(), (id, old) -> {
++                        try {
++                            return old != null && old.turn == q.game.getTurnNum() ? old : new Cards(q.game);
++                        } catch (IOException e) {
++                            throw new UncheckedIOException(e);
++                        }
++                    });
++                    question = pack(q, cards.ids);
++                }
++                long packed = System.nanoTime();
++                byte[] answer = call(worker, cards, question, (int) (thinkNanos / 1_000_000) + SPARE_MS);
++                if (answer.length == 0) {
++                    continue; // busy
++                }
++                List<Step> steps = (List<Step>) unpack(answer, Collections.emptyMap());
++                if (!steps.isEmpty()) {
++                    root.children.add(node(steps, root));
++                }
++                logger.info(String.format("AI asked %s: packed in %d ms, %d KB, answered in %d ms", worker.address,
++                        (packed - start) / 1_000_000, question.length >> 10, (System.nanoTime() - packed) / 1_000_000));
++                return true;
++            } catch (Throwable e) {
++                if (question == null) {
++                    logger.warn("AI could not pack the game, it thinks here: " + e);
++                    return false;
++                }
++                worker.awayUntil = System.nanoTime() + AWAY_NANOS;
++                logger.warn("AI worker " + worker.address + " gave no answer, left alone for a while: " + e);
++            }
++        }
++        return false;
++    }
++
++    private static byte[] call(Worker worker, Cards cards, byte[] question, int timeoutMs) throws IOException, GeneralSecurityException {
++        try (Socket socket = new Socket()) {
++            socket.setTcpNoDelay(true);
++            socket.connect(worker.address, CONNECT_MS);
++            socket.setSoTimeout(timeoutMs);
++            boolean holds = cards.at.contains(worker);
++            send(socket, bytes(cards.key));
++            send(socket, holds ? NOTHING : cards.packed);
++            send(socket, question);
++            byte[] answer = receive(socket);
++            if (Arrays.equals(answer, NO_CARDS)) { // it was started again
++                send(socket, cards.packed);
++                answer = receive(socket);
++            }
++            if (answer.length > 0) {
++                cards.at.add(worker);
++            }
++            return answer;
++        }
++    }
++
++    static byte[] bytes(UUID id) {
++        return id.toString().getBytes(StandardCharsets.US_ASCII);
++    }
++
++    // A frame is its length, a nonce and the sealed bytes. Nothing is unpacked before the seal is checked: whoever can make
++    // Java unpack objects of their choice can run code there.
++
++    static void send(Socket socket, byte[] plain) throws IOException, GeneralSecurityException {
++        byte[] nonce = new byte[12];
++        RANDOM.nextBytes(nonce);
++        byte[] sealed = cipher(Cipher.ENCRYPT_MODE, nonce).doFinal(plain);
++        DataOutputStream out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
++        out.writeInt(sealed.length);
++        out.write(nonce);
++        out.write(sealed);
++        out.flush();
++    }
++
++    static byte[] receive(Socket socket) throws IOException, GeneralSecurityException {
++        DataInputStream in = new DataInputStream(socket.getInputStream()); // no buffer: it would take bytes of the next frame
++        int length = in.readInt();
++        if (length < 0 || length > MAX_BYTES) {
++            throw new IOException("frame of " + length + " bytes");
++        }
++        byte[] nonce = in.readNBytes(12);
++        byte[] sealed = in.readNBytes(length);
++        return cipher(Cipher.DECRYPT_MODE, nonce).doFinal(sealed);
++    }
++
++    private static Cipher cipher(int mode, byte[] nonce) throws GeneralSecurityException {
++        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
++        cipher.init(mode, KEY, new GCMParameterSpec(128, nonce));
++        return cipher;
++    }
++
++    private static final class Worker {
++        final InetSocketAddress address;
++        volatile long awayUntil = System.nanoTime();
++
++        Worker(String text) {
++            int colon = text.lastIndexOf(':');
++            address = new InetSocketAddress(text.substring(0, colon), Integer.parseInt(text.substring(colon + 1)));
++        }
++    }
++
++    private static Worker[] workers(String list) {
++        if (list == null || list.trim().isEmpty()) {
++            return new Worker[0];
++        }
++        if (KEY == null) {
++            logger.error("MAD_WORKERS needs MAD_WORKER_KEY with at least 16 characters, computers think here");
++            return new Worker[0];
++        }
++        try {
++            return Arrays.stream(list.trim().split("[, ]+")).map(Worker::new).toArray(Worker[]::new);
++        } catch (RuntimeException e) {
++            logger.error("MAD_WORKERS is a list of host:port, computers think here: " + e);
++            return new Worker[0];
++        }
++    }
++
++    private static SecretKeySpec key(String secret) {
++        if (secret == null || secret.trim().length() < 16) {
++            return null;
++        }
++        try {
++            return new SecretKeySpec(MessageDigest.getInstance("SHA-256").digest(secret.trim().getBytes(StandardCharsets.UTF_8)), "AES");
++        } catch (GeneralSecurityException e) {
++            throw new IllegalStateException(e);
++        }
++    }
++}

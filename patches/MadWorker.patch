@@ -1,0 +1,100 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/MadWorker.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/MadWorker.java
+new file mode 100644
+index 0000000..855347d
+--- /dev/null
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/MadWorker.java
+@@ -0,0 +1,94 @@
++package mage.player.ai;
++
++import mage.cards.Card;
++import mage.util.CardUtil;
++import org.apache.log4j.Level;
++import org.apache.log4j.Logger;
++
++import java.net.ServerSocket;
++import java.net.Socket;
++import java.nio.charset.StandardCharsets;
++import java.util.Collections;
++import java.util.LinkedHashMap;
++import java.util.Map;
++import java.util.UUID;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.Semaphore;
++
++/**
++ * Fork: thinks for the computers of a server on another machine, see RemoteThinking. Same image as the server, as both must
++ * hold the same classes. MAD_WORKER_KEY: the server's. MAD_WORKER_PORT: 17180. MAD_WORKER_THREADS: one per core.
++ */
++public final class MadWorker {
++
++    private static final Logger logger = Logger.getLogger(MadWorker.class);
++    private static final int HEAR_MS = 5000;
++    /** the cards of the games that asked last, see RemoteThinking.Cards */
++    private static final Map<String, Map<UUID, Card>> CARDS = Collections.synchronizedMap(new LinkedHashMap<String, Map<UUID, Card>>(16, 0.75f, true) {
++        @Override
++        protected boolean removeEldestEntry(Map.Entry<String, Map<UUID, Card>> eldest) {
++            return size() > 50;
++        }
++    });
++
++    private MadWorker() {
++    }
++
++    public static void main(String[] args) throws Exception {
++        if (RemoteThinking.KEY == null) {
++            throw new IllegalStateException("MAD_WORKER_KEY needs at least 16 characters");
++        }
++        logger.setLevel(Level.INFO); // the image keeps the computers' own lines quiet
++        int threads = number("MAD_WORKER_THREADS", Runtime.getRuntime().availableProcessors());
++        // the engine lets only threads with this name run a game, see BotSim
++        ExecutorService pool = Executors.newCachedThreadPool(new mage.util.XmageThreadFactory(mage.util.ThreadUtils.THREAD_PREFIX_AI_SIMULATION_MAD));
++        Semaphore free = new Semaphore(threads);
++        try (ServerSocket server = new ServerSocket(number("MAD_WORKER_PORT", 17180))) {
++            logger.info("mad worker on port " + server.getLocalPort() + ", " + threads + " threads");
++            while (true) {
++                Socket socket = server.accept();
++                pool.execute(() -> serve(socket, free));
++            }
++        }
++    }
++
++    @SuppressWarnings("unchecked")
++    private static void serve(Socket socket, Semaphore free) {
++        try (Socket s = socket) {
++            s.setTcpNoDelay(true);
++            s.setSoTimeout(HEAR_MS);
++            String key = new String(RemoteThinking.receive(s), StandardCharsets.US_ASCII);
++            byte[] packed = RemoteThinking.receive(s);
++            byte[] question = RemoteThinking.receive(s);
++            // the server looks elsewhere at once, or thinks itself
++            if (!free.tryAcquire()) {
++                RemoteThinking.send(s, RemoteThinking.NOTHING);
++                return;
++            }
++            try {
++                Map<UUID, Card> cards = CARDS.get(key);
++                if (cards == null) {
++                    if (packed.length == 0) {
++                        RemoteThinking.send(s, RemoteThinking.NO_CARDS);
++                        packed = RemoteThinking.receive(s);
++                    }
++                    cards = (Map<UUID, Card>) RemoteThinking.unpack(packed, Collections.emptyMap());
++                    CARDS.put(key, cards);
++                }
++                // a search may leave marks on a card, so each gets its own
++                RemoteThinking.send(s, RemoteThinking.answer(question, CardUtil.deepCopyObject(cards)));
++            } finally {
++                free.release();
++            }
++        } catch (Throwable e) {
++            // the server hears the closed line and thinks itself
++            logger.warn("no answer for " + socket.getRemoteSocketAddress() + ": " + e, e instanceof java.io.IOException ? null : e);
++        }
++    }
++
++    private static int number(String name, int usual) {
++        String text = System.getenv(name);
++        return text == null || text.trim().isEmpty() ? usual : Integer.parseInt(text.trim());
++    }
++}

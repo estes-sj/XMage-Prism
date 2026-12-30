@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/game/Exile.java b/Mage/src/main/java/mage/game/Exile.java
+index 4342443..2bf5b92 100644
+--- a/Mage/src/main/java/mage/game/Exile.java
++++ b/Mage/src/main/java/mage/game/Exile.java
+@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
+  */
+ public class Exile implements Serializable, Copyable<Exile> {
+ 
+-    private static final UUID PERMANENT = UUID.randomUUID();
++    private static final UUID PERMANENT = UUID.fromString("5f1c1c0e-6a5f-4a59-9a0b-2d1f3c7b8e21"); // fork: a fixed one, a game may go to another process (RemoteThinking)
+ 
+     private final Map<UUID, ExileZone> exileZones = new HashMap<>();
+ 
