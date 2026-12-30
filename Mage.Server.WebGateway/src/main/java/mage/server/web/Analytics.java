@@ -14,6 +14,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -22,9 +23,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -42,58 +45,134 @@ final class Analytics {
     static final int MAX_DAYS = 365;
     /** the longest list of players sent to the page */
     static final int MAX_PLAYERS = 100;
+    private static final int MAX_FOUND = 20;
 
     private Analytics() {
     }
 
-    /** The last `days` days, today among them, with the games of that time added up: those of one version, or all when it is empty. */
-    static ObjectNode page(int days, String version) throws SQLException {
+    /**
+     * The last `days` days, today among them, with the games of that time added up: those of one version, or all when it is
+     * empty. `find` looks up players by a part of their name.
+     */
+    static ObjectNode page(int days, String version, String find) throws SQLException {
         LocalDate from = LocalDate.now(ZoneOffset.UTC).minusDays(Math.max(1, Math.min(MAX_DAYS, days)) - 1L);
         List<JsonNode> all = Metrics.games(from);
         ObjectNode out = games(version.isEmpty() ? all : all.stream().filter(g -> version.equals(version(g))).toList());
         ObjectNode versions = out.putObject("versions");
         all.forEach(g -> versions.put(version(g), versions.path(version(g)).asInt() + 1));
+        ObjectNode completed = out.putObject("completed");
+        all.stream().filter(g -> "completed".equals(end(g))).forEach(g -> completed.put(g.path("day").asText(), completed.path(g.path("day").asText()).asInt() + 1));
         out.put("limit", ServerLimits.MAX_AI);
         out.set("days", Json.MAPPER.valueToTree(Metrics.days(from)));
         // shortcut: reads every match ever played, once a minute while the page is open; keep sums if that gets slow
-        out.set("players", players(TableRecordRepository.instance.getAfter(0), AccountData.names(), from.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()));
+        out.set("players", players(TableRecordRepository.instance.getAfter(0), AccountData.names(), from.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), find));
         return out;
     }
 
+    /** What the match results say of one name. */
+    private static final class Played {
+        int games;
+        int won;
+        long millis;
+        long first = Long.MAX_VALUE;
+        long last;
+        final Map<String, Integer> formats = new TreeMap<>();
+
+        void add(ResultProtos.MatchProto match, int wins) {
+            games += match.getGames();
+            won += wins;
+            first = Math.min(first, match.getEndTimeMs());
+            last = Math.max(last, match.getEndTimeMs());
+            formats.merge(match.getGameType(), match.getGames(), Integer::sum);
+        }
+    }
+
     /**
-     * Who played the most games, since `from` and ever, out of the results the engine keeps by name. Computer players and
-     * connected bots are left out. A name counts as registered when it is an account now, so also for games before that.
+     * Who played the most games and the longest, since `from` and ever, out of the results the engine keeps by name, and the
+     * players whose name contains `find`. Computer players and connected bots are left out. A name counts as registered when
+     * it is an account now, so also for games before that.
      */
-    static ObjectNode players(List<TableRecord> records, Collection<String> accounts, long from) {
+    static ObjectNode players(List<TableRecord> records, Collection<String> accounts, long from, String find) {
         Map<String, String> registered = new HashMap<>();
         accounts.forEach(a -> registered.put(a.toLowerCase(Locale.ROOT), a));
-        Map<String, Integer> recent = new HashMap<>();
-        Map<String, Integer> ever = new HashMap<>();
-        Map<String, String> spelled = new HashMap<>();
+        Map<String, Played> recent = new HashMap<>();
+        Map<String, Played> ever = new HashMap<>();
+        Map<String, String> spelled = new HashMap<>(registered);
         for (TableRecord record : records) {
             ResultProtos.TableProto table = record.getProto();
             if (table == null) continue;
+            Set<String> seated = new HashSet<>();
             Stream.concat(Stream.of(table.getMatch()), table.getTourney().getRoundsList().stream().flatMap(r -> r.getMatchesList().stream())).forEach(match -> {
                 for (ResultProtos.MatchPlayerProto p : match.getPlayersList()) {
                     // Sam and sam are one player
                     String key = p.getName().toLowerCase(Locale.ROOT);
                     if (match.getGames() == 0 || !p.getHuman() || BotRegistry.isBotName(key) && !registered.containsKey(key)) continue;
+                    seated.add(key);
                     spelled.put(key, registered.getOrDefault(key, p.getName()));
-                    ever.merge(key, match.getGames(), Integer::sum);
-                    if (match.getEndTimeMs() >= from) recent.merge(key, match.getGames(), Integer::sum);
+                    ever.computeIfAbsent(key, k -> new Played()).add(match, p.getWins());
+                    if (match.getEndTimeMs() >= from) recent.computeIfAbsent(key, k -> new Played()).add(match, p.getWins());
                 }
             });
+            // a table that never started says 0
+            long millis = table.getStartTimeMs() == 0 ? 0 : Math.max(0, table.getEndTimeMs() - table.getStartTimeMs());
+            for (String key : seated) {
+                ever.get(key).millis += millis;
+                if (recent.containsKey(key) && table.getEndTimeMs() >= from) recent.get(key).millis += millis;
+            }
         }
         ObjectNode out = Json.MAPPER.createObjectNode();
         out.put("registered", registered.size());
         out.put("guests", ever.keySet().stream().filter(k -> !registered.containsKey(k)).count());
-        Map.of("recent", recent, "ever", ever).forEach((field, games) -> {
-            out.put(field + "Count", games.size());
-            ArrayNode list = out.putArray(field);
-            games.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).limit(MAX_PLAYERS)
-                    .forEach(e -> list.addObject().put("name", spelled.get(e.getKey())).put("registered", registered.containsKey(e.getKey())).put("games", e.getValue()));
+        Comparator<Map.Entry<String, Played>> byGames = Comparator.comparingInt((Map.Entry<String, Played> e) -> e.getValue().games).reversed().thenComparing(Map.Entry.comparingByKey());
+        Comparator<Map.Entry<String, Played>> byTime = Comparator.comparingLong((Map.Entry<String, Played> e) -> e.getValue().millis).reversed().thenComparing(Map.Entry.comparingByKey());
+        Map.of("recent", recent, "ever", ever).forEach((field, played) -> {
+            out.put(field + "Count", played.size());
+            Map.of("", byGames, "Longest", byTime).forEach((kind, order) -> {
+                ArrayNode list = out.putArray(field + kind);
+                played.entrySet().stream().sorted(order).limit(MAX_PLAYERS).forEach(e -> list.add(line(spelled, registered, e)));
+            });
+        });
+        String part = find.trim().toLowerCase(Locale.ROOT);
+        ArrayNode found = out.putArray("found");
+        if (part.isEmpty()) return out;
+        registered.keySet().forEach(k -> ever.computeIfAbsent(k, x -> new Played())); // an account can be without a game
+        ever.entrySet().stream().filter(e -> e.getKey().contains(part)).sorted(byGames).limit(MAX_FOUND).forEach(e -> {
+            Played p = e.getValue();
+            ObjectNode line = line(spelled, registered, e);
+            found.add(line);
+            if (p.games > 0) line.put("first", day(p.first)).put("last", day(p.last)).set("formats", Json.MAPPER.valueToTree(p.formats));
         });
         return out;
+    }
+
+    private static ObjectNode line(Map<String, String> spelled, Map<String, String> registered, Map.Entry<String, Played> e) {
+        return Json.MAPPER.createObjectNode().put("name", spelled.get(e.getKey())).put("registered", registered.containsKey(e.getKey()))
+                .put("games", e.getValue().games).put("won", e.getValue().won).put("minutes", e.getValue().millis / 60_000);
+    }
+
+    private static String day(long millis) {
+        return Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString();
+    }
+
+    /**
+     * How a game ended: "completed" when somebody was beaten and, if people played, one of them stayed to the end. Otherwise
+     * "stopped" (it went without an end), "left" (also a timeout) or "conceded". The engine names a winner in those too: after
+     * the last person is gone the computers play on by themselves.
+     */
+    static String end(JsonNode game) {
+        List<JsonNode> seats = new ArrayList<>();
+        game.path("seats").forEach(seats::add);
+        List<JsonNode> gone = seats.stream().filter(s -> human(s) && Set.of("conceded", "left", "timeout").contains(s.path("result").asText())).toList();
+        List<JsonNode> stayed = seats.stream().filter(s -> !gone.contains(s)).toList();
+        if (seats.isEmpty() || seats.stream().anyMatch(s -> "stopped".equals(s.path("result").asText()))) return "stopped";
+        if (stayed.size() > 1 && (seats.stream().noneMatch(Analytics::human) || stayed.stream().anyMatch(Analytics::human))) return "completed";
+        return gone.stream().allMatch(s -> "conceded".equals(s.path("result").asText())) ? "conceded" : "left";
+    }
+
+    /** The middle one, 0 without games. */
+    private static double minutes(List<JsonNode> games) {
+        List<Double> minutes = games.stream().map(g -> g.path("minutes").asDouble()).sorted().toList();
+        return minutes.isEmpty() ? 0 : minutes.get(minutes.size() / 2);
     }
 
     private static String version(JsonNode game) {
@@ -106,8 +185,11 @@ final class Analytics {
         ObjectNode out = Json.MAPPER.createObjectNode();
         ArrayNode formats = out.putArray("formats");
         most(games.stream().collect(Collectors.groupingBy(g -> g.path("format").asText()))).forEach((format, list) -> {
-            List<Double> minutes = list.stream().map(g -> g.path("minutes").asDouble()).sorted().toList();
-            formats.addObject().put("format", format).put("games", list.size()).put("minutes", minutes.get(minutes.size() / 2));
+            Map<Boolean, List<JsonNode>> done = list.stream().collect(Collectors.partitioningBy(g -> "completed".equals(end(g))));
+            ObjectNode line = formats.addObject().put("format", format).put("games", list.size())
+                    .put("completed", done.get(true).size()).put("minutes", minutes(done.get(true))).put("minutesCutShort", minutes(done.get(false)));
+            ObjectNode ends = line.putObject("cutShort");
+            done.get(false).forEach(g -> ends.put(end(g), ends.path(end(g)).asInt() + 1));
         });
         // "random - tavern" was picked by chance, "tavern" by the host, see TableArenas.startsIn
         ArrayNode rooms = out.putArray("rooms");
@@ -212,10 +294,13 @@ final class Analytics {
         field(fields, "👥 Players", players);
 
         List<String> games = new ArrayList<>();
-        games.add("**" + n(day, "finished") + "** finished" + change(day, before, "finished"));
+        int completed = 0;
+        for (JsonNode f : sums.path("formats")) completed += f.path("completed").asInt();
+        games.add("**" + n(day, "finished") + "** played" + change(day, before, "finished") + ", " + completed + " to the end");
         games.add(n(day, "mostTables") + " tables at the peak" + change(day, before, "mostTables"));
         sums.path("formats").forEach(f -> {
-            if (games.size() < 5) games.add(f.path("format").asText() + ": " + f.path("games").asInt() + ", " + Math.round(f.path("minutes").asDouble()) + " min");
+            if (games.size() < 5) games.add(f.path("format").asText() + ": " + f.path("games").asInt()
+                    + (f.path("completed").asInt() == 0 ? "" : ", " + Math.round(f.path("minutes").asDouble()) + " min to the end"));
         });
         field(fields, "🎲 Games", games);
 

@@ -89,6 +89,9 @@
   align-items: center;
   gap: 8px;
 }
+.an-version button {
+  white-space: nowrap;
+}
 .an-limit {
   position: absolute;
   inset-inline: 0;

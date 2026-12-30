@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../state/store'
 import { ARENAS } from '../lib/looks'
 import { FINALES, SONGS } from '../lib/sound/bard'
-import { axisTop, counts, hourly, releases, type Day, type Peak, type Point } from './analyticsPoints'
+import { flat } from '../lib/pageFacts'
+import { DEFAULT_ENGINE, DEFAULT_UI } from '../lib/useSettings'
+import { axisTop, counts, hourly, releases, settings, type Day, type Peak, type Point } from './analyticsPoints'
 import '../styles/analytics.css'
 
 interface Data {
@@ -13,16 +15,26 @@ interface Data {
   versions: Record<string, number>
   /** "random - tavern" came up by chance, "tavern" was chosen by the host; `left`: games whose table moved to another room */
   rooms: { room: string; games: number; left: number; movedTo: Record<string, number>; versions: Record<string, number> }[]
-  formats: { format: string; games: number; minutes: number }[]
+  /** `minutes` is the typical length of the completed ones, `minutesCutShort` of the others, `cutShort` how those ended */
+  formats: { format: string; games: number; completed: number; minutes: number; minutesCutShort: number; cutShort: Record<string, number> }[]
+  /** completed games by day */
+  completed: Record<string, number>
   bots: { kind: string; skill: number; games: number; won: number; secondsPerTurn: number; slowestTurn: number }[]
   commanders: { name: string; games: number; won: number }[]
   /** people by finished games, in the time shown and ever: the first 100 of `recentCount` and `everCount` */
-  players: { registered: number; guests: number; recent: Played[]; recentCount: number; ever: Played[]; everCount: number }
+  players: { registered: number; guests: number; recentCount: number; everCount: number; found: Played[] } & Record<'recent' | 'recentLongest' | 'ever' | 'everLongest', Played[]>
 }
 interface Played {
   name: string
   registered: boolean
   games: number
+  won: number
+  /** at tables whose match is over */
+  minutes: number
+  /** of a player looked up: the days of the first and last match, and the games of each type */
+  first?: string
+  last?: string
+  formats?: Record<string, number>
 }
 
 const RANGES = [
@@ -44,6 +56,18 @@ const roomName = (id: string) => {
 }
 /** a song's title and room by its file's name */
 const TRACKS = Object.fromEntries([SONGS, FINALES].flatMap((rooms) => Object.entries(rooms).flatMap(([room, list]) => list.map((t) => [t.file.slice('/music/'.length, -'.mp3'.length), { title: t.title, room }]))))
+const ENDS: Record<string, string> = { conceded: 'conceded', left: 'left or timed out', stopped: 'stopped' }
+const time = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`)
+
+const USUAL = flat({ ...DEFAULT_UI, ...DEFAULT_ENGINE })
+/** what they start as depends on the device, see DESKTOP in useSettings */
+const BY_DEVICE = ['rowSharing', 'artifactRow', 'roomSongs']
+/** "stops.yourTurn.endOfTurn" as "Stops: your turn: end of turn" */
+const settingName = (key: string) => {
+  const words = key.replace(/\./g, ': ').replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase()
+  return words[0].toUpperCase() + words.slice(1)
+}
+const settingValue = (value: string) => ({ true: 'on', false: 'off' })[value] ?? value
 const byVersion = (a: string, b: string) => b.localeCompare(a, undefined, { numeric: true })
 
 /** What the server counted, for the names in FEEDBACK_NAMES: how many play, what they play, and how full the server is. */
@@ -51,12 +75,14 @@ export default function Analytics() {
   const rpc = useStore((s) => s.rpc)
   const [range, setRange] = useState<number>(7)
   const [version, setVersion] = useState('')
+  const [order, setOrder] = useState<'' | 'Longest'>('')
+  const [find, setFind] = useState('')
   const [data, setData] = useState<Data | null>(null)
   const [problem, setProblem] = useState('')
   useEffect(() => {
     let current = true // a slow answer for the range before must not replace this one
     const load = () =>
-      void rpc<Data>('analytics', { days: range, version }).then(
+      void rpc<Data>('analytics', { days: range, version, find }).then(
         (d) => current && (setData(d), setProblem('')),
         (e: unknown) => current && setProblem(e instanceof Error ? e.message : String(e)),
       )
@@ -66,7 +92,7 @@ export default function Analytics() {
       current = false
       clearInterval(timer)
     }
-  }, [rpc, range, version])
+  }, [rpc, range, version, find])
   const days = data?.days ?? []
   const byHour = range <= 7
   const begun = releases(days)
@@ -78,6 +104,8 @@ export default function Analytics() {
   // until December 28, 2026 a random room was counted without its name
   const rooms = data?.rooms.filter((r) => r.room !== 'random') ?? []
   const unnamed = data?.rooms.find((r) => r.room === 'random')?.games ?? 0
+  const completed = sum(days, (d) => data?.completed[d.day])
+  const changes = settings(days, version)
   const feedback = counts(days, 'feedback', version)
   const peak = (field: Peak): Point[] => (byHour ? hourly(days, field) : days.map((d) => ({ at: new Date(d.day), value: d[field] ?? 0, release: begun[d.day] })))
   const most = (field: Peak) => Math.max(0, ...days.map((d) => d[field] ?? 0))
@@ -100,7 +128,7 @@ export default function Analytics() {
         <>
           <div className="an-tiles">
             <Tile label="Online at the peak" value={most('mostOnline')} />
-            <Tile label="Games finished" value={sum(days, (d) => d.finished)} />
+            <Tile label="Games completed" value={`${completed} of ${sum(days, (d) => d.finished)}`} />
             <Tile label="New accounts" value={sum(days, (d) => d.newAccounts)} />
             <Tile label="Feedback sent" value={counts(days, 'feedback').reduce((n, [, k]) => n + k, 0)} />
             <Tile label="Computers at the peak" value={`${most('mostComputers')} of ${data.limit}`} />
@@ -113,7 +141,7 @@ export default function Analytics() {
             <Chart title="Computer players" points={peak('mostComputers')} limit={data.limit} {...chart} />
             <Chart title="Memory in use after a clean-up" points={peak('mostMemory')} unit="%" {...chart} />
             <Chart title="Processor" points={peak('mostProcessor')} unit="%" {...chart} />
-            {range > 1 && <Chart title="Games finished" points={days.map((d) => ({ at: new Date(d.day), value: d.finished ?? 0, release: begun[d.day] }))} byHour={false} />}
+            {range > 1 && <Chart title="Games played" points={days.map((d) => ({ at: new Date(d.day), value: d.finished ?? 0, release: begun[d.day] }))} byHour={false} />}
           </div>
           <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC. A gold line marks the first day of a new version.</p>
           <h2>Players</h2>
@@ -121,9 +149,33 @@ export default function Analytics() {
             <Tile label="Registered players" value={data.players.registered} />
             <Tile label="Guests who played" value={data.players.guests} />
           </div>
+          <form
+            className="an-version"
+            onSubmit={(e) => {
+              e.preventDefault()
+              setFind(String(new FormData(e.currentTarget).get('find')).trim())
+            }}
+          >
+            <input type="search" name="find" placeholder="Name, or a part of it" aria-label="Look up a player" maxLength={40} />
+            <button type="submit">Look up</button>
+          </form>
+          {find && !data.players.found.length && <p className="muted">No account and no player of a finished match has “{find}” in the name.</p>}
+          <Table
+            title="Players found"
+            note="From the results of finished matches: at most 20 players, the most games first. Days are in UTC."
+            head={['Player', 'Account', 'Games', 'Won', 'Time in matches', 'First match', 'Last match', 'Game types']}
+            rows={data.players.found.map((p) => [p.name, p.registered ? 'Registered' : 'Guest', p.games, share(p.won, p.games), time(p.minutes), p.first ?? '–', p.last ?? '–', Object.entries(p.formats ?? {}).sort((a, b) => b[1] - a[1]).map(([f, n]) => `${f} ×${n}`).join(', ') || '–'])}
+          />
+          <label className="an-version">
+            Rank players by
+            <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)}>
+              <option value="">Games</option>
+              <option value="Longest">Time in matches</option>
+            </select>
+          </label>
           <div className="an-tables">
-            <Table title={`Most games, ${RANGES.find(([n]) => n === range)![1].toLowerCase()}`} {...ranking(data.players.recent, data.players.recentCount)} />
-            <Table title="Most games, all time" {...ranking(data.players.ever, data.players.everCount)} />
+            <Table title={`Top players, ${RANGES.find(([n]) => n === range)![1].toLowerCase()}`} {...ranking(data.players[`recent${order}`], data.players.recentCount)} />
+            <Table title="Top players, all time" {...ranking(data.players[`ever${order}`], data.players.everCount)} />
           </div>
           <label className="an-version">
             Version for the tables below
@@ -133,7 +185,12 @@ export default function Analytics() {
             </select>
           </label>
           <div className="an-tables">
-            <Table title="Game types" head={['Game type', 'Games', 'Share', 'Typical']} rows={data.formats.map((f) => [f.format, f.games, share(f.games, data.formats.reduce((n, x) => n + x.games, 0)), `${f.minutes} min`])} />
+            <Table
+              title="Game types"
+              note="Completed: a person stayed to the end and somebody was beaten. Not completed: everyone else conceded or left, also when the computers played on alone, or the game stopped without an end."
+              head={['Game type', 'Games', 'Completed', 'Typical length', 'Not completed', 'Typical length of those', 'How those ended']}
+              rows={data.formats.map((f) => [f.format, f.games, `${f.completed} (${share(f.completed, f.games)})`, f.completed ? `${f.minutes} min` : '–', f.games - f.completed, f.games > f.completed ? `${f.minutesCutShort} min` : '–', Object.entries(f.cutShort).map(([end, n]) => `${n} ${ENDS[end] ?? end}`).join(', ') || '–'])}
+            />
             <Table title="Computer players" head={['Bot', 'Skill', 'Games', 'Won', 'Seconds a turn', 'Slowest turn']} rows={data.bots.map((b) => [b.kind, b.skill, b.games, share(b.won, b.games), b.secondsPerTurn, `${b.slowestTurn} s`])} note="A turn's time leaves out the wait for a person's answer. Version 0.10.0 still counted that wait, and showed mad's skill as a third of the real one." />
             <Table
               title="Rooms"
@@ -143,13 +200,19 @@ export default function Analytics() {
             />
             <Table title="Songs skipped" note={`${skipped} in all, each under the room it belongs to. Skips count at once, rooms when a game ends.`} head={['Song', 'Room', 'Skipped']} rows={skips.slice(0, 15).map(([song, n]) => [TRACKS[song]?.title ?? song, TRACKS[song] ? roomName(TRACKS[song].room) : '–', n])} />
             <Table title="Feedback" head={['Kind', 'Sent']} rows={feedback} />
+            <Table
+              title="Settings people changed"
+              note={`Out of ${changes.told} ${changes.told === 1 ? 'player' : 'players'}, each counted once a day as they sign in. After a default changes, whoever had changed any setting before keeps the old one and counts here.`}
+              head={['Setting', 'Default', 'Changed by', 'Share', 'Changed to']}
+              rows={changes.list.map((s) => [settingName(s.key), BY_DEVICE.includes(s.key) ? 'by device' : settingValue(USUAL[s.key] ?? '–'), s.changed, share(s.changed, changes.told), s.values.slice(0, 4).map(([v, n]) => settingValue(v) + (s.values.length > 1 ? ` ×${n}` : '')).join(', ') + (s.values.length > 4 ? ', …' : '')])}
+            />
             <Table title="Commanders people played" head={['Commander', 'Games', 'Won']} rows={data.commanders.map((c) => [c.name, c.games, share(c.won, c.games)])} />
           </div>
           <Table
             title="Day by day"
-            head={['Day', 'Version', 'Peak online', 'Accounts', 'Guests', 'New', 'Games', 'Peak tables', 'Peak computers', 'Memory', 'Processor', 'Refused', 'Mad: time', 'Mad: memory', 'Page errors', 'Songs skipped', 'Feedback']}
+            head={['Day', 'Version', 'Peak online', 'Accounts', 'Guests', 'New', 'Games', 'Completed', 'Peak tables', 'Peak computers', 'Memory', 'Processor', 'Refused', 'Mad: time', 'Mad: memory', 'Page errors', 'Songs skipped', 'Feedback']}
             rows={[...days].reverse().map((d) => [
-              d.day, d.version ?? '–', d.mostOnline ?? 0, d.accounts ?? 0, d.guests ?? 0, d.newAccounts ?? 0, d.finished ?? 0, d.mostTables ?? 0, d.mostComputers ?? '–',
+              d.day, d.version ?? '–', d.mostOnline ?? 0, d.accounts ?? 0, d.guests ?? 0, d.newAccounts ?? 0, d.finished ?? 0, data.completed[d.day] ?? 0, d.mostTables ?? 0, d.mostComputers ?? '–',
               d.mostMemory === undefined ? '–' : `${d.mostMemory}%`, d.mostProcessor === undefined ? '–' : `${d.mostProcessor}%`, refused(d), d.mad?.late ?? 0, d.mad?.memory ?? 0,
               Object.values(d.health ?? {}).reduce((n, v) => n + (v.pageErrors ?? 0), 0), ...(['skipped', 'feedback'] as const).map((f) => counts([d], f).reduce((n, [, k]) => n + k, 0)),
             ])}
@@ -162,8 +225,8 @@ export default function Analytics() {
 
 const ranking = (list: Played[], count: number) => ({
   note: count > list.length ? `The first ${list.length} of ${count} people.` : `${count} ${count === 1 ? 'person' : 'people'}.`,
-  head: ['Player', 'Account', 'Games'],
-  rows: list.map((p, i) => [`${i + 1}. ${p.name}`, p.registered ? 'Registered' : 'Guest', p.games]),
+  head: ['Player', 'Account', 'Games', 'Won', 'Time in matches'],
+  rows: list.map((p, i) => [`${i + 1}. ${p.name}`, p.registered ? 'Registered' : 'Guest', p.games, share(p.won, p.games), time(p.minutes)]),
 })
 
 function Tile({ label, value, bad }: { label: string; value: number | string; bad?: boolean }) {

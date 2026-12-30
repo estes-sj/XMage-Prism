@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { axisTop, counts, hourly, releases, type Day } from './analyticsPoints'
+import { axisTop, counts, hourly, releases, settings, type Day } from './analyticsPoints'
 
 test('an hour nobody counted is a zero, and hours to come are left out', () => {
   const points = hourly([{ day: '2026-12-28', mostOnlineByHour: { '1': 3 } }], 'mostOnline', Date.parse('2026-12-28T02:30:00Z'))
@@ -19,4 +19,13 @@ test('counts add up over days, for all versions or one', () => {
   expect(counts(days, 'skipped')).toEqual([['jig', 7], ['reel', 3]])
   expect(counts(days, 'skipped', '0.10.1')).toEqual([['jig', 5]])
   expect(releases(days)).toEqual({ '2026-12-28': '0.10.1' })
+})
+
+test('changed settings add up over days, the most changed first', () => {
+  const days: Day[] = [
+    { day: '2026-12-28', settingsTold: { '0.10.1': 2 }, settings: { '0.10.1': { calm: { true: 1 }, volume: { '0.5': 1, '1': 1 } } } },
+    { day: '2026-12-29', settingsTold: { '0.10.1': 1, '0.10.2': 4 }, settings: { '0.10.1': { volume: { '1': 1 } }, '0.10.2': { calm: { true: 3 } } } },
+  ]
+  expect(settings(days)).toEqual({ told: 7, list: [{ key: 'calm', changed: 4, values: [['true', 4]] }, { key: 'volume', changed: 3, values: [['1', 2], ['0.5', 1]] }] })
+  expect(settings(days, '0.10.2')).toEqual({ told: 4, list: [{ key: 'calm', changed: 3, values: [['true', 3]] }] })
 })

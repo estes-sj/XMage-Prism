@@ -211,6 +211,40 @@ class MetricsTest {
                 .contains("New version: 0.10.0, before it was 0.9.9", "random - tavern: 1", "tavern: 1", "1 song skipped", "Idea: 1");
     }
 
+    private static JsonNode game(String... seats) {
+        com.fasterxml.jackson.databind.node.ObjectNode game = Json.MAPPER.createObjectNode().put("format", "Duel").put("minutes", seats.length);
+        for (String s : seats) game.withArray("seats").addObject().put("kind", s.split(" ")[0]).put("result", s.split(" ")[1]);
+        return game;
+    }
+
+    @Test
+    void aGameIsCompletedOnlyWhenAPersonStayedAndSomebodyWasBeaten() {
+        assertThat(Analytics.end(game("human lost", "mad won"))).isEqualTo("completed");
+        assertThat(Analytics.end(game("human won", "mad conceded"))).isEqualTo("completed");
+        assertThat(Analytics.end(game("human won", "human left", "human lost"))).isEqualTo("completed");
+        assertThat(Analytics.end(game("mad won", "oxide lost"))).isEqualTo("completed");
+        assertThat(Analytics.end(game("human draw", "human draw"))).isEqualTo("completed");
+        // the computers played on alone
+        assertThat(Analytics.end(game("human conceded", "mad won", "mad lost", "mad lost"))).isEqualTo("conceded");
+        assertThat(Analytics.end(game("human won", "human conceded"))).isEqualTo("conceded");
+        assertThat(Analytics.end(game("human timeout", "human conceded", "human won"))).isEqualTo("left");
+        assertThat(Analytics.end(game("human stopped", "mad stopped"))).isEqualTo("stopped");
+        assertThat(Analytics.games(List.of(game("human lost", "mad won"), game("human conceded", "mad won", "mad lost"))).path("formats").toString())
+                .isEqualTo("[{\"format\":\"Duel\",\"games\":2,\"completed\":1,\"minutes\":2.0,\"minutesCutShort\":3.0,\"cutShort\":{\"conceded\":1}}]");
+    }
+
+    @Test
+    void changedSettingsAreCountedOnceForEachPlayerWithoutTheirName() throws Exception {
+        String page = "{\"version\":\"0.10.1\",\"changed\":{\"calm\":\"true\",\"stops.yourTurn.upkeep\":\"true\",\"arena\":\"<b>ann\",\"bad key\":\"1\"}}";
+        List<Metrics.Visitor> online = List.of(new Metrics.Visitor("ann", false, Json.parse(page)),
+                new Metrics.Visitor("bob", false, Json.parse("{\"version\":\"0.10.1\",\"changed\":{}}")), guest("old"));
+        Metrics.tick(online, 0);
+        Metrics.tick(online, 0);
+        JsonNode day = today();
+        assertThat(day.path("settingsTold").path("0.10.1").asInt()).isEqualTo(2);
+        assertThat(day.path("settings").toString()).isEqualTo("{\"0.10.1\":{\"calm\":{\"true\":1},\"stops.yourTurn.upkeep\":{\"true\":1}}}");
+    }
+
     @Test
     void skippedSongsAreCountedByTheirFileOnly() throws Exception {
         Metrics.songSkipped("bard-jig");
