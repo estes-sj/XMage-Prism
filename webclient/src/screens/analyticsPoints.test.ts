@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { answers, axisTop, calendar, counts, gameTypes, hourly, releases, settings, type Day } from './analyticsPoints'
+import { addDays, answers, axisTop, calendar, counts, gameTypes, hourly, releases, settings, type Day } from './analyticsPoints'
 
 test('an hour nobody counted is a zero, and hours to come are left out', () => {
   const points = hourly([{ day: '2026-12-28', mostOnlineByHour: { '1': 3 } }], 'mostOnline', Date.parse('2026-12-28T02:30:00Z'))
@@ -40,8 +40,10 @@ test('the answers to a question of the page are put together', () => {
 })
 
 test('game types keep their order whichever games are left out, and rare ones are put together', () => {
-  const days = calendar(['2026-12-29', '2026-12-27'])
+  const days = calendar('2026-12-27', '2026-12-29')
   expect(days).toEqual(['2026-12-27', '2026-12-28', '2026-12-29'])
+  expect(calendar('2026-12-29', '2026-12-27')).toEqual([])
+  expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
   const games = { '2026-12-27': { Duel: { unknown: 2 } }, '2026-12-28': { Duel: { completed: 1, cutShort: 4 }, Brawl: { completed: 3 } }, '2026-12-29': { Brawl: { cutShort: 1 } } }
   expect(gameTypes(days, games, ['completed', 'cutShort', 'unknown'])).toEqual({ series: ['Duel', 'Brawl'], parts: [[2, 0], [5, 3], [0, 1]] })
   expect(gameTypes(days, games, ['completed'])).toEqual({ series: ['Duel', 'Brawl'], parts: [[0, 0], [1, 3], [0, 0]] })

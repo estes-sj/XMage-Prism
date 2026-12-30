@@ -54,28 +54,31 @@ final class Analytics {
     }
 
     /**
-     * The last `days` days, today among them, with the games of that time added up: those of one version, or all when it is
+     * The `days` days that end with `last` (today when it is empty), with the games of that time added up: those of one version, or all when it is
      * empty. `find` looks up players by a part of their name.
      */
-    static ObjectNode page(int days, String version, String find) throws SQLException {
-        LocalDate from = LocalDate.now(ZoneOffset.UTC).minusDays(Math.max(1, Math.min(MAX_DAYS, days)) - 1L);
-        List<JsonNode> all = Metrics.games(from);
+    static ObjectNode page(int days, String last, String version, String find) throws SQLException {
+        LocalDate until = last.isEmpty() ? LocalDate.now(ZoneOffset.UTC) : LocalDate.parse(last);
+        LocalDate from = until.minusDays(Math.max(1, Math.min(MAX_DAYS, days)) - 1L);
+        List<JsonNode> all = upTo(until, Metrics.games(from));
         ObjectNode out = games(version.isEmpty() ? all : all.stream().filter(g -> version.equals(version(g))).toList());
         ObjectNode versions = out.putObject("versions");
         all.forEach(g -> versions.put(version(g), versions.path(version(g)).asInt() + 1));
         ObjectNode completed = out.putObject("completed");
         all.stream().filter(g -> "completed".equals(end(g))).forEach(g -> completed.put(g.path("day").asText(), completed.path(g.path("day").asText()).asInt() + 1));
         out.put("limit", ServerLimits.maxAi());
-        out.set("days", Json.MAPPER.valueToTree(Metrics.days(from)));
+        out.set("days", Json.MAPPER.valueToTree(upTo(until, Metrics.days(from))));
         // shortcut: reads every match ever played, once a minute while the page is open; keep sums if that gets slow
         List<String> accounts = AccountData.names();
         List<TableRecord> records = TableRecordRepository.instance.getAfter(FIRST_PLAYERS);
         Map<String, ObjectNode> seen = seen(accounts);
         String counted = Metrics.days(LocalDate.EPOCH).get(0).path("day").asText();
-        ObjectNode players = players(records, accounts, from.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), find);
+        out.put("first", Stream.concat(Stream.of(counted), matches(records).filter(m -> m.getGames() > 0).map(m -> day(m.getEndTimeMs()))).min(Comparator.naturalOrder()).get()).put("counted", counted);
+        String old = until.toString().compareTo(counted) < 0 ? until.toString() : counted;
+        ObjectNode players = players(records, accounts, millis(from), millis(until.plusDays(1)), find);
         visits(players, seen);
-        players.set("oldAccounts", oldAccounts(records, seen, from.toString(), counted));
-        out.set("formatDays", oldGames(formatDays(all), records, from.toString(), counted));
+        players.set("oldAccounts", oldAccounts(records, seen, from.toString(), old));
+        out.set("formatDays", oldGames(formatDays(all), records, from.toString(), old));
         out.set("players", players);
         return out;
     }
@@ -89,6 +92,14 @@ final class Analytics {
             line.put(field, line.path(field).asInt() + 1);
         }
         return out;
+    }
+
+    static List<JsonNode> upTo(LocalDate until, List<JsonNode> lines) {
+        return lines.stream().filter(l -> l.path("day").asText().compareTo(until.toString()) <= 0).toList();
+    }
+
+    private static long millis(LocalDate day) {
+        return day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
     }
 
     /**
@@ -175,11 +186,11 @@ final class Analytics {
     }
 
     /**
-     * Who played the most games and the longest, since `from` and ever, out of the results the engine keeps by name, and the
+     * Who played the most games and the longest, from `from` to before `to` and ever, out of the results the engine keeps by name, and the
      * players whose name contains `find`. Computer players and connected bots are left out. A name counts as registered when
      * it is an account now, so also for games before that.
      */
-    static ObjectNode players(List<TableRecord> records, Collection<String> accounts, long from, String find) {
+    static ObjectNode players(List<TableRecord> records, Collection<String> accounts, long from, long to, String find) {
         Map<String, String> registered = new HashMap<>();
         accounts.forEach(a -> registered.put(a.toLowerCase(Locale.ROOT), a));
         Map<String, Played> recent = new HashMap<>();
@@ -197,14 +208,14 @@ final class Analytics {
                     seated.add(key);
                     spelled.put(key, registered.getOrDefault(key, p.getName()));
                     ever.computeIfAbsent(key, k -> new Played()).add(match, p.getWins());
-                    if (match.getEndTimeMs() >= from) recent.computeIfAbsent(key, k -> new Played()).add(match, p.getWins());
+                    if (match.getEndTimeMs() >= from && match.getEndTimeMs() < to) recent.computeIfAbsent(key, k -> new Played()).add(match, p.getWins());
                 }
             });
             // a table that never started says 0
             long millis = table.getStartTimeMs() == 0 ? 0 : Math.max(0, table.getEndTimeMs() - table.getStartTimeMs());
             for (String key : seated) {
                 ever.get(key).millis += millis;
-                if (recent.containsKey(key) && table.getEndTimeMs() >= from) recent.get(key).millis += millis;
+                if (recent.containsKey(key) && table.getEndTimeMs() >= from && table.getEndTimeMs() < to) recent.get(key).millis += millis;
             }
         }
         ObjectNode out = Json.MAPPER.createObjectNode();
@@ -213,7 +224,7 @@ final class Analytics {
         // a guest leaves no other trace, so a new one is a name that is no account and finished its first match that day
         ObjectNode newGuests = out.putObject("newGuests");
         ever.forEach((k, p) -> {
-            if (!registered.containsKey(k) && p.first >= from) newGuests.put(day(p.first), newGuests.path(day(p.first)).asInt() + 1);
+            if (!registered.containsKey(k) && p.first >= from && p.first < to) newGuests.put(day(p.first), newGuests.path(day(p.first)).asInt() + 1);
         });
         Comparator<Map.Entry<String, Played>> byGames = Comparator.comparingInt((Map.Entry<String, Played> e) -> e.getValue().games).reversed().thenComparing(Map.Entry.comparingByKey());
         Comparator<Map.Entry<String, Played>> byTime = Comparator.comparingLong((Map.Entry<String, Played> e) -> e.getValue().millis).reversed().thenComparing(Map.Entry.comparingByKey());

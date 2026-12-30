@@ -5,12 +5,15 @@ import { FINALES, SONGS } from '../lib/sound/bard'
 import { flat } from '../lib/pageFacts'
 import { DEFAULT_ENGINE, DEFAULT_UI } from '../lib/useSettings'
 import { PROMPTS } from '../lib/prompts'
-import { answers, axisTop, calendar, counts, gameTypes, hourly, releases, settings, type Day, type Ending, type FormatDays, type Peak, type Point } from './analyticsPoints'
+import { addDays, answers, axisTop, calendar, counts, gameTypes, hourly, releases, settings, type Day, type Ending, type FormatDays, type Peak, type Point } from './analyticsPoints'
 import '../styles/analytics.css'
 
 interface Data {
   /** the most computer players the server seats */
   limit: number
+  /** the oldest day there is anything of, and the first one the server counted itself */
+  first: string
+  counted: string
   days: Day[]
   /** finished games by version, whichever is picked */
   versions: Record<string, number>
@@ -42,7 +45,7 @@ interface Played {
 }
 
 const RANGES = [
-  [1, 'Today'],
+  [1, '1 day'],
   [7, '7 days'],
   [30, '30 days'],
   [90, '90 days'],
@@ -78,6 +81,8 @@ const byVersion = (a: string, b: string) => b.localeCompare(a, undefined, { nume
 export default function Analytics() {
   const rpc = useStore((s) => s.rpc)
   const [range, setRange] = useState<number>(7)
+  /** the last day shown, empty for today */
+  const [until, setUntil] = useState('')
   const [version, setVersion] = useState('')
   const [order, setOrder] = useState<'' | 'Longest'>('')
   const [find, setFind] = useState('')
@@ -87,7 +92,7 @@ export default function Analytics() {
   useEffect(() => {
     let current = true // a slow answer for the range before must not replace this one
     const load = () =>
-      void rpc<Data>('analytics', { days: range, version, find }).then(
+      void rpc<Data>('analytics', { days: range, until, version, find }).then(
         (d) => current && (setData(d), setProblem('')),
         (e: unknown) => current && setProblem(e instanceof Error ? e.message : String(e)),
       )
@@ -97,9 +102,15 @@ export default function Analytics() {
       current = false
       clearInterval(timer)
     }
-  }, [rpc, range, version, find])
+  }, [rpc, range, until, version, find])
   const days = data?.days ?? []
   const byHour = range <= 7
+  const today = new Date().toISOString().slice(0, 10)
+  const end = until || today
+  const start = addDays(end, 1 - range)
+  const goTo = (day: string) => setUntil(day >= today ? '' : day)
+  const date = (day: string) => new Date(day).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  const shown = start === end ? date(end) : `${date(start)} to ${date(end)}`
   const begun = releases(days)
   const versions = Object.keys(data?.versions ?? {}).sort(byVersion)
   // a filter leaves one column of games, which the table has already
@@ -118,7 +129,7 @@ export default function Analytics() {
   // match results are older than the count of days, so these two charts begin earlier than the others
   const { newGuests = {}, oldAccounts = {} } = data?.players ?? {}
   const formatDays = data?.formatDays ?? {}
-  const dates = data ? calendar([...days.map((d) => d.day), ...[newGuests, oldAccounts, formatDays].flatMap(Object.keys)]) : []
+  const dates = data ? calendar(start > data.first ? start : data.first, end) : []
   const types = gameTypes(dates, formatDays, ended)
   const older = Object.values(formatDays).some((of) => Object.values(of).some((n) => n.unknown))
   const hasOld = Object.keys(oldAccounts).length > 0
@@ -135,11 +146,19 @@ export default function Analytics() {
             {label}
           </button>
         ))}
+        <button onClick={() => goTo(addDays(end, -range))} disabled={!data || start <= data.first}>‹ Earlier</button>
+        <label>
+          Until
+          <input type="date" value={end} min={data?.first} max={today} onChange={(e) => goTo(e.target.value || today)} />
+        </label>
+        <button onClick={() => goTo(addDays(end, range))} disabled={!until}>Later ›</button>
+        {until && <button onClick={() => setUntil('')}>Back to today</button>}
       </div>
+      <p className="muted" data-testid="an-shown">{shown}{data && start < data.counted && `. People online, computers, memory, tables, rooms and songs are only known since ${date(data.counted)}`}</p>
       {problem && <p className="bad" role="alert">{problem}</p>}
       {data && (
         <>
-          <div className="an-tiles">
+          {days.length > 0 && <div className="an-tiles">
             <Tile label="Online at the peak" value={most('mostOnline')} />
             <Tile label="Games completed" value={`${completed} of ${sum(days, (d) => d.finished)}`} />
             <Tile label="New accounts" value={sum(days, (d) => d.newAccounts)} />
@@ -147,13 +166,15 @@ export default function Analytics() {
             <Tile label="Computers at the peak" value={`${most('mostComputers')} of ${data.limit}`} />
             <Tile label="Tables refused" value={sum(days, refused)} bad={sum(days, refused) > 0} />
             <Tile label="Mad's decisions cut short" value={sum(days, cut)} bad={sum(days, cut) > 0} />
-          </div>
+          </div>}
           <div className="an-charts">
+            {days.length > 0 && <>
             <Chart title="People online" points={peak('mostOnline')} {...chart} />
             <Chart title="Open tables" points={peak('mostTables')} {...chart} />
             <Chart title="Computer players" points={peak('mostComputers')} limit={data.limit} {...chart} />
             <Chart title="Memory in use after a clean-up" points={peak('mostMemory')} unit="%" {...chart} />
             <Chart title="Processor" points={peak('mostProcessor')} unit="%" {...chart} />
+            </>}
             <Chart title="New players" series={['Accounts', 'Guests', ...(hasOld ? ['Older accounts, by first match'] : [])]} points={stacked(dates.map((day) => [days.find((d) => d.day === day)?.newAccounts ?? 0, newGuests[day] ?? 0, ...(hasOld ? [oldAccounts[day] ?? 0] : [])]))} byHour={false} />
             <Chart title="Games by type" series={types.series} points={stacked(types.parts)} byHour={false}>
               {([['completed', 'Completed'], ['cutShort', 'Not completed'], ...(older ? [['unknown', 'Older, ending not known']] : [])] as [Ending, string][]).map(([key, label]) => (
@@ -195,7 +216,7 @@ export default function Analytics() {
             </select>
           </label>
           <div className="an-tables">
-            <Table title={`Top players, ${RANGES.find(([n]) => n === range)![1].toLowerCase()}`} {...ranking(data.players[`recent${order}`], data.players.recentCount)} />
+            <Table title={`Top players, ${shown}`} {...ranking(data.players[`recent${order}`], data.players.recentCount)} />
             <Table title="Top players, all time" {...ranking(data.players[`ever${order}`], data.players.everCount)} />
             <Table title="Most time on the site" note="Accounts only, counted since version 0.10.1 while signed in, also when the page only stands open." head={['Player', 'Time on site', 'Last visit']} rows={data.players.onSite.map((p, i) => [`${i + 1}. ${p.name}`, time(p.minutes), p.last || '–'])} />
           </div>

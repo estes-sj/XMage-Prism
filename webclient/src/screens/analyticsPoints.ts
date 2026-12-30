@@ -80,11 +80,9 @@ export type FormatDays = Record<string, Record<string, Partial<Record<Ending, nu
 /** as many as there are colors, see --series in analytics.css */
 const MOST_TYPES = 7
 
-/** Every day from the first one of these to the last, in order. */
-export function calendar(days: string[]): string[] {
-  const [first, last] = [days.reduce((a, b) => (a < b ? a : b)), days.reduce((a, b) => (a > b ? a : b))].map(Date.parse)
-  return Array.from({ length: (last - first) / 864e5 + 1 }, (_, i) => new Date(first + i * 864e5).toISOString().slice(0, 10))
-}
+export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10)
+/** Every day from the first to the last. */
+export const calendar = (first: string, last: string): string[] => Array.from({ length: Math.max(0, (Date.parse(last) - Date.parse(first)) / 864e5 + 1) }, (_, i) => addDays(first, i))
 
 /**
  * The game types of these days, the most played first and the rare ones as "Other", with the games of each day that ended

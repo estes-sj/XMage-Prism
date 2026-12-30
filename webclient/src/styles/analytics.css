@@ -15,7 +15,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 16px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.an-ranges label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .an-tiles {
   display: grid;
