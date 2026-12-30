@@ -1241,11 +1241,14 @@
   }
 }
 
-/* the raised hand on a phone held upright: as high as its cards, wrapped, just over your box and the fan */
+/* the raised hand on a phone held upright: as high as its cards, wrapped, just over the question above your box */
 @media (orientation: portrait) and (max-width: 1100px) {
   .phone .float-win[data-testid='hand-window']:not(.folded) {
     top: auto !important;
-    bottom: calc(146px + env(safe-area-inset-bottom));
+    left: 0 !important;
+    width: 100vw;
+    max-width: none;
+    bottom: calc(170px + env(safe-area-inset-bottom));
     border-radius: 14px;
   }
   .phone .float-win[data-testid='hand-window'] .card-grid {

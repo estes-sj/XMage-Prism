@@ -105,7 +105,7 @@ export function PhoneFan({ hand, count, interaction, raise }: { hand: Card[]; co
         data-testid="ph-fan"
       >
         {/* beside the cards, not around them: a button's name must hold the words inside it, and a card without its picture shows its name */}
-        <span className="ph-fan-button" role="button" tabIndex={0} aria-label={`Show your hand, ${count} cards`} />
+        <span className="ph-fan-button" role="button" tabIndex={0} aria-label={`Show your hand, ${count === 1 ? '1 card' : `${count} cards`}`} />
         {hand.map((c, i) => (
           <span key={c.id} aria-hidden="true" className={`ph-fan-card ${card && held?.index === i ? 'held' : ''}`} style={{ '--i': i - (hand.length - 1) / 2 } as CSSProperties}>
             <CardTile card={c} width={64} highlight={interaction(c)?.highlight ?? null} />

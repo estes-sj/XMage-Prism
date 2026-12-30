@@ -370,6 +370,14 @@ describe('fitBattlefield', () => {
 
 describe('the order in a row', () => {
   const box: LayoutOptions = { width: 1400, height: 500, top: false, minCardWidth: 40, maxCardWidth: 120, rows: true, artifactsWithLands: true, shareRows: false }
+  it('keeps a lone card inside a narrow board, also a tapped one', () => {
+    for (const tapped of [false, true]) {
+      const l = layoutBattlefield([card({ name: 'Mountain', types: ['Land'], ...(tapped ? { permanent: { ...land().permanent!, tapped } } : {}) })], { ...box, width: 213, height: 426, maxCardWidth: 210 })
+      const at = [...l.placed.values()][0]
+      expect(at.x + (tapped ? l.cardHeight : l.cardWidth)).toBeLessThanOrEqual(213)
+      expect(l.cardWidth).toBeGreaterThan(tapped ? 100 : 170)
+    }
+  })
   const ring = card({ name: 'Sol Ring' })
   const walker = card({ name: 'Liliana', types: ['Planeswalker'] })
   const study = card({ name: 'Rhystic Study', types: ['Enchantment'] })

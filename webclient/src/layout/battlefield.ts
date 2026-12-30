@@ -357,7 +357,7 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
       if (line.length) out.push(line)
       return out
     }
-    const fits = () => rows.every((r) => rowWidth(r) <= options.width || r.length === 1) && rowsHeight(rows) <= options.height
+    const fits = () => rows.every((r) => rowWidth(r) <= options.width) && rowsHeight(rows) <= options.height
     // everything on one line when that fits (a wide board), the land piles at its right end
     rows = [[...front, ...back]]
     if (options.shareRows !== false && front.length && back.length && fits()) return true

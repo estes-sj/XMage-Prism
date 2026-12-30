@@ -1132,6 +1132,7 @@ function UserMenu({ onAccount, onRecord }: { onAccount: () => void; onRecord: ()
           if (e.newState !== 'open' || !button.current || !menu.current) return
           const r = button.current.getBoundingClientRect()
           menu.current.style.top = `${r.bottom + 6}px`
+          menu.current.style.setProperty('--menu-top', `${r.bottom + 6}px`)
           menu.current.style.right = `${Math.max(8, innerWidth - r.right)}px`
         }}
       >

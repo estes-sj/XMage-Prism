@@ -86,7 +86,7 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
   const [shelf, setShelf] = useState<{ x: number; y: number } | null>(null)
   useLayoutEffect(() => {
     const r = folded ? document.querySelector('.seat.mine .battlefield')?.getBoundingClientRect() : null
-    setShelf(r?.width ? { x: r.left + 8, y: r.top + 8 + at * 38 } : null)
+    setShelf(r?.width ? { x: Math.max(0, Math.min(r.left + 8, window.innerWidth - width() - 8)), y: r.top + 8 + at * 38 } : null)
   }, [folded, at])
   const opened = useRef(foldOn)
   useEffect(() => {

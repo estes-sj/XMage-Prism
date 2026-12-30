@@ -32,6 +32,18 @@ export function askQuestion(event: GameEvent): string {
     .trim()
 }
 
+/** The answers of a choice as they show: without the engine's short ids, and without a source that is the card that asks. Two answers that would read the same keep theirs. */
+export function choiceLabels(options: Record<string, string>, asker = ''): [key: string, label: string][] {
+  const short = Object.entries(options).map(([key, label]): [string, string] => [
+    key,
+    label
+      .replace(/\s*\(source: (.*?)(?:\s*\[[0-9a-f]{3}\])?\)\s*$/i, (_, name: string) => (bare(name) === asker ? '' : ` (${name})`))
+      .replace(/\s*\[[0-9a-f]{3}\]/g, ''),
+  ])
+  const often = (label: string) => short.filter(([, other]) => bare(other) === bare(label)).length > 1
+  return short.map(([key, label]) => [key, often(label) ? options[key] : label])
+}
+
 const lower = (s: string) => s.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())
 
 /** A question as one line for the action bar: the engine puts the card's name on a second line, here it comes first. */

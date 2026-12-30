@@ -78,7 +78,7 @@ function HandTools({ count }: { count?: number }) {
   const toggle = (key: string) => setFilter({ types: filter.types.includes(key) ? filter.types.filter((k) => k !== key) : [...filter.types, key] })
   return (
     <div className="hand-tools" data-testid="hand-tools">
-      {count !== undefined && <span className="hand-count">{count} cards</span>}
+      {count !== undefined && <span className="hand-count">{count === 1 ? '1 card' : `${count} cards`}</span>}
       <select value={sort} onChange={(e) => setUi({ handSort: e.target.value as HandSort })} aria-label="Sort the hand" data-testid="hand-sort">
         {SORTS.map(([value, label]) => (
           <option key={value} value={value}>
