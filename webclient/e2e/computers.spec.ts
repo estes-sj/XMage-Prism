@@ -265,6 +265,16 @@ test('a format button gives a new player a legal deck in the colors picked, and 
   await expect.poll(text).toMatch(/30 .*Island[\s\S]*30 .*Forest/)
   await expect(page.getByTestId('deck-card').locator('.deck-valid.ok')).toBeVisible()
   await shot('ready-momir')
+  // the editor opens it as what it is, whatever format was chosen there before, and gives it back untouched
+  const lands = await text()
+  await page.evaluate(() => localStorage.setItem('xmage.deckFormat', 'Constructed - Modern'))
+  await page.getByTestId('open-editor').click()
+  await expect(page.getByTestId('deck-format')).toHaveValue('Variant Magic - Momir Basic')
+  await expect(page.locator('.ed-badge')).toContainText('Valid for Momir Basic')
+  await expect(page.getByLabel('Deck name', { exact: true })).toHaveValue('Basic lands')
+  await page.getByRole('button', { name: 'Use this deck' }).click()
+  await expect(selected).toContainText('Generated Momir Basic')
+  expect(await text()).toBe(lands)
   // back at a large button the sample is back, and a deck of my own stays
   await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
   await expect.poll(text).toContain('Krenko')

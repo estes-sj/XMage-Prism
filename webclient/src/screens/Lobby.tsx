@@ -21,6 +21,7 @@ import { useUi } from '../lib/useUi'
 import { SKILL_WORDS, formatName, thinkText } from '../lib/plainWords'
 import { deckFix } from '../lib/deckFit'
 import { liftDeckArt } from '../lib/deckLift'
+import { keepReady, readyDeck, readyName } from '../lib/readyDeck'
 import type { DeckEntry, DeckPreview, GeneratedDeck, SetInfo } from '../protocol/dto'
 import { TablesPanel } from './lobby/TablesPanel'
 import { WaitingCard } from './lobby/WaitingCard'
@@ -70,17 +71,6 @@ const MODES = [
   { name: 'Free For All', gameType: 'Free For All', deckType: 'Constructed - Freeform', seats: 4, detail: '4 players · 60 cards', about: 'Any 60 cards, everyone against everyone. The last one standing wins.', art: ['ONS', '211'] },
   { name: 'Commander Free For All', gameType: COMMANDER_FFA, deckType: COMMANDER_DECK, seats: 4, detail: '4 players · free mulligan', about: '100 cards, one of each, led by a legendary creature. The most played way with friends.', art: ['ELD', '303'] },
 ]
-/** the last ready-made deck, which another format may replace; a deck of your own never is */
-const READY_KEY = 'xmage.readyDeck'
-const readyDeck = (): { name: string; text: string; format?: string } | null => {
-  try {
-    return JSON.parse(localStorage.getItem(READY_KEY) ?? 'null')
-  } catch {
-    return null
-  }
-}
-/** its name in the lobby: "Generated Brawl – Atraxa" */
-const readyName = (d: { name: string; format?: string }) => `Generated ${d.format ? `${d.format} – ` : ''}${d.name}`
 const artUrl = ([set, number]: string[]) => imageCandidates({ setCode: set, number } as Card, 'art_crop')[0] ?? ''
 
 /** A small map of the table: the seats around it, yours in gold, a crown for a commander game. */
@@ -683,11 +673,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       const { name, text } = made
       // another format, or another deck picked meanwhile, wins
       if (run !== readyRun.current || useStore.getState().deckText !== now) return
-      try {
-        localStorage.setItem(READY_KEY, JSON.stringify({ name, text, format: FORMATS.find((f) => f.deckType === rules)?.name ?? formatName(rules) }))
-      } catch {
-        // private window: the deck then counts as your own
-      }
+      keepReady({ name, text, rules })
       setStarter(text)
     } catch (e) {
       if (run === readyRun.current) setProblem(e instanceof Error ? e.message : String(e))
