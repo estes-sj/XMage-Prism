@@ -4,7 +4,8 @@ import { ARENAS } from '../lib/looks'
 import { FINALES, SONGS } from '../lib/sound/bard'
 import { flat } from '../lib/pageFacts'
 import { DEFAULT_ENGINE, DEFAULT_UI } from '../lib/useSettings'
-import { axisTop, counts, hourly, releases, settings, type Day, type Peak, type Point } from './analyticsPoints'
+import { PROMPTS } from '../lib/prompts'
+import { answers, axisTop, counts, hourly, releases, settings, type Day, type Peak, type Point } from './analyticsPoints'
 import '../styles/analytics.css'
 
 interface Data {
@@ -208,6 +209,12 @@ export default function Analytics() {
               note={`Out of ${changes.told} ${changes.told === 1 ? 'player' : 'players'}, each counted once a day as they sign in. After a default changes, whoever had changed any setting before keeps the old one and counts here.`}
               head={['Setting', 'Default', 'Changed by', 'Share', 'Changed to']}
               rows={changes.list.map((s) => [settingName(s.key), BY_DEVICE.includes(s.key) ? 'by device' : settingValue(USUAL[s.key] ?? '–'), s.changed, share(s.changed, changes.told), s.values.slice(0, 4).map(([v, n]) => settingValue(v) + (s.values.length > 1 ? ` ×${n}` : '')).join(', ') + (s.values.length > 4 ? ', …' : '')])}
+            />
+            <Table
+              title="Questions the page asked"
+              note="Each player is asked once, in each browser for a guest. Closed: with the × or Esc, which counts as no. Example: turned it on to look at it first."
+              head={['Question', 'Answers', 'Answered']}
+              rows={answers(days, version).map((q) => [PROMPTS[q.prompt as keyof typeof PROMPTS] ?? q.prompt, q.total, q.given.map(([word, n]) => `${word} ×${n} (${share(n, q.total)})`).join(', ')])}
             />
             <Table title="Commanders people played" head={['Commander', 'Games', 'Won']} rows={data.commanders.map((c) => [c.name, c.games, share(c.won, c.games)])} />
           </div>

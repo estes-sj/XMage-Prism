@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { axisTop, counts, hourly, releases, settings, type Day } from './analyticsPoints'
+import { answers, axisTop, counts, hourly, releases, settings, type Day } from './analyticsPoints'
 
 test('an hour nobody counted is a zero, and hours to come are left out', () => {
   const points = hourly([{ day: '2026-12-28', mostOnlineByHour: { '1': 3 } }], 'mostOnline', Date.parse('2026-12-28T02:30:00Z'))
@@ -28,4 +28,13 @@ test('changed settings add up over days, the most changed first', () => {
   ]
   expect(settings(days)).toEqual({ told: 7, list: [{ key: 'calm', changed: 4, values: [['true', 4]] }, { key: 'volume', changed: 3, values: [['1', 2], ['0.5', 1]] }] })
   expect(settings(days, '0.10.2')).toEqual({ told: 4, list: [{ key: 'calm', changed: 3, values: [['true', 3]] }] })
+})
+
+test('the answers to a question of the page are put together', () => {
+  const days: Day[] = [
+    { day: '2026-12-30', prompts: { '0.10.1': { 'highDetail.no': 1, 'highDetail.yes': 2 } } },
+    { day: '2026-12-31', prompts: { '0.10.1': { 'highDetail.yes': 1 }, '0.10.2': { 'motion.no': 1 } } },
+  ]
+  expect(answers(days)).toEqual([{ prompt: 'highDetail', given: [['yes', 3], ['no', 1]], total: 4 }, { prompt: 'motion', given: [['no', 1]], total: 1 }])
+  expect(answers(days, '0.10.2')).toHaveLength(1)
 })

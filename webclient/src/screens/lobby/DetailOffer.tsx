@@ -3,6 +3,7 @@ import { Modal } from '../../components/game/Modal'
 import { setupDone } from '../../lib/accountSettings'
 import { useAsk } from '../../lib/ask'
 import { askAdvice } from '../../lib/detailAdvice'
+import { answered } from '../../lib/prompts'
 import { useSettings, type UiSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 
@@ -27,15 +28,18 @@ export function DetailOffer() {
   }, [open, busy])
   if (!open || busy || !suits) return null
   // any answer sets detailAsked, see setUi
-  const answer = (highDetail: boolean) => setUi({ highDetail })
+  const answer = (highDetail: boolean, word = highDetail ? 'yes' : 'no') => {
+    answered('highDetail', word)
+    setUi({ highDetail })
+  }
   const example = () => {
-    answer(true)
+    answer(true, 'example')
     useUi.setState({ setupAt: 'Graphics', setupOpen: true })
   }
   return (
     <Modal
       title="Switch to High detail?"
-      onClose={() => answer(false)}
+      onClose={() => answer(false, 'closed')}
       testId="detail-offer"
       className="ask"
       footer={

@@ -1452,7 +1452,8 @@
 }
 .game-sum dl {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* the same label column as the box above (.rd-pick) */
+  grid-template-columns: 56px minmax(0, 1fr);
   gap: 6px 22px;
   margin: 0;
   flex: 1;
@@ -1781,6 +1782,19 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: left;
+}
+/* "Generated Brawl – …" says nothing cut off after ten letters */
+.shelf .deck-chip.made > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  /* a padding under the last line would show the top of the next */
+  padding-bottom: 0;
+  border-bottom: 3px solid #000c;
+  background-clip: padding-box;
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: normal;
 }
 .shelf .deck-chip.on {
   border-color: var(--acc-hi);
@@ -2690,7 +2704,7 @@
     line-height: 13px;
   }
   .game-sum dl {
-    gap: 4px 12px;
+    gap: 4px 22px;
   }
 }
 
@@ -2765,7 +2779,6 @@ body:has(> .deck-lift) .deal-shuffle {
   gap: 8px;
 }
 .deck-fix .bad {
-  flex: 1 1 100%;
   color: var(--danger-text);
 }
 

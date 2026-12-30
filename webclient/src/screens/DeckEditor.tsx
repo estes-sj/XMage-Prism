@@ -28,6 +28,7 @@ import { askText, choose, confirmBox } from '../lib/ask'
 import { Loading, Spinner } from '../components/Loading'
 import { GearIcon, HelpIcon } from '../components/icons'
 import { Pill } from '../lib/viewSwap'
+import { readyDeck } from '../lib/readyDeck'
 import { keepValue, useKept } from '../lib/useKept'
 import { fitInView } from '../lib/fitInView'
 import { TOUCH } from '../lib/touch'
@@ -138,6 +139,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   /** cards of the loaded list XMage does not have, offered stand-ins above the deck */
   const [missing, setMissing] = useState<Missing[]>([])
 
+  /** the lobby's deck as this editor writes it, to tell whether it goes back unchanged */
+  const broughtText = useRef('')
   // the lobby's deck is where editing starts
   useEffect(() => {
     let alive = true
@@ -150,8 +153,10 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       : deckText.trim()
         ? rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType: '' }).then((r) => {
             if (!alive) return
-            // a sample keeps its name; Save still makes it a new saved deck, as nothing was loaded
-            show({ name: SAMPLE_DECKS.find((s) => s.text === deckText)?.name ?? '', main: r.deck.main, side: r.deck.sideboard, tokens: r.deck.tokens, maybe: r.deck.maybe })
+            // a sample or a generated deck keeps its name; Save still makes it a new saved deck, as nothing was loaded
+            const brought = { name: [...SAMPLE_DECKS, readyDeck()].find((s) => s?.text === deckText)?.name ?? '', main: r.deck.main, side: r.deck.sideboard, tokens: r.deck.tokens, maybe: r.deck.maybe }
+            broughtText.current = toDck(brought)
+            show(brought)
             setMissing(r.deck.missing ?? [])
           })
         : null
@@ -223,6 +228,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const colors = useMemo(() => deckColors(deck), [deck])
   // the format the deck is meant for: its row decides the badge; none chosen, a commander deck is checked for Commander
   const [format, setFormat] = useState(() => {
+    // a deck generated in the lobby comes with its format, only for this visit
+    const ready = editing ? null : readyDeck()
+    if (ready?.rules && ready.text === deckText) return ready.rules
     try {
       return localStorage.getItem(FORMAT_KEY) ?? ''
     } catch {
@@ -471,7 +479,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
   const done = () => {
     // .dck text keeps the printings the deck was built with
-    if (deck.main.length) setDeckText(toDck(deck))
+    const text = toDck(deck)
+    // unchanged, the lobby keeps its own text, by which it knows a sample or generated deck
+    if (deck.main.length && text !== broughtText.current) setDeckText(text)
     leave()
   }
 
