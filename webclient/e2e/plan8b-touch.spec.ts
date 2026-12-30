@@ -171,6 +171,18 @@ test('the replay bar on a phone: every button in the window with nothing over it
   }
 })
 
+test('windows folded into the top line stand side by side and leave the opponents where they are', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 659 })
+  await page.goto('/#/demo/board?noprompt&players=4')
+  await expect(page.locator('.ph-folds')).toBeAttached({ timeout: 20_000 })
+  const top = () => page.locator('.ph-opps').evaluate((e) => e.getBoundingClientRect().top)
+  const before = await top()
+  // three copies of the button beside them stand in for three folded windows
+  await page.evaluate(() => document.querySelector('.ph-folds')!.append(...[0, 1, 2].map(() => document.querySelector('[data-testid=ph-log]')!.cloneNode(true))))
+  expect(await page.locator('.ph-folds').evaluate((e) => e.getBoundingClientRect().height)).toBeLessThan(40)
+  expect(await top()).toBe(before)
+})
+
 test('a hand folded into the top line opens again with a tap on the hand', async ({ page }) => {
   await page.goto('/#/demo/board')
   const fold = page.getByRole('button', { name: 'Fold to the title' })

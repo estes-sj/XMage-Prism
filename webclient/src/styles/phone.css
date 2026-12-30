@@ -45,6 +45,15 @@
 .phone .ph-top .game-menu {
   flex: none;
 }
+/* windows folded away, side by side: two fit, more scroll, so the turn beside them stays readable */
+.phone .ph-folds {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  max-width: 78px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
 .phone .ph-top .game-menu > button {
   white-space: nowrap;
   height: 28px;
