@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.log4j.Logger;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -23,6 +24,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
@@ -42,14 +44,16 @@ final class ServerLimits {
     record Limits(int alone, int helped) {
     }
 
+    private static final String ALONE = "MAX_AI_PLAYERS";
+    private static final String HELPED = "MAX_AI_PLAYERS_HELPED";
     private static final long HEAP = Runtime.getRuntime().maxMemory();
-    private static final Limits ENV = env(maxAi(System.getenv("MAX_AI_PLAYERS"), HEAP), maxAi(System.getenv("MAX_AI_PLAYERS_HELPED"), 0));
+    private static final Limits ENV = new Limits(maxAi(System.getenv(ALONE), HEAP), maxAi(System.getenv(HELPED), 0));
 
-    /** The owner's numbers for a running server, read each time: "40 48", or "40" for both. Without it ENV counts. */
-    static final Path FILE = Paths.get("saved", "bot-limit.txt");
+    /** The owner's settings for a running server, read each time. A name it does not hold keeps its value from the environment. */
+    static final Path FILE = Paths.get("saved", "server.properties");
 
     /** The file cannot go past this: a server out of memory takes every game with it. */
-    private static final int TOP = Math.max(ENV.helped(), maxAi(null, HEAP) * 2);
+    private static final int TOP = Math.max(Math.max(ENV.alone(), ENV.helped()), maxAi(null, HEAP) * 2);
 
     private static volatile String lastRead = "";
 
@@ -68,37 +72,34 @@ final class ServerLimits {
         return (int) Math.round(heapBytes / (double) (1L << 30)) * 7;
     }
 
-    private static Limits env(int alone, int helped) {
-        return new Limits(alone, Math.max(alone, helped));
-    }
-
-    /** The file's text as limits, null when it does not hold one or two whole numbers from 0 up. */
-    static Limits parse(String text, int top) {
-        if (!text.matches("\\s*\\d{1,6}(\\s+\\d{1,6})?\\s*")) return null;
-        String[] n = text.trim().split("\\s+");
-        int alone = Math.min(top, Integer.parseInt(n[0]));
-        return new Limits(alone, Math.max(alone, Math.min(top, Integer.parseInt(n[n.length - 1]))));
-    }
-
     static Limits limits(Path file, Limits env, int top) {
         String text;
+        Properties set = new Properties();
+        String wrong = "";
         try {
             text = Files.readString(file);
+            set.load(new StringReader(text));
         } catch (NoSuchFileException e) {
             text = "";
-        } catch (IOException e) {
-            text = "unreadable: " + e;
+        } catch (IOException | IllegalArgumentException e) {
+            text = wrong = " Cannot read " + file + ": " + e;
         }
-        Limits set = parse(text, top);
-        Limits now = set == null ? env : set;
+        int[] now = {env.alone(), env.helped()};
+        String[] names = {ALONE, HELPED};
+        for (int i = 0; i < names.length; i++) {
+            String value = set.getProperty(names[i], "").trim();
+            if (value.matches("\\d{1,6}")) now[i] = Math.min(top, Integer.parseInt(value));
+            else if (!value.isEmpty()) wrong += " " + names[i] + " in " + file + " is not a whole number: " + value;
+        }
+        Limits limits = new Limits(now[0], Math.max(now[0], now[1]));
         // the lobby asks all the time, so only a change is logged
         if (!text.equals(lastRead)) {
             lastRead = text;
-            String line = "computer player limit: " + now.alone() + ", " + now.helped() + " with a helper (at most " + top + ")";
-            if (set == null && !text.isBlank()) logger.warn(file + " is not one or two numbers, " + line);
-            else logger.info(line);
+            String line = "computer player limit: " + limits.alone() + ", " + limits.helped() + " with a helper (at most " + top + ")." + wrong;
+            if (wrong.isEmpty()) logger.info(line);
+            else logger.warn(line);
         }
-        return now;
+        return limits;
     }
 
     /** The most there can be with a helper. */
@@ -171,7 +172,7 @@ final class ServerLimits {
             int most = maxAi();
             alert("computers", "Computer player limit hit", now + " computer players in use, a table asked for " + adding
                     + " more. Limit " + limit + (limit < most ? ", and " + most + " once a machine in MAD_WORKERS answers again."
-                    : " (" + FILE + ", else MAX_AI_PLAYERS, or 7 per GB of heap)."));
+                    : " (MAX_AI_PLAYERS in " + FILE + " or .env, else 7 per GB of heap)."));
             throw new IllegalArgumentException("The server is running as many computer players as it can right now ("
                     + limit + "). Try again in a few minutes, or play against people.");
         }

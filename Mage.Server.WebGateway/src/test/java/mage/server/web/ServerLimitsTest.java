@@ -23,18 +23,28 @@ class ServerLimitsTest {
 
     @Test
     void theFileChangesTheLimitOfARunningServer(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("bot-limit.txt");
+        Path file = dir.resolve("server.properties");
         ServerLimits.Limits env = new ServerLimits.Limits(28, 40);
         assertThat(ServerLimits.limits(file, env, 60)).as("no file").isEqualTo(env);
-        String[] texts = {"30 48\n", "20", "0", "50 30", "900 9999", "", "lots", "-5", "30 48 60"};
-        ServerLimits.Limits[] want = {new ServerLimits.Limits(30, 48), new ServerLimits.Limits(20, 20), new ServerLimits.Limits(0, 0),
-                new ServerLimits.Limits(50, 50), new ServerLimits.Limits(60, 60), env, env, env, env};
-        for (int i = 0; i < texts.length; i++) {
-            Files.writeString(file, texts[i]);
-            assertThat(ServerLimits.limits(file, env, 60)).as(texts[i]).isEqualTo(want[i]);
-        }
+        check(file, env, "# a note\nMAX_AI_PLAYERS=30\nMAX_AI_PLAYERS_HELPED = 48 \n", 30, 48);
+        check(file, env, "MAX_AI_PLAYERS=20", 20, 40);
+        check(file, env, "MAX_AI_PLAYERS_HELPED=50\r\n", 28, 50);
+        check(file, env, "MAX_AI_PLAYERS=0\nMAX_AI_PLAYERS_HELPED=0", 0, 0);
+        check(file, env, "MAX_AI_PLAYERS=50\nMAX_AI_PLAYERS_HELPED=30", 50, 50);
+        check(file, env, "MAX_AI_PLAYERS=900\nMAX_AI_PLAYERS_HELPED=9999", 60, 60);
+        check(file, env, "MAX_AI_PLAYERS=lots\nMAX_AI_PLAYERS_HELPED=45", 28, 45);
+        check(file, env, "MAX_AI_PLAYERS=-5\nMAX_AI_PLAYERS_HELPED=", 28, 40);
+        check(file, env, "MAX_AI_PLAYERS=\\u00zz", 28, 40);
+        check(file, env, "", 28, 40);
+        // no MAX_AI_PLAYERS_HELPED anywhere: a helper adds nothing to the file's number
+        check(file, new ServerLimits.Limits(28, 0), "MAX_AI_PLAYERS=10", 10, 10);
         Files.delete(file);
         assertThat(ServerLimits.limits(file, env, 60)).as("file gone again").isEqualTo(env);
+    }
+
+    private static void check(Path file, ServerLimits.Limits env, String text, int alone, int helped) throws IOException {
+        Files.writeString(file, text);
+        assertThat(ServerLimits.limits(file, env, 60)).as(text).isEqualTo(new ServerLimits.Limits(alone, helped));
     }
 
     @Test

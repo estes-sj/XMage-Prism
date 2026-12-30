@@ -120,17 +120,23 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 
 ## Changing the computer player limit while the server runs
 
-`MAX_AI_PLAYERS` and `MAX_AI_PLAYERS_HELPED` are read at the start. To change them without a restart, write the two numbers
-into `saved/bot-limit.txt`, one number for both:
+`.env` is read at the start. `MAX_AI_PLAYERS` and `MAX_AI_PLAYERS_HELPED` can also stand in `saved/server.properties`, which
+the server reads again each time, so a change needs no restart. No other setting is read from there. Write the file, and
+write it again to change a number:
 
-```
-echo 40 48 | docker compose exec -T server tee saved/bot-limit.txt
+```bash
+docker compose exec -T server tee saved/server.properties <<'EOF'
+# read while the server runs, goes before .env
+MAX_AI_PLAYERS=40
+MAX_AI_PLAYERS_HELPED=48
+EOF
 ```
 
 It counts from the next computer player on. With a lower limit, running games go on and only new computer players are
-refused. The file stays over restarts and updates and goes before the settings in `.env`; `docker compose exec server rm
-saved/bot-limit.txt` goes back to them. Numbers past 14 for each GB of `XMAGE_HEAP` are cut to that (or to `MAX_AI_PLAYERS_HELPED` when
-that is higher), and text that is not one or two numbers is ignored. The server's log shows the limit after each change.
+refused. The file stays over restarts and updates. A name that is missing, or whose value is not a whole number, keeps its
+value from `.env`, and `docker compose exec server rm saved/server.properties` goes back to `.env` for both. Numbers past 14
+for each GB of `XMAGE_HEAP` are cut to that, or to the higher number in `.env`. The server's log shows the limit after each
+change.
 
 ## Terms, privacy and your players' data
 
