@@ -124,3 +124,14 @@ test('a draft with a friend: both take cards, the friend leaves, computers fill 
   await a.getByTestId('sealed-play').click()
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 60_000 })
 })
+
+test('a draft that waits stays yours when you go on in another browser', async ({ browser }) => {
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()))
+  const name = uniqueName('dt')
+  const rpc = (page: typeof a, type: string, payload = {}) => page.evaluate(([type, payload]) => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().rpc(type, payload), [type, payload] as const)
+  await login(a, name)
+  await rpc(a, 'draftOpen', { set: (await rpc(a, 'sealedSets')).sets[0].code })
+  await login(b, name)
+  await expect(a.getByRole('alert')).toContainText('went on in another tab')
+  expect((await rpc(b, 'drafts')).mine).toBeTruthy()
+})
