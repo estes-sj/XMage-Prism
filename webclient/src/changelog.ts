@@ -62,6 +62,8 @@ export const CHANGES: Version[] = [
       fix('Pressing Open table twice no longer opens two tables. You can have one table waiting for other players at a time'),
       fix('A copied spell cast for its prototype cost no longer breaks the game'),
       fix('In the 3D rooms, things hidden under the cards no longer make a sound when you click there'),
+      fix('On a small phone with large text, the buttons to keep your opening hand or draw a new one are always in reach'),
+      fix('On a narrow screen, the toys and the camera buttons of the 3D table have a row each. They lay on top of each other'),
     ],
   },
   {
