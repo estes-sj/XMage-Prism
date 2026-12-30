@@ -162,17 +162,18 @@ final class BotDecks {
      * identity wanted (letters from WUBRG) or empty for any. Tries a few times and fails when no deck passes the rules.
      */
     static Made make(String deckType, String source, int bracket, String colors) {
+        String wanted = colors == null ? "" : colors.toUpperCase(Locale.ENGLISH).chars().filter(c -> "WUBRG".indexOf(c) >= 0).distinct()
+                .mapToObj(Character::toString).collect(Collectors.joining());
         // the ready-made decks and the brackets are for 100 cards from all of Magic
         if (!deckType.contains("Commander") || deckType.contains("Penny Dreadful")) {
             try {
-                DeckCardLists lists = WebSession.randomDeck(deckType);
+                DeckCardLists lists = WebSession.randomDeck(deckType, wanted);
                 return new Made(lists, "Random deck", Brackets.classify(Deck.load(lists, false, false)));
             } catch (mage.game.GameException | java.io.IOException e) {
                 throw new IllegalStateException("The random deck did not load.", e);
             }
         }
         ThreadLocalRandom rnd = ThreadLocalRandom.current();
-        String wanted = colors == null ? "" : colors.toUpperCase(Locale.ENGLISH).replaceAll("[^WUBRG]", "");
         List<String> problems = new ArrayList<>();
         for (int attempt = 0; attempt < 6; attempt++) {
             String name;

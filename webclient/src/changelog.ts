@@ -42,7 +42,8 @@ export const CHANGES: Version[] = [
     items: [
       feature('Things in the 3D rooms answer a click, each with its own sound: fires flare up, candles nearly go out, ponds make rings, gears spin, the bard strums, and loose things such as vases and chests rock. Needs High detail and animations'),
       feature('If your settings are from before High detail, the lobby asks once whether you want it, where your device is fast enough. You can look at an example table first'),
-      feature('More formats have a button in the lobby, under the four large ones: Brawl for two or four, Standard and Modern, and behind “More…” Pioneer, Pauper, Legacy, Vintage, Historic, Duel Commander, Penny Dreadful Commander, Tiny Leaders and Canadian Highlander'),
+      feature('More formats have a button in the lobby, under the four large ones: Brawl for two or four, Momir Basic, Standard and Modern, and behind “More…” Pioneer, Pauper, Legacy, Vintage, Historic, Duel Commander, Penny Dreadful Commander, Tiny Leaders and Canadian Highlander'),
+      feature('No deck for a format yet? Its button gives you a ready-made one, legal for that format, in the colors you pick. For Momir Basic that is 60 basic lands. A deck of your own stays until you ask for another'),
       feature('The Privacy page changed: the server now keeps how long an account was signed in, as one total, and counts without names which settings players change. The lobby tells you what is new'),
       feature('XMage Prism is on Patreon, for anyone who wants to support the server. The game stays free and the same for everyone. The link is in the menu under your name, on the sign-in page and in About, next to Buy me a coffee'),
       fix('On a phone, the target sign on a card is a round crosshair again, not a squeezed one, and the gold line under an opponent no longer runs through the name'),

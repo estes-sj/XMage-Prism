@@ -2299,18 +2299,30 @@ final class WebSession {
     }
 
     /** Commander and the Highlander formats are singleton and 100 cards, except the Australian one and Brawl with 60 and Tiny Leaders with 50. */
-    static Dto.GenOptions randomOptions(String deckType) {
+    static Dto.GenOptions randomOptions(String deckType, String colors) {
         boolean tiny = deckType.contains("Tiny Leaders");
         boolean commander = isCommanderType(deckType) || tiny;
         boolean singleton = commander || deckType.contains("Highlander");
         int size = tiny ? 50 : singleton && !deckType.contains("Australian") && !deckType.contains("Brawl") ? 100 : 60;
-        return new Dto.GenOptions("XX", "type:" + deckType, size, singleton, false, false, false, commander, false, 38, 21, 41, "default");
+        return new Dto.GenOptions(colors.isEmpty() ? "XX" : colors, "type:" + deckType, size, singleton, false, false, false, commander, false, 38, 21, 41, "default");
     }
 
     static DeckCardLists randomDeck(String deckType) throws java.io.IOException {
+        return randomDeck(deckType, "");
+    }
+
+    /** The basic lands of a Momir Basic deck, as many of each colour; without a choice of all five. */
+    static String momirLands(String colors) {
+        String of = colors.isEmpty() ? "WUBRG" : colors;
+        return of.chars().mapToObj(c -> 60 / of.length() + " " + List.of("Plains", "Island", "Swamp", "Mountain", "Forest").get("WUBRG".indexOf(c)))
+                .collect(java.util.stream.Collectors.joining("\n"));
+    }
+
+    /** @param colors letters of WUBRG, each once; empty for two at random */
+    static DeckCardLists randomDeck(String deckType, String colors) throws java.io.IOException {
         // Momir Basic is played with these and nothing else
-        if (deckType.contains("Momir")) return DeckSupport.parse("12 Plains\n12 Island\n12 Swamp\n12 Mountain\n12 Forest", "", new ArrayList<>());
-        Dto.GenOptions options = randomOptions(deckType);
+        if (deckType.contains("Momir")) return DeckSupport.parse(momirLands(colors), "", new ArrayList<>());
+        Dto.GenOptions options = randomOptions(deckType, colors);
         Set<String> refused = new HashSet<>();
         // no generator for a planeswalker with its signature spell
         int tries = deckType.contains("Oathbreaker") ? 0 : 5;

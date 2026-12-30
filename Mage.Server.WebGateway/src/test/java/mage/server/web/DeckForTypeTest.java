@@ -38,10 +38,17 @@ class DeckForTypeTest {
 
     @Test
     void aRandomDeckHasTheSizeOfItsFormat() {
-        assertThat(WebSession.randomOptions("Constructed - Canadian Highlander")).extracting("size", "singleton", "commander").containsExactly(100, true, false);
-        assertThat(WebSession.randomOptions("Constructed - Australian Highlander")).extracting("size", "singleton").containsExactly(60, true);
-        assertThat(WebSession.randomOptions("Constructed - Modern")).extracting("size", "singleton").containsExactly(60, false);
-        assertThat(WebSession.randomOptions("Variant Magic - Brawl")).extracting("size", "commander").containsExactly(60, true);
-        assertThat(WebSession.randomOptions("Variant Magic - Tiny Leaders")).extracting("size", "commander").containsExactly(50, true);
+        assertThat(WebSession.randomOptions("Constructed - Canadian Highlander", "")).extracting("size", "singleton", "commander").containsExactly(100, true, false);
+        assertThat(WebSession.randomOptions("Constructed - Australian Highlander", "")).extracting("size", "singleton").containsExactly(60, true);
+        assertThat(WebSession.randomOptions("Constructed - Modern", "")).extracting("size", "singleton").containsExactly(60, false);
+        assertThat(WebSession.randomOptions("Variant Magic - Brawl", "")).extracting("size", "commander").containsExactly(60, true);
+        assertThat(WebSession.randomOptions("Variant Magic - Tiny Leaders", "")).extracting("size", "commander").containsExactly(50, true);
+    }
+
+    @Test
+    void aMomirDeckHas60LandsOfTheChosenColors() {
+        assertThat(WebSession.momirLands("")).isEqualTo("12 Plains\n12 Island\n12 Swamp\n12 Mountain\n12 Forest");
+        assertThat(WebSession.momirLands("UBG")).isEqualTo("20 Island\n20 Swamp\n20 Forest");
+        assertThat(WebSession.momirLands("R")).isEqualTo("60 Mountain");
     }
 }

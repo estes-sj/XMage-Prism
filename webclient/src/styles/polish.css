@@ -2695,6 +2695,23 @@ kbd {
   outline: 2px solid var(--acc-hi, var(--gold));
   outline-offset: 1px;
 }
+.ready-deck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ready-deck .bot-colors {
+  gap: 6px;
+}
+.ready-deck .bot-colors button {
+  width: 26px;
+  height: 26px;
+}
+.ready-deck .bot-colors button:not(.on) {
+  opacity: 0.55;
+}
 .bot-summary {
   flex-basis: 100%;
   padding-left: 24px;

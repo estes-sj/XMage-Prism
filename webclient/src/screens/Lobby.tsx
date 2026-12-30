@@ -41,7 +41,7 @@ import { Friends, InviteBar } from './lobby/Friends'
 import { LegalNotice } from './lobby/LegalNotice'
 import { AnswerDialog, InboxBar, InboxDialog, useNewAnswers } from './lobby/Inbox'
 import { keepSetup, readSetups, setupLabel } from '../lib/setups'
-import { aiLabel, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
+import { ColorPips, aiLabel, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
 import { askText, confirmBox } from '../lib/ask'
 import { deckTypesFor } from '../lib/deckRules'
@@ -73,6 +73,7 @@ const duel = (name: string) => ({ name, gameType: 'Two Player Duel', deckType: `
 /** Other formats, as small buttons under the four; a computer has a random deck for each. The first few always show, the others behind More. */
 const FORMATS = [
   { name: 'Brawl', gameType: 'Brawl Two Player Duel', deckType: 'Variant Magic - Brawl', seats: 2 },
+  { name: 'Momir Basic', gameType: 'Momir Basic Two Player Duel', deckType: 'Variant Magic - Momir Basic', seats: 2 },
   { name: 'Brawl Free For All', gameType: 'Brawl Free For All', deckType: 'Variant Magic - Brawl', seats: 4 },
   duel('Standard'),
   duel('Modern'),
@@ -86,7 +87,16 @@ const FORMATS = [
   { name: 'Tiny Leaders', gameType: 'Tiny Leaders Two Player Duel', deckType: 'Variant Magic - Tiny Leaders', seats: 2 },
   { name: 'Canadian Highlander', gameType: 'Canadian Highlander Two Player Duel', deckType: 'Constructed - Canadian Highlander', seats: 2 },
 ]
-const FIRST_FORMATS = 4
+const FIRST_FORMATS = 5
+/** the last ready-made deck, which another format may replace; a deck of your own never is */
+const READY_KEY = 'xmage.readyDeck'
+const readyDeck = () => {
+  try {
+    return localStorage.getItem(READY_KEY)
+  } catch {
+    return null
+  }
+}
 const artUrl = ([set, number]: string[]) => imageCandidates({ setCode: set, number } as Card, 'art_crop')[0] ?? ''
 
 /** A small map of the table: the seats around it, yours in gold, a crown for a commander game. */
@@ -430,6 +440,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const minSkillOf = (kind: string) => (kind === 'COMPUTER_MONTE_CARLO' ? 4 : 1)
   const [problem, setProblem] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const [gettingReady, setGettingReady] = useState(false)
   const [aiText, setAiText] = useKept('lobby.aiText', '')
   const [aiSummary, setAiSummary] = useKept('lobby.aiSummary', '')
   /** the computer's deck as entries, kept to view and export it */
@@ -452,7 +463,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   // the failed check of the list and rules chosen now, never an older one
   const [checked, setChecked] = useState('')
   const preview = useStore((s) => s.deckPreview)
-  const fix = !kindMismatch && checked === deckType + '\n' + deckText ? deckFix(preview, isCommander(deckType)) : null
+  const fix = !gettingReady && !kindMismatch && checked === deckType + '\n' + deckText ? deckFix(preview, isCommander(deckType)) : null
   const openEditor = () => {
     const mine = saved.find((d) => d.text === deckText)
     if (mine) useUi.getState().editDeck(mine)
@@ -655,6 +666,39 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setOpt('freeMulligans', isCommander(name) ? 1 : 0)
     if (computers > 0) setComputers(seats - 1)
     else setHumans(seats - 1)
+    void getReady(deck, readyColors)
+  }
+  const [readyColors, setReadyColors] = useKept('lobby.readyColors', '')
+  const readyRun = useRef(0)
+  /** Loads a ready-made deck for these rules. Unasked it only takes the place of a sample or an earlier ready-made deck that does not fit. */
+  const getReady = async (rules: string, colors: string, asked = false) => {
+    const run = ++readyRun.current
+    setGettingReady(false)
+    const now = useStore.getState().deckText
+    if (!asked && now.trim() && now !== readyDeck() && !SAMPLE_DECKS.some((d) => d.text === now)) return
+    const known = MODES.some((m) => m.deckType === rules)
+    // a sample keeps its place at the four large buttons, where the deck check explains what does not fit
+    if (known && now !== readyDeck()) return
+    setProblem(null)
+    setGettingReady(true)
+    try {
+      if (known) return setStarter(SAMPLE_DECKS[isCommander(rules) ? 1 : 0].text)
+      const fits = !asked && !!now.trim() && (await rpc<{ deck: DeckPreview }>('deckPreview', { text: now, deckType: rules })).deck.valid
+      if (fits || run !== readyRun.current) return
+      const { text } = await makeBotDeck(rules, 'random', 0, colors)
+      // another format, or another deck picked meanwhile, wins
+      if (run !== readyRun.current || useStore.getState().deckText !== now) return
+      try {
+        localStorage.setItem(READY_KEY, text)
+      } catch {
+        // private window: the deck then counts as your own
+      }
+      setStarter(text)
+    } catch (e) {
+      if (run === readyRun.current) setProblem(e instanceof Error ? e.message : String(e))
+    } finally {
+      if (run === readyRun.current) setGettingReady(false)
+    }
   }
   /** the last three settings that made a table */
   const [setups, setSetups] = useState(readSetups)
@@ -696,7 +740,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     : `${modeName}, ${humans} open seat${humans === 1 ? '' : 's'}`
   const deckless = vsAi && (each ? each.some((b) => b.deck === 'generated' && !b.text) : (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)
   // what Play waits for, shown on it in place of the summary
-  const missing = !deckText.trim() ? 'Load or paste a deck first' : deckless ? 'Pick the computer’s deck first' : undefined
+  const missing = gettingReady ? 'Making your deck…' : !deckText.trim() ? 'Load or paste a deck first' : deckless ? 'Pick the computer’s deck first' : undefined
 
   return (
     <section className="play-strip" data-testid="new-game">
@@ -723,6 +767,25 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             {formats.length > FIRST_FORMATS && (
               <button className="small" aria-expanded={moreFormats} onClick={() => toggleFormats(!moreFormats)}>
                 {moreFormats ? 'Fewer' : 'More…'}
+              </button>
+            )}
+          </div>
+        )}
+        {format && (
+          <div className="ready-deck small-text" data-testid="ready-deck">
+            <span className="muted">{readyColors ? 'Colors' : 'Any colors'}</span>
+            <ColorPips
+              label="Colors of the ready-made deck, none for any"
+              colors={readyColors}
+              onChange={(colors) => {
+                setReadyColors(colors)
+                if (gettingReady || deckText === readyDeck()) void getReady(deckType, colors, true)
+              }}
+            />
+            {/* another deck of the same lands is no other deck */}
+            {!(format.name === 'Momir Basic' && deckText === readyDeck()) && (
+              <button className="small" disabled={gettingReady} onClick={() => void getReady(deckType, readyColors, true)}>
+                {gettingReady ? 'Making the deck…' : `${deckText === readyDeck() ? 'Another' : 'Get a'} ${format.name.replace(' Free For All', '')} deck`}
               </button>
             )}
           </div>
@@ -1098,7 +1161,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         )}
         <button
           className="play"
-          disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || deckless}
+          disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || deckless || gettingReady}
           aria-busy={creating}
           title={missing}
           onClick={() => create()}

@@ -30,6 +30,25 @@ const COLORS: { c: string; name: string; bg: string }[] = [
   { c: 'G', name: 'Green', bg: '#4f9a62' },
 ]
 
+/** The five colours to switch on and off, as letters in WUBRG order. */
+export function ColorPips({ label, colors, onChange }: { label: string; colors: string; onChange: (colors: string) => void }) {
+  return (
+    <span className="bot-colors" role="group" aria-label={label}>
+      {COLORS.map((c) => (
+        <button
+          key={c.c}
+          className={colors.includes(c.c) ? 'on' : ''}
+          style={{ background: c.bg }}
+          aria-pressed={colors.includes(c.c)}
+          aria-label={c.name}
+          title={c.name}
+          onClick={() => onChange(COLORS.map((x) => x.c).filter((x) => colors.includes(x) !== (x === c.c)).join(''))}
+        />
+      ))}
+    </span>
+  )
+}
+
 export const newBot = (kind: string, skill: number): BotSetup => ({ kind, skill, deck: 'precon', bracket: -1, colors: '', text: '', summary: '' })
 
 /** The seat as the server takes it: a deck made ahead or a saved deck goes as its list. */
@@ -150,19 +169,7 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
                   <option key={b.value} value={b.value}>{b.label}</option>
                 ))}
               </select>
-              <span className="bot-colors" role="group" aria-label={`Computer ${i + 1} colors, none for any`}>
-                {COLORS.map((c) => (
-                  <button
-                    key={c.c}
-                    className={r.colors.includes(c.c) ? 'on' : ''}
-                    style={{ background: c.bg }}
-                    aria-pressed={r.colors.includes(c.c)}
-                    aria-label={c.name}
-                    title={c.name}
-                    onClick={() => rule(i, { colors: r.colors.includes(c.c) ? r.colors.replace(c.c, '') : COLORS.map((x) => x.c).filter((x) => x === c.c || r.colors.includes(x)).join('') })}
-                  />
-                ))}
-              </span>
+              <ColorPips label={`Computer ${i + 1} colors, none for any`} colors={r.colors} onChange={(colors) => rule(i, { colors })} />
               <button className="small" disabled={busy !== null} onClick={() => void look(i)}>
                 {busy === i ? 'Making…' : r.text ? 'Another' : 'Look'}
               </button>
