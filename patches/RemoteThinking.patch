@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
 new file mode 100644
-index 0000000..d43d449
+index 0000000..4beba85
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
-@@ -0,0 +1,352 @@
+@@ -0,0 +1,367 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
@@ -59,6 +59,7 @@ index 0000000..d43d449
 +    private static final Logger logger = Logger.getLogger(RemoteThinking.class);
 +
 +    static final int MAX_BYTES = 32 << 20;
++    private static final int PART = 4096;
 +    private static final int CONNECT_MS = 500;
 +    /** for the way there and back, and a worker that waits for a free thread */
 +    private static final int SPARE_MS = 2000;
@@ -201,7 +202,7 @@ index 0000000..d43d449
 +        Question q = (Question) unpack(question, cards);
 +        AtomicReference<SimulationNode2> best = new AtomicReference<>();
 +        // the copies make the fields again that are not packed
-+        q.player.copy().lookAtMoves(q.game.createSimulationForAI(), best, q.thinkNanos);
++        q.player.copy().lookAtMoves(q.game.createSimulationForAI(), best, q.thinkNanos, null);
 +        return pack(plan(best.get()), Collections.emptySet());
 +    }
 +
@@ -294,7 +295,7 @@ index 0000000..d43d449
 +    static void send(Socket socket, byte[] plain) throws IOException, GeneralSecurityException {
 +        byte[] nonce = new byte[12];
 +        RANDOM.nextBytes(nonce);
-+        byte[] sealed = cipher(Cipher.ENCRYPT_MODE, nonce).doFinal(plain);
++        byte[] sealed = inParts(cipher(Cipher.ENCRYPT_MODE, nonce), plain);
 +        DataOutputStream out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
 +        out.writeInt(sealed.length);
 +        out.write(nonce);
@@ -310,7 +311,21 @@ index 0000000..d43d449
 +        }
 +        byte[] nonce = in.readNBytes(12);
 +        byte[] sealed = in.readNBytes(length);
-+        return cipher(Cipher.DECRYPT_MODE, nonce).doFinal(sealed);
++        return inParts(cipher(Cipher.DECRYPT_MODE, nonce), sealed);
++    }
++
++    /** Java makes the cipher fast only after many calls, and one call for all of it is one call. */
++    private static byte[] inParts(Cipher cipher, byte[] all) throws GeneralSecurityException {
++        ByteArrayOutputStream out = new ByteArrayOutputStream(all.length + 16);
++        for (int at = 0; at < all.length; at += PART) {
++            byte[] part = cipher.update(all, at, Math.min(PART, all.length - at));
++            if (part != null) {
++                out.write(part, 0, part.length);
++            }
++        }
++        byte[] end = cipher.doFinal();
++        out.write(end, 0, end.length);
++        return out.toByteArray();
 +    }
 +
 +    private static Cipher cipher(int mode, byte[] nonce) throws GeneralSecurityException {

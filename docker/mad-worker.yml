@@ -15,3 +15,6 @@ services:
       MAD_WORKER_THREADS: "${MAD_WORKER_THREADS:-}"   # moves looked at at once; empty: one per core
     ports: ["${MAD_WORKER_BIND:-0.0.0.0}:17180:17180"]
     mem_limit: "${MAD_WORKER_MEM_LIMIT:-6g}"
+    cpus: "${MAD_WORKER_CPUS:-0}"   # 0: all of them
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"   # it must stay at the version of the server
