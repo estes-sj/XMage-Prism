@@ -92,3 +92,15 @@ test('an alert pops up in the lobby and in a game until it is closed, once in th
   await page.waitForTimeout(1500)
   await expect(update).toHaveCount(0)
 })
+
+test('an alert stays above the panels while the lobby changes view', async ({ page }) => {
+  await serverSays(page, () => ['!Restart at 22:00 UTC'])
+  await login(page, uniqueName('above'))
+  await expect(page.getByTestId('server-update')).toBeVisible()
+  const layer = await page.evaluate(async () => {
+    const change = document.startViewTransition(() => undefined)
+    await change.ready
+    return getComputedStyle(document.documentElement, '::view-transition-group(toasts)').zIndex
+  })
+  expect(layer).toBe('1')
+})

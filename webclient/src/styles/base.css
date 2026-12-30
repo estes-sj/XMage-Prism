@@ -294,6 +294,11 @@ kbd {
   justify-items: end;
   max-width: calc(100vw - 36px);
   pointer-events: none;
+  /* a picture of its own while the page changes view, or those of the panels would cover it */
+  view-transition-name: toasts;
+}
+::view-transition-group(toasts) {
+  z-index: 1;
 }
 .toast {
   pointer-events: auto;
