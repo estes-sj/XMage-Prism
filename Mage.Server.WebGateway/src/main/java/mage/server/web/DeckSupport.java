@@ -776,6 +776,15 @@ final class DeckSupport {
                 }).findFirst().orElse(name));
     }
 
+    /** The sets a deck type allows, empty when it takes all of them (or nobody knows it). */
+    static List<String> legalSets(String deckType) {
+        // these two take a deck from any one standard of the past: the last of them
+        if (deckType.contains("Type 2")) return List.of("10E", "LRW", "MOR", "SHM", "EVE", "ALA", "CON", "ARB");
+        String key = deckTypeKey(deckType);
+        return DeckValidatorFactory.instance.getDeckTypes().contains(key)
+                && DeckValidatorFactory.instance.createDeckValidator(key) instanceof mage.cards.decks.Constructed c ? c.getSetCodes() : List.of();
+    }
+
     private static boolean validate(Deck deck, String deckType, List<String> out) {
         String key = deckTypeKey(deckType);
         // the factory logs a FATAL with a stack trace for a name it does not know, and a client can send any name

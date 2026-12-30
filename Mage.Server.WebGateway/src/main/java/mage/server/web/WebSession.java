@@ -2293,27 +2293,38 @@ final class WebSession {
     }
 
     /** A random deck for a computer at a table with a bracket rule: made at a bracket the rule allows. */
-    private static DeckCardLists randomDeck(String deckType, List<Integer> allowed) {
+    private static DeckCardLists randomDeck(String deckType, List<Integer> allowed) throws java.io.IOException {
         if (allowed == null) return randomDeck(deckType);
         return BotDecks.make(deckType, "random", TableBrackets.forComputer(allowed, 0), "").lists();
     }
 
-    /** Commander and the Highlander formats are singleton and 100 cards, except the Australian one with 60. */
+    /** Commander and the Highlander formats are singleton and 100 cards, except the Australian one and Brawl with 60 and Tiny Leaders with 50. */
     static Dto.GenOptions randomOptions(String deckType) {
-        boolean commander = isCommanderType(deckType);
+        boolean tiny = deckType.contains("Tiny Leaders");
+        boolean commander = isCommanderType(deckType) || tiny;
         boolean singleton = commander || deckType.contains("Highlander");
-        return new Dto.GenOptions("XX", "all", singleton && !deckType.contains("Australian") ? 100 : 60, singleton, false, false, false, commander, false, 38, 21, 41, "default");
+        int size = tiny ? 50 : singleton && !deckType.contains("Australian") && !deckType.contains("Brawl") ? 100 : 60;
+        return new Dto.GenOptions("XX", "type:" + deckType, size, singleton, false, false, false, commander, false, 38, 21, 41, "default");
     }
 
-    static DeckCardLists randomDeck(String deckType) {
+    static DeckCardLists randomDeck(String deckType) throws java.io.IOException {
+        // Momir Basic is played with these and nothing else
+        if (deckType.contains("Momir")) return DeckSupport.parse("12 Plains\n12 Island\n12 Swamp\n12 Mountain\n12 Forest", "", new ArrayList<>());
         Dto.GenOptions options = randomOptions(deckType);
-        for (int attempt = 0; attempt < 5; attempt++) {
-            Dto.GeneratedDeck made = RandomDeck.generate(options);
+        Set<String> refused = new HashSet<>();
+        // no generator for a planeswalker with its signature spell
+        int tries = deckType.contains("Oathbreaker") ? 0 : 5;
+        for (int attempt = 0; attempt < tries; attempt++) {
+            Dto.GeneratedDeck made = RandomDeck.generate(options, refused);
             DeckCardLists lists = DeckSupport.fromEntries(made.main(), made.sideboard());
-            if (DeckSupport.validate(lists, deckType, new ArrayList<>())) {
+            List<String> problems = new ArrayList<>();
+            if (DeckSupport.validate(lists, deckType, problems)) {
                 ImageProxy.warm(lists);
                 return lists;
             }
+            // banned and restricted cards: not again
+            java.util.stream.Stream.concat(made.main().stream(), made.sideboard().stream()).map(Dto.DeckEntry::name)
+                    .filter(name -> problems.stream().anyMatch(p -> p.startsWith(name + ": "))).forEach(refused::add);
         }
         throw new IllegalStateException("Could not make a random deck that is legal for " + deckType + ", pick a deck for the computer.");
     }

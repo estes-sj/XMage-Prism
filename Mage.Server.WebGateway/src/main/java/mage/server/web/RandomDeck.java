@@ -63,14 +63,26 @@ final class RandomDeck {
     private final List<CardInfo> picked = new ArrayList<>();
     private String allowed;
     private int copyLimit;
+    /** names left out: refused by the format's rules in an earlier try */
+    private final java.util.Set<String> without;
+    private final boolean pauper, tiny;
+    private final Map<String, Integer> penny;
 
-    private RandomDeck(Dto.GenOptions options) {
+    private RandomDeck(Dto.GenOptions options, java.util.Set<String> without) {
         this.o = options;
+        this.without = without;
+        String type = options.format() != null && options.format().startsWith("type:") ? options.format() : "";
+        pauper = type.contains("Pauper");
+        tiny = type.contains("Tiny Leaders");
+        penny = type.contains("Penny Dreadful") ? mage.cards.decks.PennyDreadfulLegalityUtil.getLegalCardList() : null;
     }
 
     static Dto.GeneratedDeck generate(Dto.GenOptions options) {
-        RandomDeck gen = new RandomDeck(options);
-        return gen.build();
+        return generate(options, java.util.Set.of());
+    }
+
+    static Dto.GeneratedDeck generate(Dto.GenOptions options, java.util.Set<String> without) {
+        return new RandomDeck(options, without).build();
     }
 
     private Dto.GeneratedDeck build() {
@@ -148,6 +160,8 @@ final class RandomDeck {
         if (format.startsWith("set:")) {
             return List.of(format.substring(4));
         }
+        // the sets a deck type allows; none for a type that takes them all
+        List<String> legal = format.startsWith("type:") ? DeckSupport.legalSets(format.substring(5)) : List.of();
         Date from = null;
         switch (format) {
             case "modern":
@@ -165,6 +179,10 @@ final class RandomDeck {
         List<String> codes = new ArrayList<>();
         for (ExpansionInfo e : ExpansionRepository.instance.getAll()) {
             // the commander formats only take the sets the validator calls eternal legal, other cards are refused
+            if (!legal.isEmpty()) {
+                if (legal.contains(e.getCode()) && e.hasBoosters()) codes.add(e.getCode());
+                continue;
+            }
             if (o.commander() && !(e.getType() != null && e.getType().isEternalLegal())) {
                 continue;
             }
@@ -193,6 +211,8 @@ final class RandomDeck {
 
     /** all of the card's colours are chosen ones, and a colourless card needs the colourless option */
     private boolean fits(CardInfo c) {
+        if (without.contains(c.getName()) || pauper && c.getRarity() != Rarity.COMMON || tiny && c.getManaValue() > 3
+                || penny != null && !penny.containsKey(c.getName())) return false;
         String colors = o.commander() ? identity(c) : CardSearch.colorLetters(c.getColor());
         if (colors.isEmpty()) return o.colorless();
         for (char ch : colors.toCharArray()) {
@@ -275,7 +295,7 @@ final class RandomDeck {
             criteria.count(60000L);
             List<CardInfo> lands = new ArrayList<>();
             for (CardInfo c : CardRepository.instance.findCards(criteria)) {
-                if (producedColors(c).size() >= 2) lands.add(c);
+                if (producedColors(c).size() >= 2 && fits(c)) lands.add(c);
             }
             Collections.shuffle(lands, rnd);
             int wanted = landsNeeded / 2;

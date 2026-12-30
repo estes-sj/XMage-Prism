@@ -383,7 +383,7 @@ public final class Dto {
     public record GenOptions(
             /** letters from WUBRGX, X is a random colour */
             String colors,
-            /** "all", "modern", "pioneer", "historic" or "set:CODE" */
+            /** "all", "modern", "pioneer", "historic", "set:CODE" or "type:" with a deck type */
             String format,
             int size,
             boolean singleton,

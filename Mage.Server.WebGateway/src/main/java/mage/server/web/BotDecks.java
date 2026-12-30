@@ -162,6 +162,15 @@ final class BotDecks {
      * identity wanted (letters from WUBRG) or empty for any. Tries a few times and fails when no deck passes the rules.
      */
     static Made make(String deckType, String source, int bracket, String colors) {
+        // the ready-made decks and the brackets are for 100 cards from all of Magic
+        if (!deckType.contains("Commander") || deckType.contains("Penny Dreadful")) {
+            try {
+                DeckCardLists lists = WebSession.randomDeck(deckType);
+                return new Made(lists, "Random deck", Brackets.classify(Deck.load(lists, false, false)));
+            } catch (mage.game.GameException | java.io.IOException e) {
+                throw new IllegalStateException("The random deck did not load.", e);
+            }
+        }
         ThreadLocalRandom rnd = ThreadLocalRandom.current();
         String wanted = colors == null ? "" : colors.toUpperCase(Locale.ENGLISH).replaceAll("[^WUBRG]", "");
         List<String> problems = new ArrayList<>();
@@ -171,11 +180,13 @@ final class BotDecks {
             List<Precon> pool = precons();
             List<Precon> exact = pool.stream().filter(p -> fits(p, bracket, wanted)).collect(Collectors.toList());
             List<Precon> colored = pool.stream().filter(p -> wanted.isEmpty() || sameColors(p.identity(), wanted)).collect(Collectors.toList());
-            if ("precon".equals(source) && !exact.isEmpty()) {
+            // rules that ban a card of every precon (Sol Ring in Duel Commander) get a random deck after three tries
+            boolean precon = "precon".equals(source) && attempt < 3;
+            if (precon && !exact.isEmpty()) {
                 Precon p = exact.get(rnd.nextInt(exact.size()));
                 name = p.name();
                 base = p.lists();
-            } else if ("precon".equals(source) && !colored.isEmpty()) {
+            } else if (precon && !colored.isEmpty()) {
                 Precon p = colored.get(rnd.nextInt(colored.size()));
                 name = p.name() + " (tuned)";
                 base = p.lists();

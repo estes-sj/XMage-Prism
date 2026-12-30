@@ -147,3 +147,16 @@ test('computers get made-up names and an AI tag in the game', async ({ page }) =
   for (const n of names) expect(n).not.toMatch(/^Computer/)
   await expect(page.locator('.seat.theirs').first()).toContainText('AI')
 })
+
+test('a random deck for a computer is legal in formats with their own cards', async ({ page }) => {
+  await login(page, uniqueName('fmt'))
+  // refused with an error when no legal deck comes out
+  for (const deckType of ['Constructed - Standard', 'Constructed - Modern', 'Constructed - Pauper', 'Constructed - Premodern', 'Variant Magic - Brawl', 'Variant Magic - Tiny Leaders', 'Variant Magic - Momir Basic', 'Variant Magic - Penny Dreadful Commander', 'Variant Magic - Duel Commander']) {
+    const made = await page.evaluate(async (deckType) => {
+      const { rpc } = (globalThis as unknown as { __xmageStore: { getState: () => { rpc: (m: string, p: object) => Promise<{ deck: { text: string } }> } } }).__xmageStore.getState()
+      const { deck } = await rpc('botDeck', { deckType, source: 'precon', bracket: 0, colors: '' })
+      return deck.text
+    }, deckType)
+    expect(made, deckType).toContain('[')
+  }
+})
