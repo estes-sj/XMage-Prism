@@ -1,5 +1,5 @@
 diff --git a/Mage.Server/src/main/java/mage/server/game/GameController.java b/Mage.Server/src/main/java/mage/server/game/GameController.java
-index abe9716f..be20c239 100644
+index abe9716..a8cb3bc 100644
 --- a/Mage.Server/src/main/java/mage/server/game/GameController.java
 +++ b/Mage.Server/src/main/java/mage/server/game/GameController.java
 @@ -510,7 +510,18 @@ public class GameController implements GameCallback {
@@ -45,7 +45,37 @@ index abe9716f..be20c239 100644
      private synchronized void updateGame() {
          updatePriorityTimers();
          for (final GameSessionPlayer gameSession : getGameSessions()) {
-@@ -1061,7 +1081,27 @@ public class GameController implements GameCallback {
+@@ -970,23 +990,22 @@ public class GameController implements GameCallback {
+         String sendMessage = message.toString();
+ 
+         // update cached game view before send
+-        List<GameSessionWatcher> destPlayers = new ArrayList<>();
++        // fork: and send that very view, inform(message) would build it a second time
++        Map<GameSessionWatcher, GameView> destPlayers = new LinkedHashMap<>();
+         for (final Entry<UUID, GameSessionPlayer> entry : getGameSessionsMap().entrySet()) {
+             if (!entry.getKey().equals(waitingPlayerId)) {
+-                entry.getValue().getGameView();
+-                destPlayers.add(entry.getValue());
++                destPlayers.put(entry.getValue(), entry.getValue().getGameView());
+             }
+         }
+         for (final GameSessionWatcher watcher : getGameSessionWatchers()) {
+-            watcher.getGameView();
+-            destPlayers.add(watcher);
++            destPlayers.put(watcher, watcher.getGameView());
+         }
+ 
+         // warning, it's game update so make sure it's actual for current time, not on sending time
+         // so prepare data now, send it later
+         // test lab's s10 scenario with enabled low CPU simulation
+-        destPlayers.forEach(destPlayer -> destPlayer.inform(sendMessage, false));
+-        destPlayers.forEach(destPlayer -> destPlayer.flushCallbacks());
++        destPlayers.forEach((destPlayer, view) -> destPlayer.inform(view, sendMessage));
++        destPlayers.keySet().forEach(GameSessionWatcher::flushCallbacks);
+     }
+ 
+     private void informPersonal(UUID playerId, final String message) throws MageException {
+@@ -1061,7 +1080,27 @@ public class GameController implements GameCallback {
      }
  
      public boolean saveGame() {

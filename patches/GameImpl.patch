@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index b78dcef..f9d7b7f 100644
+index b78dcef..10d9b8e 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -80,6 +80,8 @@ import mage.watchers.Watcher;
@@ -23,7 +23,15 @@ index b78dcef..f9d7b7f 100644
      protected boolean checkPlayableState = false; // for inner playable calculations (game without user dialogs)
      protected boolean readOnlyMode = false; // for LKI and other snapshots, make sure no game state change
  
-@@ -207,6 +214,7 @@ public abstract class GameImpl implements Game {
+@@ -141,6 +148,7 @@ public abstract class GameImpl implements Game {
+     protected GameState state;
+     private transient GameStates bookmarkStates = new GameStates(); // undo/rollback bookmarks, separate from replay gameStates
+     protected transient GameStates gameStates = new GameStates(); // replay history when saveGame is enabled
++    private transient int lastReplayLook; // fork: tableLook() of the newest state in it
+ 
+     // game states to allow player rollback
+     protected transient Map<Integer, GameState> gameStatesRollBack = new HashMap<>();
+@@ -207,6 +215,7 @@ public abstract class GameImpl implements Game {
          //this.losingPlayer = game.losingPlayer; // temporary data, no need on game copy
          this.aiGame = game.aiGame;
          this.simulation = game.simulation;
@@ -31,7 +39,7 @@ index b78dcef..f9d7b7f 100644
          this.checkPlayableState = game.checkPlayableState;
          this.readOnlyMode = game.readOnlyMode;
  
-@@ -219,8 +227,8 @@ public abstract class GameImpl implements Game {
+@@ -219,8 +228,8 @@ public abstract class GameImpl implements Game {
          //this.tableEventSource = game.tableEventSource; // client-server part, not need on copy/simulations
          //this.playerQueryEventSource = game.playerQueryEventSource; // client-server part, not need on copy/simulations
  
@@ -42,7 +50,7 @@ index b78dcef..f9d7b7f 100644
  
          this.lki = CardUtil.deepCopyObject(game.lki);
          this.lkiCardState = CardUtil.deepCopyObject(game.lkiCardState);
-@@ -327,6 +335,24 @@ public abstract class GameImpl implements Game {
+@@ -327,6 +336,24 @@ public abstract class GameImpl implements Game {
          return checkPlayableState;
      }
  
@@ -67,7 +75,7 @@ index b78dcef..f9d7b7f 100644
      @Override
      public UUID getId() {
          return id;
-@@ -894,11 +920,22 @@ public abstract class GameImpl implements Game {
+@@ -894,11 +921,50 @@ public abstract class GameImpl implements Game {
          this.gameStates = states;
      }
  
@@ -76,21 +84,49 @@ index b78dcef..f9d7b7f 100644
 +        return OLD_GEN != null && OLD_GEN.getUsage().getUsed() > Runtime.getRuntime().maxMemory() / 2;
 +    }
 +
++    /** Fork: a number that changes with everything a replay shows but the step. */
++    private int tableLook() {
++        List<Object> look = new ArrayList<>();
++        look.add(state.getTurnNum());
++        for (Player player : state.getPlayers().values()) {
++            look.addAll(Arrays.asList(player.getLife(), player.getCountersTotalCount(), player.getHand(), player.getLibrary().size(),
++                    player.getGraveyard(), player.hasLost(), player.hasWon()));
++        }
++        for (Permanent permanent : state.getBattlefield().getAllPermanents()) {
++            look.addAll(Arrays.asList(permanent.getId(), permanent.getAttachedTo(), permanent.isPhasedIn(), permanent.getValue(state)));
++        }
++        for (StackObject object : state.getStack()) {
++            look.add(object.getId());
++        }
++        for (CommandObject object : state.getCommand()) {
++            look.add(object.getId());
++        }
++        look.addAll(state.getExile().getExileZones());
++        look.add(state.getCombat().getValue());
++        return look.hashCode();
++    }
++
      @Override
      public void saveState(boolean bookmark) {
          if (bookmark) {
              bookmarkStates.save(state);
          } else if (!simulation && saveGame && gameStates != null) {
++            // fork: an empty step looks like the one before it. These copies were most of what Java's memory cleaner had to do
++            int look = tableLook();
++            if (look == lastReplayLook) {
++                return;
++            }
++            lastReplayLook = look;
 +            // fork: a replay keeps the last 300 states (10 to 20 turns of a duel), each one a whole copy of the game (about
-+            // 1 MB, 2 in a big pod). With many games at once they were most of the server's memory, so then it keeps 100
-+            int most = isMemoryTight() ? 100 : 300;
++            // 1 MB, 2 in a big pod). With many games at once they were most of the server's memory, so then it keeps 50
++            int most = isMemoryTight() ? 50 : 300;
 +            for (int drop = 0; drop < 2 && gameStates.getSize() >= most; drop++) {
 +                gameStates.dropOldest();
 +            }
              gameStates.save(state);
          }
      }
-@@ -945,7 +982,11 @@ public abstract class GameImpl implements Game {
+@@ -945,7 +1011,11 @@ public abstract class GameImpl implements Game {
          } else {
              // concede for another player
              // allow current player to continue and check concede on any next priority
@@ -103,7 +139,7 @@ index b78dcef..f9d7b7f 100644
          }
  
          // game thread can call concede directly
-@@ -1000,6 +1041,21 @@ public abstract class GameImpl implements Game {
+@@ -1000,6 +1070,21 @@ public abstract class GameImpl implements Game {
              }
          }
  
@@ -125,7 +161,7 @@ index b78dcef..f9d7b7f 100644
          // stop on no more active players
          boolean noMorePlayers = remainingPlayers <= 1 || numLosers >= state.getPlayers().size() - 1;
          if (noMorePlayers) {
-@@ -1117,6 +1173,12 @@ public abstract class GameImpl implements Game {
+@@ -1117,6 +1202,12 @@ public abstract class GameImpl implements Game {
      public void cleanUp() {
          gameCards.clear();
          meldCards.clear();
@@ -138,7 +174,7 @@ index b78dcef..f9d7b7f 100644
      }
  
      @Override
-@@ -1354,6 +1416,17 @@ public abstract class GameImpl implements Game {
+@@ -1354,6 +1445,17 @@ public abstract class GameImpl implements Game {
              }
          });
  
@@ -156,7 +192,7 @@ index b78dcef..f9d7b7f 100644
          //20091005 - 103.1
          if (!gameOptions.skipInitShuffling) { //don't shuffle in test mode for card injection on top of player's libraries
              for (Player player : state.getPlayers().values()) {
-@@ -1846,6 +1919,8 @@ public abstract class GameImpl implements Game {
+@@ -1846,6 +1948,8 @@ public abstract class GameImpl implements Game {
          int priorityErrorsCount = 0;
          infiniteLoopCounter = 0;
          int rollbackBookmarkOnPriorityStart = 0;
@@ -165,7 +201,7 @@ index b78dcef..f9d7b7f 100644
          clearAllBookmarks();
          try {
              applyEffects();
-@@ -1873,12 +1948,15 @@ public abstract class GameImpl implements Game {
+@@ -1873,12 +1977,15 @@ public abstract class GameImpl implements Game {
                                  if (state.getStack().isEmpty()) {
                                      resetLKI();
                                  }
@@ -183,7 +219,7 @@ index b78dcef..f9d7b7f 100644
                                      if (executingRollback()) {
                                          return;
                                      }
-@@ -1900,6 +1978,7 @@ public abstract class GameImpl implements Game {
+@@ -1900,6 +2007,7 @@ public abstract class GameImpl implements Game {
                              if (!state.getStack().isEmpty()) {
                                  //20091005 - 115.4
                                  resolve();
@@ -191,7 +227,7 @@ index b78dcef..f9d7b7f 100644
                                  checkConcede();
                                  applyEffects();
                                  state.getPlayers().resetPassed();
-@@ -1935,6 +2014,7 @@ public abstract class GameImpl implements Game {
+@@ -1935,6 +2043,7 @@ public abstract class GameImpl implements Game {
                          // rollback to prev state
                          GameState restoredState = restoreState(rollbackBookmarkOnPriorityStart, "Game error: " + e);
                          rollbackBookmarkOnPriorityStart = 0;
@@ -199,7 +235,7 @@ index b78dcef..f9d7b7f 100644
                          if (restoredState != null) {
                              this.informPlayers(String.format("Auto-restored to %s due game error: %s", restoredState, e));
                          } else {
-@@ -2120,6 +2200,9 @@ public abstract class GameImpl implements Game {
+@@ -2120,6 +2229,9 @@ public abstract class GameImpl implements Game {
          if (this.readOnlyMode) {
              throw new IllegalStateException("Wrong code usage: can't call applyEffects in read-only mode (LKI snapshot)");
          }
@@ -209,7 +245,7 @@ index b78dcef..f9d7b7f 100644
          state.applyEffects(this);
      }
  
-@@ -2551,6 +2634,15 @@ public abstract class GameImpl implements Game {
+@@ -2551,6 +2663,15 @@ public abstract class GameImpl implements Game {
          return somethingHappened;
      }
  
@@ -225,7 +261,7 @@ index b78dcef..f9d7b7f 100644
      /**
       * Sets the waiting triggered abilities (if there are any) to the stack in
       * the chosen order by player
-@@ -2908,6 +3000,9 @@ public abstract class GameImpl implements Game {
+@@ -2908,6 +3029,9 @@ public abstract class GameImpl implements Game {
                              spellAbility = perm.getAbilities().get(0); // Can happen for created tokens (e.g. Estrid, the Masked)
                          }
                      }
@@ -235,7 +271,7 @@ index b78dcef..f9d7b7f 100644
                      if (spellAbility.getTargets().isEmpty()) {
                          for (Ability ability : perm.getAbilities(this)) {
                              if ((ability instanceof SpellAbility)
-@@ -4362,7 +4457,8 @@ public abstract class GameImpl implements Game {
+@@ -4362,7 +4486,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {

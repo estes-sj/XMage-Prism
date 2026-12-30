@@ -73,8 +73,11 @@ final class ViewMapper {
 
     /** Maps the payload of a server callback. Returns null when the callback type has no DTO yet. */
     static Object payload(ClientCallback call) {
-        Object data = call.getData();
-        switch (call.getMethod()) {
+        return call.getData() instanceof WebCallbackHandler.Mapped mapped ? mapped.dto() : payload(call.getMethod(), call.getObjectId(), call.getData());
+    }
+
+    static Object payload(ClientCallbackMethod method, UUID objectId, Object data) {
+        switch (method) {
             case GAME_INIT:
             case GAME_UPDATE:
             case REPLAY_INIT:
@@ -114,10 +117,10 @@ final class ViewMapper {
                 return data instanceof TableClientMessage ? tableEvent((TableClientMessage) data) : null;
             case REPLAY_GAME:
                 // no data, the game id is the callback's object id
-                return new Dto.TableEvent(null, null, null, str(call.getObjectId()), null, false);
+                return new Dto.TableEvent(null, null, null, str(objectId), null, false);
             case SIDEBOARD:
             case CONSTRUCT:
-                return data instanceof TableClientMessage ? deckRequest((TableClientMessage) data, call.getMethod() == ClientCallbackMethod.CONSTRUCT) : null;
+                return data instanceof TableClientMessage ? deckRequest((TableClientMessage) data, method == ClientCallbackMethod.CONSTRUCT) : null;
             case USER_REQUEST_DIALOG:
                 return data instanceof UserRequestMessage ? userRequest((UserRequestMessage) data) : null;
             case SHOW_USERMESSAGE:

@@ -114,6 +114,8 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `TURNSTILE_HOSTNAMES` | The page hosts a Turnstile token may come from, comma separated. Empty allows any |
 | `BOT_KEYS` | Keys that outside computer players sign in with, comma separated. Empty: no outside bots |
 | `MAX_AI_PLAYERS` | Computer players across all tables, outside bots included. 7 for each GB of `XMAGE_HEAP` when unset, so 28 at `4g` |
+| `MAX_AI_PLAYERS_HELPED` | The same limit while a machine in `MAD_WORKERS` answers. It falls back to `MAX_AI_PLAYERS` within 30 seconds when none does: running games go on, new computer players are refused. Unset: no more than `MAX_AI_PLAYERS` |
+| `MAD_WORKERS`, `MAD_WORKER_KEY` | Machines that think for the computer player Mad, as `host:port`, and the key they share with this server. See `docker/mad-worker.yml`. Each must run the same image as this server |
 | `ALERT_WEBHOOK` | A Discord webhook that is told when the game or computer limit refuses someone, once per limit every 15 minutes, and when a server in `REMOTE_SERVERS` moves to another XMage version. Off when unset |
 
 ## Terms, privacy and your players' data

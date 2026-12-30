@@ -14,6 +14,7 @@ class ServerLimitsTest {
         assertThat(ServerLimits.maxAi(null, 4L << 30)).isEqualTo(28);
         assertThat(ServerLimits.maxAi("", 8L << 30)).isEqualTo(56);
         assertThat(ServerLimits.maxAi(" 12 ", 4L << 30)).isEqualTo(12);
+        assertThat(ServerLimits.maxAi(null, 0)).as("no MAX_AI_PLAYERS_HELPED adds nothing").isZero();
     }
 
     @Test

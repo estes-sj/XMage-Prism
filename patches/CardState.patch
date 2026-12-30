@@ -1,0 +1,42 @@
+diff --git a/Mage/src/main/java/mage/game/CardState.java b/Mage/src/main/java/mage/game/CardState.java
+index 2fef0c7..c8228db 100644
+--- a/Mage/src/main/java/mage/game/CardState.java
++++ b/Mage/src/main/java/mage/game/CardState.java
+@@ -17,7 +17,7 @@ import mage.util.Copyable;
+ public class CardState implements Serializable, Copyable<CardState> {
+ 
+     protected boolean faceDown;
+-    protected Map<String, String> info = new LinkedHashMap<>(); // additional info for card's rules
++    protected Map<String, String> info; // fork: null when there is none, a game copy has one of these for each card. additional info for card's rules
+     protected Counters counters;
+     protected Abilities<Ability> abilities;
+     protected List<UUID> attachments;
+@@ -34,7 +34,9 @@ public class CardState implements Serializable, Copyable<CardState> {
+ 
+     protected CardState(final CardState state) {
+         this.faceDown = state.faceDown;
+-        this.info.putAll(state.info);
++        if (state.info != null && !state.info.isEmpty()) {
++            this.info = new LinkedHashMap<>(state.info);
++        }
+         counters = state.counters.copy();
+         if (state.abilities != null) {
+             abilities = new AbilitiesImpl<>();
+@@ -68,7 +70,7 @@ public class CardState implements Serializable, Copyable<CardState> {
+ 
+     public void addInfo(String key, String value) {
+         if (info == null) {
+-            info = new HashMap<>();
++            info = new LinkedHashMap<>();
+         }
+         if (value == null || value.isEmpty()) {
+             info.remove(key);
+@@ -129,7 +131,7 @@ public class CardState implements Serializable, Copyable<CardState> {
+ 
+     public void clear() {
+         counters.clear();
+-        info.clear();
++        info = null;
+         clearAbilities();
+         if (attachments != null) {
+             attachments = null;

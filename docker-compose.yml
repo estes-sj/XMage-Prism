@@ -52,6 +52,9 @@ services:
       TURNSTILE_HOSTNAMES: "${TURNSTILE_HOSTNAMES:-}"   # page hosts a token may come from, comma separated; empty allows any
       BOT_KEYS: "${BOT_KEYS:-}"   # keys outside bots sign in with, comma separated, set them in .env; empty turns bots off
       MAX_AI_PLAYERS: "${MAX_AI_PLAYERS:-}"   # computer players across all tables; empty: 7 per GB of XMAGE_HEAP (28 at 4g)
+      MAX_AI_PLAYERS_HELPED: "${MAX_AI_PLAYERS_HELPED:-}"   # the same while a machine in MAD_WORKERS answers; empty: no more than without it
+      MAD_WORKERS: "${MAD_WORKERS:-}"   # host:port of each machine that thinks for Mad, see docker/mad-worker.yml; empty: Mad thinks here
+      MAD_WORKER_KEY: "${MAD_WORKER_KEY:-}"
       ALERT_WEBHOOK: "${ALERT_WEBHOOK:-}"   # a Discord webhook told when the game or computer limit refuses someone, once per limit every 15 minutes, and when a server in REMOTE_SERVERS moves to another XMage version; set it in .env, empty turns alerts off
 
 volumes:

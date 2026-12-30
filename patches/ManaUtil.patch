@@ -1,0 +1,86 @@
+diff --git a/Mage/src/main/java/mage/util/ManaUtil.java b/Mage/src/main/java/mage/util/ManaUtil.java
+index d3bb6af..4c82f7f 100644
+--- a/Mage/src/main/java/mage/util/ManaUtil.java
++++ b/Mage/src/main/java/mage/util/ManaUtil.java
+@@ -668,24 +668,7 @@ public final class ManaUtil {
+         res.setGreen(color.isGreen() || containsManaSymbol(cardManaSymbols, "G"));
+ 
+         // from rules
+-        for (String rule : cardRules) {
+-            rule = rule.replaceAll("(?i)<i.*?</i>", ""); // Ignoring reminder text in italic
+-            if (!res.isWhite() && (rule.matches(regexWhite))) {
+-                res.setWhite(true);
+-            }
+-            if (!res.isBlue() && (rule.matches(regexBlue))) {
+-                res.setBlue(true);
+-            }
+-            if (!res.isBlack() && rule.matches(regexBlack)) {
+-                res.setBlack(true);
+-            }
+-            if (!res.isRed() && (rule.matches(regexRed))) {
+-                res.setRed(true);
+-            }
+-            if (!res.isGreen() && (rule.matches(regexGreen))) {
+-                res.setGreen(true);
+-            }
+-        }
++        addRuleColors(res, cardRules);
+ 
+         // SECOND SIDE CARD
+         if (secondSideCard != null) {
+@@ -706,29 +689,37 @@ public final class ManaUtil {
+             res.setGreen(res.isGreen() || containsManaSymbol(secondManaSymbols, "G"));
+ 
+             // from rules
+-            for (String rule : secondSideCard.getRules()) {
+-                rule = rule.replaceAll("(?i)<i.*?</i>", ""); // Ignoring reminder text in italic
+-                if (!res.isWhite() && rule.matches(regexWhite)) {
+-                    res.setWhite(true);
+-                }
+-                if (!res.isBlue() && rule.matches(regexBlue)) {
+-                    res.setBlue(true);
+-                }
+-                if (!res.isBlack() && rule.matches(regexBlack)) {
+-                    res.setBlack(true);
+-                }
+-                if (!res.isRed() && rule.matches(regexRed)) {
+-                    res.setRed(true);
+-                }
+-                if (!res.isGreen() && rule.matches(regexGreen)) {
+-                    res.setGreen(true);
+-                }
+-            }
++            addRuleColors(res, secondSideCard.getRules());
+         }
+ 
+         return res;
+     }
+ 
++    // fork: the colors of a rule's mana symbols by its text, as bits WUBRG. Views ask for every card again and again
++    private static final Map<String, Integer> RULE_COLORS = new java.util.concurrent.ConcurrentHashMap<>();
++    private static final int RULE_COLORS_MAX = 20000;
++
++    private static void addRuleColors(FilterMana res, List<String> rules) {
++        for (String rule : rules) {
++            Integer colors = RULE_COLORS.get(rule);
++            if (colors == null) {
++                String text = rule.replaceAll("(?i)<i.*?</i>", ""); // Ignoring reminder text in italic
++                colors = (text.matches(regexWhite) ? 1 : 0) | (text.matches(regexBlue) ? 2 : 0) | (text.matches(regexBlack) ? 4 : 0)
++                        | (text.matches(regexRed) ? 8 : 0) | (text.matches(regexGreen) ? 16 : 0);
++                // texts with names and numbers of a game in them never end
++                if (RULE_COLORS.size() >= RULE_COLORS_MAX) {
++                    RULE_COLORS.clear();
++                }
++                RULE_COLORS.put(rule, colors);
++            }
++            res.setWhite(res.isWhite() || (colors & 1) != 0);
++            res.setBlue(res.isBlue() || (colors & 2) != 0);
++            res.setBlack(res.isBlack() || (colors & 4) != 0);
++            res.setRed(res.isRed() || (colors & 8) != 0);
++            res.setGreen(res.isGreen() || (colors & 16) != 0);
++        }
++    }
++
+     private static boolean containsManaSymbol(List<String> cardManaSymbols, String needSymbol) {
+         // search R in {R/B}
+         return cardManaSymbols.stream().anyMatch(s -> s.contains(needSymbol));

@@ -1097,7 +1097,7 @@ final class WebSession {
                     p.set("tables", Json.MAPPER.valueToTree(tables));
                     if (remote == null) {
                         p.set("bots", Json.MAPPER.valueToTree(BotRegistry.BOTS.idle()));
-                        p.putObject("computers").put("used", ServerLimits.computersNow(managers)).put("limit", ServerLimits.MAX_AI);
+                        p.putObject("computers").put("used", ServerLimits.computersNow(managers)).put("limit", ServerLimits.maxAiNow());
                     }
                 });
                 break;

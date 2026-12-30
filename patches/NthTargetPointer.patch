@@ -1,0 +1,38 @@
+diff --git a/Mage/src/main/java/mage/target/targetpointer/NthTargetPointer.java b/Mage/src/main/java/mage/target/targetpointer/NthTargetPointer.java
+index 5fef540..1daf0ef 100644
+--- a/Mage/src/main/java/mage/target/targetpointer/NthTargetPointer.java
++++ b/Mage/src/main/java/mage/target/targetpointer/NthTargetPointer.java
+@@ -15,10 +15,11 @@ import java.util.*;
+  */
+ public abstract class NthTargetPointer extends TargetPointerImpl {
+ 
++    private static final long serialVersionUID = 1264555648638997437L; // fork: the one it had before, for saved replays
+     private static final List<UUID> emptyTargets = Collections.unmodifiableList(new ArrayList<>());
+ 
+     // TODO: rework to list of MageObjectReference instead zcc
+-    private final Map<UUID, Integer> zoneChangeCounter = new HashMap<>();
++    private Map<UUID, Integer> zoneChangeCounter = Collections.emptyMap(); // fork: made when needed, each effect of a game copy has one
+     private final int targetIndex; // zero-based target numbers (1 -> 0, 2 -> 1, 3 -> 2, etc)
+ 
+     protected NthTargetPointer(int targetNumber) {
+@@ -29,7 +30,9 @@ public abstract class NthTargetPointer extends TargetPointerImpl {
+     protected NthTargetPointer(final NthTargetPointer nthTargetPointer) {
+         super(nthTargetPointer);
+         this.targetIndex = nthTargetPointer.targetIndex;
+-        this.zoneChangeCounter.putAll(nthTargetPointer.zoneChangeCounter);
++        if (!nthTargetPointer.zoneChangeCounter.isEmpty()) {
++            this.zoneChangeCounter = new HashMap<>(nthTargetPointer.zoneChangeCounter);
++        }
+     }
+ 
+     @Override
+@@ -47,6 +50,9 @@ public abstract class NthTargetPointer extends TargetPointerImpl {
+         for (UUID target : source.getTargets().get(this.targetIndex).getTargets()) {
+             Card card = game.getCard(target);
+             if (card != null) {
++                if (this.zoneChangeCounter.isEmpty()) {
++                    this.zoneChangeCounter = new HashMap<>();
++                }
+                 this.zoneChangeCounter.put(target, card.getZoneChangeCounter(game));
+             }
+         }

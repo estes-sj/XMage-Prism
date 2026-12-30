@@ -1,0 +1,13 @@
+diff --git a/Mage.Server/src/main/java/mage/server/Session.java b/Mage.Server/src/main/java/mage/server/Session.java
+index 523ea88..dceffb8 100644
+--- a/Mage.Server/src/main/java/mage/server/Session.java
++++ b/Mage.Server/src/main/java/mage/server/Session.java
+@@ -543,6 +543,8 @@ public class Session {
+      */
+     private void enqueueCallback(final ClientCallback call,
+                                  List<ClientCallback> droppedAsOverflow, List<ClientCallback> droppedAsOutdated) {
++        // fork: here, on the thread that made the callback, its data is frozen: zipped, or read by the web gateway
++        call.pack(callbackHandler instanceof ClientCallback.LocalReader ? (ClientCallback.LocalReader) callbackHandler : null);
+         synchronized (this.callbacksQueue) {
+             call.setMessageId(messageId.incrementAndGet());
+             // split messages by two types:

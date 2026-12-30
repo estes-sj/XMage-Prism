@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/abilities/SpellAbility.java b/Mage/src/main/java/mage/abilities/SpellAbility.java
-index 96cf0d43f8..25061b6241 100644
+index 96cf0d4..1b269d5 100644
 --- a/Mage/src/main/java/mage/abilities/SpellAbility.java
 +++ b/Mage/src/main/java/mage/abilities/SpellAbility.java
 @@ -166,7 +166,7 @@ public class SpellAbility extends ActivatedAbilityImpl {
@@ -11,3 +11,13 @@ index 96cf0d43f8..25061b6241 100644
                      return ActivationStatus.getFalse();
                  }
              }
+@@ -300,7 +300,8 @@ public class SpellAbility extends ActivatedAbilityImpl {
+         }
+         UUID copiedSourceId = mapOldToNew.getOrDefault(this.getSourceId(), copiedCard).getId();
+ 
+-        SpellAbility spell = new SpellAbility(this);
++        // Fork: a prototype spell reads its smaller size from its own ability, without it the copy could not be shown
++        SpellAbility spell = this instanceof mage.abilities.keyword.PrototypeAbility ? this.copy() : new SpellAbility(this);
+         spell.newId();
+         spell.setSourceId(copiedSourceId);
+         return spell;

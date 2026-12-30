@@ -1,0 +1,20 @@
+# Thinks for the computer player Mad of a server on another machine. Only the server connects, so this machine needs no way
+# to it. Beside this file, .env holds
+#   XMAGE_IMAGE=<the image the server runs, the same version>
+#   MAD_WORKER_KEY=<the server's>
+# docker compose -f mad-worker.yml up -d, then on the server MAD_WORKERS=<address of this machine>:17180
+# Open the port to the server only. After an update of the server update this too: until then Mad thinks on the server.
+name: mad-worker
+services:
+  worker:
+    image: "${XMAGE_IMAGE:?the image of the server}"
+    restart: unless-stopped
+    entrypoint: ["sh", "-c", "exec java -Xmx${MAD_WORKER_HEAP:-4g} -XX:+ExitOnOutOfMemoryError $$JAVA_OPENS -Dfile.encoding=UTF-8 -cp 'lib/*:plugins/*' mage.player.ai.MadWorker"]
+    environment:
+      MAD_WORKER_KEY: "${MAD_WORKER_KEY:?the key of the server}"
+      MAD_WORKER_THREADS: "${MAD_WORKER_THREADS:-}"   # moves looked at at once; empty: one per core
+    ports: ["${MAD_WORKER_BIND:-0.0.0.0}:17180:17180"]
+    mem_limit: "${MAD_WORKER_MEM_LIMIT:-6g}"
+    cpus: "${MAD_WORKER_CPUS:-0}"   # 0: all of them
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"   # it must stay at the version of the server
