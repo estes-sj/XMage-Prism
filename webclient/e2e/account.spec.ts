@@ -335,6 +335,7 @@ test('a second tab waits, and signing out everywhere else ends the other browser
   // one press is enough, with no password
   await tab.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(tab.getByText(`Signed in as ${name}`)).toBeAttached()
+  await expect(page.getByRole('alert')).toContainText('went on in another tab')
   // now this is the signed-in tab: a refresh comes back by itself while the first one is still open
   for (let i = 0; i < 2; i++) {
     await tab.reload()
@@ -349,10 +350,8 @@ test('a second tab waits, and signing out everywhere else ends the other browser
   await p.getByTestId('account-button').click()
   await p.getByRole('button', { name: 'Sign out everywhere else' }).click()
   await expect(p.getByText('only this browser is signed in')).toBeVisible()
-  await expect(tab.getByRole('alert')).toContainText('signed out from another browser')
-  await expect(tab.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
-  // a browser that was closed at the time finds out on its next visit, and forgets the token
-  await tab.evaluate((name) => localStorage.setItem('xmage.signIn', JSON.stringify({ name, token: 'ended' })), name)
+  await expect(tab.getByRole('alert')).toContainText('went on in another tab or browser')
+  // its saved sign-in has ended too: it finds out on the next visit, and forgets the token
   await tab.reload()
   await expect(tab.getByRole('alert')).toContainText('saved sign-in has ended')
   expect(await tab.evaluate(() => localStorage.getItem('xmage.signIn'))).toBeNull()

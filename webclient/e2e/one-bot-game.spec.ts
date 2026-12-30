@@ -34,4 +34,11 @@ test('a second game with computers asks: back to the old one, or concede it', as
   await page.getByRole('button', { name: 'Concede it and start the new one' }).click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   expect((await inGame(page))!.gameId).not.toBe(first)
+
+  // giving up a game is losing it, not quitting: the player list would show that as a percentage
+  const me = () => page.evaluate(async () => {
+    const s = (globalThis as unknown as { __xmageStore: { getState: () => { username: string; rpc: (t: string) => Promise<{ users: { name: string; matchHistory: string }[] }> } } }).__xmageStore.getState()
+    return (await s.rpc('roomUsers')).users.find((u) => u.name === s.username)?.matchHistory
+  })
+  await expect.poll(me, { timeout: 30_000 }).toBe('1')
 })

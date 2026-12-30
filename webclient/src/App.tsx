@@ -11,7 +11,7 @@ import { RecoveryCodeDialog } from './screens/Account'
 import { useUi } from './lib/useUi'
 import { useInvite } from './lib/invite'
 import { useAmbience } from './lib/sound/ambience'
-import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
+import { GAME_GONE, MOVED, NO_RECONNECT, useStore } from './state/store'
 import { ReconnectBanner } from './components/ReconnectBanner'
 import { useServerMessages } from './screens/lobby/Motd'
 import { alertsRead, readAlert } from './lib/alertsRead'
@@ -139,7 +139,7 @@ export default function App() {
   const clearError = useStore((s) => s.clearError)
   // the message sits over the bottom of the screen, where dialogs keep their buttons: it goes away by itself, except the
   // steps for carrying on after a restart, which stay until clicked
-  const sticky = error === GAME_GONE || error === NO_RECONNECT
+  const sticky = error === GAME_GONE || error === NO_RECONNECT || error === MOVED
   useEffect(() => {
     if (!error || sticky) return
     const timer = setTimeout(clearError, 8000)

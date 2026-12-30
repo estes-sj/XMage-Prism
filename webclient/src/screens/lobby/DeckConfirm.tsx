@@ -66,6 +66,12 @@ function DeckConfirm({ deckType, bracket, onPlay, onClose }: { deckType: string;
     }
   }, [rpc, deckText, deckType])
 
+  // the list you came with may be saved nowhere
+  const [before] = useState(deckText)
+  const cancel = () => {
+    setDeckText(before)
+    onClose()
+  }
   const edit = () => {
     onClose()
     openEditor(true)
@@ -76,11 +82,11 @@ function DeckConfirm({ deckType, bracket, onPlay, onClose }: { deckType: string;
   return (
     <Modal
       title={preview?.valid ? 'Play with this deck?' : 'This deck needs a look'}
-      onClose={onClose}
+      onClose={cancel}
       testId="deck-confirm"
       footer={
         <>
-          <button onClick={onClose}>Cancel</button>
+          <button onClick={cancel}>Cancel</button>
           <button onClick={edit}>Open deck editor</button>
           <button
             className="primary"

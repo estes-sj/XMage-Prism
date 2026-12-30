@@ -26,3 +26,10 @@ it('counts changed cards whatever their printing', () => {
   expect(changed('4 [M10:146] Lightning Bolt\n20 Mountain', '4 [2XM:1] Lightning Bolt\n20 Mountain')).toBe(0)
   expect(changed('4 Lightning Bolt\n20 Mountain', '2 Lightning Bolt\n3 Shock\n19 Mountain\nSB: 1 [X:1] Krenko')).toBe(4)
 })
+
+it('counts a game given up from the lobby as lost', async () => {
+  const { useStore } = await import('../state/store')
+  useRuns.setState({ sealed: run('sealed', ['won']) })
+  useStore.setState({ conceded: 'g' })
+  expect(useRuns.getState().sealed).toMatchObject({ results: ['won', 'lost'], gameId: null })
+})

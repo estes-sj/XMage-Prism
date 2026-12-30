@@ -194,6 +194,8 @@ interface Store {
   status: ConnectionStatus
   /** true while the client is trying to get its connection back after losing it */
   reconnecting: boolean
+  /** the last game given up from outside it: its end never reaches this page */
+  conceded: string | null
   /** while signing in, which step it is on: 0 connecting, 1 signing in, 2 getting the lobby's lists */
   signIn: { step: number; name: string } | null
   /** which try it is on, and when the next one starts (0 while a try runs, or while the browser says it is offline) */
@@ -369,6 +371,7 @@ function dropPassIfRefused(e: unknown) {
   return false
 }
 /** Says how to carry on after a restart, so it stays until the player closes it. */
+export const MOVED = 'You went on in another tab or browser. Sign in again to play here instead.'
 export const NO_RECONNECT = 'Could not reconnect to the server. Reload the page to try again.'
 export const GAME_GONE = 'The server restarted and this game is gone. Start a new game with the same players, then use Game, Load a saved board to carry on.'
 /** a chat line only this player sees */
@@ -541,6 +544,11 @@ let reactionKey = 0
       if (code === 4001 && !signedOut) {
         get().disconnect()
         return set({ error: 'You were signed out from another browser. Sign in again to go on here.' })
+      }
+      // the same name signed in elsewhere: coming back by itself would take the game away from there again
+      if (code === 4002 && !signedOut) {
+        signedOut = true
+        return set({ error: MOVED })
       }
       if (status === 'closed' && !signedOut && !get().reconnecting) void reconnect()
     },
@@ -1095,7 +1103,7 @@ let reactionKey = 0
     ])
     if (what === 'concede') {
       if ((await client.call<{ gameId?: string }>('botGame', { concede: true })).gameId) throw new Error('Your old game has not ended yet. Try again in a moment.')
-      if (get().game?.gameId === gameId) set({ game: null, chat: [] })
+      set({ conceded: gameId, ...(get().game?.gameId === gameId && { game: null, chat: [] }) })
       return true
     }
     // the server sends the game again, as after a lost connection
@@ -1115,6 +1123,7 @@ let reactionKey = 0
     noBotGame,
     status: 'idle',
     reconnecting: false,
+    conceded: null,
     retry: null,
     signIn: null,
     retryNow: () => wake?.(),
