@@ -1,8 +1,9 @@
 import type { Touch } from '../../../lib/sound/touch'
 import { JOINTS, type Joint, jointNo, type V } from './bones'
 import { makeCat } from './catlife'
+import { FIGURES } from './figures'
 import { HAUNTS } from './haunts'
-import { KIN, type Kin, type KinName } from './kin'
+import { KIN, type Kin } from './kin'
 
 /*
  * What lives in the rooms, for the 3D table (pet.tsx) and the flat board (arena/pets.ts) alike. Its body is felt along the line of sight,
@@ -22,13 +23,13 @@ export interface Life {
   doing: () => string
   skip: () => void
 }
-export interface Creature { kind: KinName; size: number; sound: Touch; coat: number[][]; starts?: boolean; joints: number; life: Life; vertex: string; look: string; shade: string }
+export interface Creature { kind: string; size: number; sound: Touch; coat: number[][]; starts?: boolean; joints: number; life: Life; vertex: string; look: string; shade: string }
 
 export const LAMPS = 10
 /** what black and white mean in the pictures of how far away things are, see design/arenas/far.py */
 const [NEAR, SPAN] = [10, 16]
 /** On the flat board the room is a picture: a second one tells how far away everything in it is, and what stands nearer hides the animal. */
-const SEEN = `uniform mat4 viewMatrix, projectionMatrix;
+export const SEEN = `uniform mat4 viewMatrix, projectionMatrix;
 #ifdef FLAT
 uniform sampler2D hides; uniform vec2 fit;
 float seen(vec3 w) { vec4 v = viewMatrix * vec4(w, 1.), q = projectionMatrix * v; vec2 n = q.xy / q.w * fit * .5; float d = texture(hides, vec2(.5 + n.x, .5 - n.y)).r; return d > 0. ? smoothstep(-.16, -.08, ${NEAR.toFixed(1)} + d * ${SPAN.toFixed(1)} + v.z) : 1.; }
@@ -44,12 +45,12 @@ float body(vec3 p) { float d = 9.;
 ${limbs.map(([a, b, r, q, k]) => `  d = melt(d, limb(p, ${J(a)}, ${J(b)}, ${r.toFixed(4)}, ${q.toFixed(4)}), ${k.toFixed(4)});`).join('\n')}
   return d; }`
 
-const vertexOf = (joints: number) => `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition, foot, J[${joints}]; uniform float size, lies; in vec3 position; out vec3 at, eye; flat out float deep;
+export const JOINT_VERTEX = (joints: number, pad = 0.075) => `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition, foot, J[${joints}]; uniform float size, lies; in vec3 position; out vec3 at, eye; flat out float deep;
 void main() { mat4 back = inverse(modelMatrix); eye = ((back * vec4(cameraPosition, 1.)).xyz - foot) / size;
   // no larger than the body is from here: every pixel beside it is felt for in vain
   vec3 to = lies > .5 ? vec3(0, 1, 0) : normalize(eye - vec3(0, .15, 0)), side = lies > .5 ? vec3(1, 0, 0) : normalize(cross(vec3(0, 1, 0), to + vec3(0, 0, 1e-4))), up = cross(to, side), lo = vec3(9.), hi = vec3(-9.);
   for (int i = 0; i < ${joints}; i++) { vec3 q = vec3(dot(J[i], side), dot(J[i], up), dot(J[i], to)); lo = min(lo, q); hi = max(hi, q); }
-  lo -= .075; hi += .075; deep = hi.z - lo.z; vec2 k = mix(lo.xy, hi.xy, position.xy + .5);
+  lo -= ${pad.toFixed(3)}; hi += ${pad.toFixed(3)}; deep = hi.z - lo.z; vec2 k = mix(lo.xy, hi.xy, position.xy + .5);
   // a little wider, for what stands before the middle looks larger
   k = mix((lo.xy + hi.xy) * .5, k, lies > .5 ? 1.12 : 1.04);
   at = side * k.x + up * k.y + to * (lies > .5 ? .012 : hi.z); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(at * size + foot, 1.); }`
@@ -154,7 +155,8 @@ export const AMBIENT = [0.09, 0.08, 0.1] as const
 /** Everything that lives in a room. */
 export function creaturesOf(arena: string): Creature[] {
   const home = HAUNTS[arena]
-  if (!home) return []
+  if (!home) return FIGURES[arena]?.() ?? []
   const kin: Kin = KIN[home.kin]
-  return [{ kind: home.kin, size: home.size, sound: home.sound, coat: home.coat, starts: home.starts, joints: JOINTS, life: makeCat(home, home.size, undefined, kin), vertex: vertexOf(JOINTS), look: fragmentOf(kin), shade: shadowOf(kin) }]
+  const animal: Creature = { kind: home.kin, size: home.size, sound: home.sound, coat: home.coat, starts: home.starts, joints: JOINTS, life: makeCat(home, home.size, undefined, kin), vertex: JOINT_VERTEX(JOINTS), look: fragmentOf(kin), shade: shadowOf(kin) }
+  return [animal, ...(FIGURES[arena]?.(animal) ?? [])]
 }

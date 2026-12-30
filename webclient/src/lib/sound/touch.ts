@@ -3,7 +3,7 @@ import { bench, even } from './answers'
 /*
  * What the things in a 3D room sound like when somebody clicks them. Made in the browser, as short and as quiet as the room.
  */
-const SECONDS = { whoosh: 1.7, puff: 0.8, plop: 1.1, blub: 1.2, cloth: 0.9, creak: 1.4, hum: 2.2, chime: 2.4, zap: 0.6, hiss: 1.8, bubble: 1.3, moan: 2.6, dig: 1.4, tick: 0.5, growl: 2.2, purr: 3.2, yip: 0.9, squeak: 0.6, skitter: 0.8, clang: 1.6, knock: 0.7, clank: 0.9, coins: 1.1, strum: 2.4 }
+const SECONDS = { whoosh: 1.7, puff: 0.8, plop: 1.1, blub: 1.2, cloth: 0.9, creak: 1.4, hum: 2.2, chime: 2.4, zap: 0.6, hiss: 1.8, bubble: 1.3, moan: 2.6, dig: 1.4, tick: 0.5, growl: 2.2, purr: 3.2, yip: 0.9, squeak: 0.6, skitter: 0.8, squawk: 1.2, caw: 1.3, hoot: 2, crane: 1.7, coo: 1.5, beep: 1, bell: 3, wind: 1.6, scribble: 1.3, buzz: 1.1, clang: 1.6, knock: 0.7, clank: 0.9, coins: 1.1, strum: 2.4 }
 export type Touch = keyof typeof SECONDS
 export const TOUCHES = Object.keys(SECONDS) as Touch[]
 
@@ -99,6 +99,49 @@ export function touch(kind: Touch, rate: number, random = Math.random): Float32A
       break
     case 'squeak':
       for (const from of [0.01, 0.14, 0.22]) voice((t) => 2700 + 900 * Math.sin(Math.min(Math.PI, Math.max(0, t - from) * 40)), [1, 0.2], scaled(0.5, swell(0.008, 0.035, from)))
+      break
+    case 'squawk':
+      // hoarse, up and down again
+      for (const [from, high] of [[0.02, 1], [0.36, 1.18], [0.62, 0.9]]) {
+        const cry = (t: number) => high * (1 + 0.35 * Math.sin(Math.min(Math.PI, Math.max(0, t - from) * 13)))
+        voice((t) => 760 * cry(t) * (1 + 0.06 * Math.sin(TAU * 74 * t)), [1, 0.8, 0.7, 0.5, 0.35], scaled(0.4, swell(0.02, 0.09, from)))
+        band((t) => 2300 * cry(t), 0.8, scaled(0.7, swell(0.02, 0.08, from)))
+      }
+      break
+    case 'caw':
+      for (const from of [0.03, 0.55]) {
+        const rough = (t: number) => (0.55 + 0.45 * Math.sin(TAU * 62 * t)) * swell(0.03, 0.13, from)(t)
+        voice((t) => 400 - 110 * Math.max(0, t - from), [1, 0.9, 0.8, 0.6, 0.4, 0.3], scaled(0.5, rough))
+        band(() => 1250, 0.9, scaled(0.8, rough))
+      }
+      break
+    case 'hoot':
+      for (const [from, long, g] of [[0.04, 0.1, 0.6], [0.5, 0.07, 0.4], [0.74, 0.3, 1]]) voice((t) => 305 + 22 * Math.exp(-Math.max(0, t - from) * 9), [1, 0.12, 0.05], scaled(g, swell(0.05, long, from)))
+      break
+    case 'crane':
+      // a rolling trumpet
+      voice((t) => 520 + 170 * Math.min(1, t * 2.2) + 26 * Math.sin(TAU * 23 * t), [1, 0.8, 0.6, 0.4, 0.2], (t) => 0.5 * (0.6 + 0.4 * Math.sin(TAU * 23 * t)) * swell(0.12, 0.35)(t))
+      break
+    case 'coo':
+      for (const [from, long] of [[0.03, 0.12], [0.36, 0.26]]) voice((t) => 330 + 70 * Math.sin(Math.min(Math.PI, Math.max(0, t - from) * 6)) + 12 * Math.sin(TAU * 26 * t), [1, 0.25, 0.08], scaled(0.7, swell(0.05, long, from)))
+      for (let i = 0; i < 9; i++) band(() => 900, 0.9, scaled(0.5 - i * 0.04, swell(0.012, 0.022, 0.3 + i * 0.085)))
+      break
+    case 'beep':
+      for (const [from, hz] of [[0.02, 880], [0.16, 1320], [0.3, 1175], [0.5, 1760]]) voice((t) => hz * (1 + 0.04 * Math.sin(TAU * 11 * t)), [1, 0, 0.18], scaled(0.5, swell(0.008, 0.06, from)))
+      break
+    case 'bell':
+      for (const at of [0.01, 0.62]) bell(620, [[1, 0.6], [2.01, 0.5], [2.76, 0.35], [5.4, 0.2]], at, 1.1, at < 0.1 ? 1 : 0.8)
+      break
+    case 'wind':
+      // a spring wound up, click by click
+      for (let i = 0; i < 17; i++) band(() => 1500 + 60 * i, 1, scaled(0.4 + 0.03 * i, swell(0.001, 0.01, 0.03 + i * 0.075 + 0.012 * random())))
+      break
+    case 'scribble':
+      for (let i = 0; i < 11; i++) band((t) => 2600 + 700 * Math.sin(t * 50 + i), 0.9, scaled(0.3 + 0.4 * random(), swell(0.02, 0.03, 0.02 + i * 0.1)))
+      break
+    case 'buzz':
+      // a tube of light that catches
+      for (const [from, long] of [[0.02, 0.03], [0.16, 0.02], [0.3, 0.3]]) voice(() => 120, [0.6, 1, 0.5, 0.7, 0.3, 0.4], scaled(0.4, swell(0.004, long, from)))
       break
     case 'skitter':
       // small claws on stone, faster and then gone

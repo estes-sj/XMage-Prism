@@ -1,5 +1,4 @@
 import { type Ray, Vector3, Vector4 } from 'three'
-import type { KinName } from './kin'
 import type { Mark } from '../arena/live'
 import { POKES } from '../arena/looks'
 import { stirred } from '../arena/stir'
@@ -55,7 +54,8 @@ const KNOCK: Record<string, Touch> = { foundry: 'clank', stardeck: 'clank', skyl
 
 type P3 = [number, number, number]
 export interface Thing {
-  kind: Mark['kind'] | 'thing' | KinName
+  /** a mark's, or the name of what lives there */
+  kind: Mark['kind'] | 'thing' | (string & {})
   /** the number its quad has in the shader */
   seed: number
   /** where it is, in the room's own axes */

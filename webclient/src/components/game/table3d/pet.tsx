@@ -26,7 +26,7 @@ function Pet({ one, uniforms, lamps, pets, live }: Room & { one: Creature }) {
   }, [one, life, size, lamps, uniforms])
   useEffect(() => {
     pets.push(made.thing)
-    if (import.meta.env.DEV || '__catTest' in window) Object.assign(window, { __cat: life })
+    if (import.meta.env.DEV || '__catTest' in window) Object.assign(window, { __cat: life, __pets: { ...(window as { __pets?: object }).__pets, [one.kind]: life } })
     return () => {
       pets.splice(pets.indexOf(made.thing), 1)
       made.sheet.dispose()
