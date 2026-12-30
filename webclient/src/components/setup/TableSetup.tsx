@@ -12,7 +12,9 @@ import { RoomLife } from '../settings/RoomLife'
 import { GameScreen } from '../game/GameScreen'
 import { copiesOfOpponent } from '../../demo/Demo'
 import { dressGame, printCard } from '../../demo/mock/cards'
+import type { Script } from '../../demo/engine'
 import type { Card, Game } from '../../protocol/messages'
+import { ROUND, creature, die, enter, you, type Beat } from './sampleRound'
 
 const THEME_ART: Record<string, string> = { gold: 'nebula', island: 'island', coffee: 'coffee', carbon: 'carbon' }
 const THEME_NOTE: Record<string, string> = { gold: 'Gold on night sky', island: 'Blue on deep water', coffee: 'Copper on wood', carbon: 'Silver on carbon' }
@@ -176,8 +178,8 @@ async function sampleGame(players: number): Promise<Game> {
 /** the opponents' mats and sleeves, as other players would have them */
 const LOOKS = { Computer: { mat: 'ember', sleeve: 'ember', frame: '' }, 'Computer 2': { mat: 'tide', sleeve: 'tide', frame: '' }, 'Computer 3': { mat: 'grove', sleeve: 'grove', frame: '' } }
 
-/** Lays the sample game on the table, as it was at the start; `paying` with a spell you have to pay for. */
-async function layTable(players: number, paying = false) {
+/** Lays the sample game on the table, as it was at the start; `paying` with a spell you have to pay for, `plays` for a show. */
+async function layTable(players: number, script: Script = {}) {
   const guest = !useStore.getState().username
   const game = await sampleGame(players)
   // the setup was closed meanwhile
@@ -185,28 +187,27 @@ async function layTable(players: number, paying = false) {
   const s = useStore.getState()
   // a real game that began meanwhile keeps the table
   if (s.game && !s.demo) return
-  s.loadFixture(paying ? { ...game, stack: [SPELL] } : game, null, { paying })
+  s.loadFixture(script.paying ? { ...game, stack: [SPELL] } : game, null, script)
   const { arena, showRooms } = useSettings.getState().ui
   // in High detail a game stands in a room, also for who has not picked one yet
   useStore.setState((now) => ({ ...(guest && { username: 'You' }), game: now.game && { ...now.game, looks: LOOKS, arena: isRoom(arena) || !showRooms ? undefined : 'manor' } }))
 }
 
-const creature = (c: Card) => c.types.includes('Creature')
-const you = (g: Game) => g.players.find((p) => p.you)!
-/** What the table can show, each as the changes a server would send, `ms` apart. */
-const SHOWS: { name: string; steps: ((g: Game) => void)[]; ms: number }[] = [
+const even = (ms: number, acts: Beat['act'][]): Beat[] => acts.map((act, i) => ({ wait: i ? ms : 500, act }))
+/** What the table can show, each as the changes a server would send. The last picture stays for `hold` ms. */
+const SHOWS: { name: string; beats: Beat[]; hold: number }[] = [
   {
     name: 'Commander arrives',
-    ms: 1300,
-    steps: [
+    hold: 4500,
+    beats: even(1300, [
       (g) => { you(g).command = []; g.stack = [COMMANDER] },
-      (g) => { g.stack = []; const like = you(g).battlefield.find(creature); you(g).battlefield.push({ ...COMMANDER, permanent: { ...structuredClone(like!.permanent!), tapped: false } }) },
-    ],
+      (g) => { g.stack = []; enter(you(g), COMMANDER) },
+    ]),
   },
   {
     name: 'Attack',
-    ms: 1800,
-    steps: [
+    hold: 5000,
+    beats: even(1800, [
       (g) => {
         const foe = g.players.find((p) => !p.you)!
         const a = you(g).battlefield.filter(creature).slice(0, 2)
@@ -214,21 +215,15 @@ const SHOWS: { name: string; steps: ((g: Game) => void)[]; ms: number }[] = [
         g.combat = [{ defenderId: foe.id, defenderName: foe.name, attackers: a.map((c) => c.id), blockers: [], blocked: false }] as unknown as Game['combat']
       },
       (g) => { g.players.find((p) => !p.you)!.life -= 9; g.combat = [] },
-    ],
+    ]),
   },
   {
     name: 'Board wipe',
-    ms: 1200,
-    steps: [
+    hold: 4400,
+    beats: even(1200, [
       (g) => { const wrath = g.hand.find((c) => c.name === 'Wrath of God')!; g.hand = g.hand.filter((c) => c !== wrath); g.stack = [wrath] },
-      (g) => {
-        g.stack = []
-        for (const p of g.players) {
-          p.graveyard = [...p.graveyard, ...p.battlefield.filter(creature).map((c) => ({ ...c, permanent: null }) as unknown as Card)]
-          p.battlefield = p.battlefield.filter((c) => !creature(c))
-        }
-      },
-    ],
+      (g) => { g.stack = []; die(g, creature) },
+    ]),
   },
 ]
 
@@ -294,23 +289,36 @@ export default function TableSetup() {
   }, [step])
 
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  const later = (ms: number, act: () => void) => timers.current.push(setTimeout(act, ms))
-  const show = async (s: (typeof SHOWS)[number]) => {
+  /** counts the shows, so one stopped while its table was being laid does not start */
+  const run = useRef(0)
+  const halt = () => {
     timers.current.forEach(clearTimeout)
+    return ++run.current
+  }
+  useEffect(() => () => void halt(), [])
+  const show = async (s: { beats: Beat[]; hold: number }) => {
+    const mine = halt()
     setShowing(true)
     if (matchMedia('(max-width: 1000px)').matches) setFolded(true)
-    await layTable(players)
-    s.steps.forEach((act, i) => later(500 + i * s.ms, () => useStore.getState().demoChange(act)))
+    await layTable(players, { plays: true })
+    if (mine !== run.current) return
+    let at = 0
+    const later = (ms: number, act: () => void) => timers.current.push(setTimeout(act, (at += ms)))
+    for (const b of s.beats) later(b.wait, () => useStore.getState().demoChange(b.act, b.log, b.ask ?? null))
     // the table is put back once it was seen
-    later(500 + s.steps.length * s.ms + 3200, () => void layTable(players).then(() => setShowing(false)))
+    later(s.hold, () => void stop())
+  }
+  const stop = async () => {
+    halt()
+    await layTable(players)
+    setShowing(false)
   }
 
   /** a spell to pay for: Tap lands in the bar pays, or the lands tap by themselves when that is on */
   const pay = async () => {
-    timers.current.forEach(clearTimeout)
+    halt()
     setShowing(false)
-    await layTable(players, true)
+    await layTable(players, { paying: true })
   }
   // the Helpers step has the switch for it, so the table shows what it does, again at each change
   useEffect(() => {
@@ -387,6 +395,9 @@ export default function TableSetup() {
           </div>
           <div className="row wrap">
             <span className="muted small-text">Show me</span>
+            <button className="small primary" disabled={!ready} onClick={() => void (showing ? stop() : show({ beats: ROUND, hold: 3000 }))} data-testid="setup-play">
+              {showing ? '■ Stop' : '▶ Play a round'}
+            </button>
             <button className="small" disabled={showing || !ready} onClick={() => { if (matchMedia('(max-width: 1000px)').matches) setFolded(true); void pay() }} data-testid="setup-pay">
               Pay for a spell
             </button>

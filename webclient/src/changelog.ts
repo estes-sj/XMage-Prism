@@ -46,6 +46,7 @@ export const CHANGES: Version[] = [
       feature('You can have one game with computer players at a time. If you start another, Prism asks whether you want to go back to the first one or concede it'),
       feature('Games with several computer players stop far less often, and for a shorter time, while the server works'),
       feature('If your deck does not fit a table you want to join, or you have none yet, you can now generate one that does right there'),
+      feature('The table setup can play a round for you: “Play a round” shows an attack, a block, a board wipe and your commander on your own table, at the pace of a real game'),
       feature('A message about the server, such as a restart, now pops up wherever you are, in a game too. Close it and it does not come back; the lobby keeps it as a banner while it matters'),
       fix('On a phone, the life totals and the boards no longer jump as you pass priority'),
       fix('Pressing Open table twice no longer opens two tables. You can have one table waiting for other players at a time'),

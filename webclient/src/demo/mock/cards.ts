@@ -44,6 +44,16 @@ const PRINTS: Record<string, Partial<Card>> = {
     rules: ['This spell costs {2} less to cast for each different mana value among instant and sorcery cards in your graveyard.', 'Flying', 'Prowess <i>(Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)</i>', 'Whenever you cast your second spell each turn, create a 4/4 red Dragon Elemental creature token with flying and prowess.'],
     power: '6', toughness: '5',
   },
+  thune: {
+    name: 'Archangel of Thune', setCode: 'M14', number: '5', manaCost: '{3}{W}{W}', manaValue: 5,
+    types: ['Creature'], subtypes: ['Angel'], supertypes: [], colors: ['W'],
+    rules: ['Flying', 'Lifelink', 'Whenever you gain life, put a +1/+1 counter on each creature you control.'], power: '3', toughness: '4',
+  },
+  act: {
+    name: 'Blasphemous Act', setCode: 'ISD', number: '130', manaCost: '{8}{R}', manaValue: 9,
+    types: ['Sorcery'], subtypes: [], supertypes: [], colors: ['R'],
+    rules: ['This spell costs {1} less to cast for each creature on the battlefield.', 'Blasphemous Act deals 13 damage to each creature.'], power: '', toughness: '',
+  },
   bolt: {
     name: 'Lightning Bolt', setCode: 'M10', number: '146', manaCost: '{R}', manaValue: 1,
     types: ['Instant'], subtypes: [], supertypes: [], colors: ['R'], rules: ['Lightning Bolt deals 3 damage to any target.'], power: '', toughness: '',

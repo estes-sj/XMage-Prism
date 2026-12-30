@@ -1156,6 +1156,10 @@
 .setup-try .row > span {
   min-width: 58px;
 }
+/* the lobby's white hover text cannot be read on gold */
+.lobby .setup-try button.primary:hover {
+  color: #221804;
+}
 .setup-skip-note {
   margin: 0;
   font-size: 12px;

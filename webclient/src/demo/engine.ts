@@ -14,6 +14,8 @@ export interface Script {
   foeSpells?: string[]
   /** the spell on the stack is still to be paid for */
   paying?: boolean
+  /** the table plays by itself: what the player clicks changes nothing */
+  plays?: boolean
 }
 
 export interface Update {
@@ -36,7 +38,7 @@ const isInstant = (c: Card) => c.types.includes('Instant') || c.rules.some((r) =
 const power = (c: Card) => num(c.power)
 const toughness = (c: Card) => num(c.toughness)
 
-function event(game: Game, message: string, extra: Partial<GameEvent> = {}): GameEvent {
+export function event(game: Game, message: string, extra: Partial<GameEvent> = {}): GameEvent {
   return {
     game,
     message,

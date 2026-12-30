@@ -230,3 +230,25 @@ test('each switch from the flat board to the 3D table opens with the camera move
     await expect(page.getByTestId('table3d')).toHaveCount(0)
   }
 })
+
+test('Play a round plays by itself, clicks do not disturb it, and Stop puts the table back', async ({ page }) => {
+  await login(page, uniqueName('setup'))
+  const play = page.getByTestId('setup-play')
+  const state = () => page.evaluate(() => {
+    const g = (window as any).__xmageStore.getState().game.state
+    return { turn: g.turn, step: g.step, life: g.players.find((p: any) => p.you).life, stack: g.stack.map((c: any) => c.name) }
+  })
+  const before = await state()
+  await play.click()
+  await expect(play).toHaveText(/Stop/)
+  await expect.poll(async () => (await state()).stack, { timeout: 10_000 }).toEqual(['Archangel of Thune'])
+  await expect(page.locator('.dock .prompt')).toContainText(/Select blockers/i, { timeout: 15_000 })
+  // Pass priority and its key would end the step in a game of your own
+  await page.getByTestId('done').click()
+  await expect.poll(async () => (await state()).life, { timeout: 15_000 }).toBe(39)
+  await play.click()
+  await expect(play).toHaveText(/Play a round/)
+  expect(await state()).toEqual(before)
+  await page.waitForTimeout(2500)
+  expect(await state()).toEqual(before)
+})

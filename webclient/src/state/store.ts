@@ -313,8 +313,8 @@ interface Store {
   loadFixture: (state: Game, prompt: Prompt | null, script?: Script) => void
   /** starts the demo over from its captured beginning */
   restartDemo: () => void
-  /** the demo only: shows the table changed by `change`, as an update from a server would, to try the table effects */
-  demoChange: (change: (g: Game) => void, log?: string[]) => void
+  /** the demo only: shows the table changed by `change`, as an update from a server would, to try the table effects; `ask` is the question that comes with it, null for none */
+  demoChange: (change: (g: Game) => void, log?: string[], ask?: ((g: Game) => Prompt) | null) => void
 
   // answers to the engine's prompts
   answerBoolean: (value: boolean) => Promise<void>
@@ -1071,7 +1071,7 @@ let reactionKey = 0
     const game = get().game
     if (!game) return
     if (get().demo) {
-      if (demoEngine) applyDemo(demoEngine.dispatch(type, extra))
+      if (demoEngine && !demoSource?.script?.plays) applyDemo(demoEngine.dispatch(type, extra))
       return
     }
     // offline: keep the question on screen, the server asks it again once the connection is back
@@ -1679,12 +1679,12 @@ let reactionKey = 0
       if (get().demo) set({ demo: false, game: null, chat: [], ...(demoAlone ? { status: 'idle', username: '' } : {}) })
     },
 
-    demoChange(change, log = []) {
+    demoChange(change, log = [], ask) {
       const g = get().game
       if (!get().demo || !g?.state) return
       const state = structuredClone(g.state)
       change(state)
-      applyDemo({ state, prompt: g.prompt, info: g.info, log, over: false, end: null })
+      applyDemo({ state, prompt: ask === undefined ? g.prompt : (ask?.(state) ?? null), info: g.info, log, over: false, end: null })
     },
 
     answerBoolean: (value) => send('playerBoolean', { value }, true),
