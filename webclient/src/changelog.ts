@@ -42,6 +42,7 @@ export const CHANGES: Version[] = [
     ],
     items: [
       feature('In the 3D rooms, lava bubbles up and bursts where you click, cloth and paper swing clearly, steam and glowing things are stronger, and the sleeping wolf breathes deeply. Bats and flying books answer a click too. Needs High detail and animations'),
+      feature('A cat lives in the library, in 3D with High detail and animations. It walks its round, washes, and sleeps by the fire. Click it and see'),
       feature('You can have one game with computer players at a time. If you start another, Prism asks whether you want to go back to the first one or concede it'),
       fix('On a phone, the life totals and the boards no longer jump as you pass priority'),
       fix('In the 3D rooms, things hidden under the cards no longer make a sound when you click there'),
