@@ -238,6 +238,7 @@ test('Play a round plays by itself, clicks do not disturb it, and Stop puts the 
     const g = (window as any).__xmageStore.getState().game.state
     return { turn: g.turn, step: g.step, life: g.players.find((p: any) => p.you).life, stack: g.stack.map((c: any) => c.name) }
   })
+  await expect(page.getByTestId('board')).toBeVisible()
   const before = await state()
   await play.click()
   await expect(play).toHaveText(/Stop/)
