@@ -1872,9 +1872,25 @@ final class WebSession {
         if (botGame() != null) throw new IllegalArgumentException("You already have a game with computer players. Go back to it, or concede it first.");
     }
 
-    /** Leaves the match and waits until the game has taken it in. The table that still holds the player, or null. */
+    /**
+     * Gives up the match and waits until the game has taken it in. The table that still holds the player, or null. The only game of a match
+     * is conceded: leaving would count as quitting, which the player list and the quit limit of tables hold against the player.
+     */
     private mage.game.Table concede(mage.game.Table table) throws InterruptedException {
-        managers.userManager().getUserByName(userName).ifPresent(u -> managers.tableManager().leaveTable(u.getId(), table.getId()));
+        mage.game.match.Match match = table.getMatch();
+        UUID user = managers.userManager().getUserByName(userName).map(mage.server.User::getId).orElse(null);
+        mage.game.Table still = table;
+        if (match.getOptions().getWinsNeeded() == 1 && !match.getGame().hasEnded()) {
+            managers.gameManager().sendPlayerAction(PlayerAction.CONCEDE, match.getGame().getId(), user, null);
+            still = waitForNoBotGame();
+        }
+        if (still == null) return null;
+        // a match of several games, or a game that has not begun
+        managers.tableManager().leaveTable(user, table.getId());
+        return waitForNoBotGame();
+    }
+
+    private mage.game.Table waitForNoBotGame() throws InterruptedException {
         mage.game.Table still = botGame();
         for (int i = 0; i < 25 && still != null; i++) {
             Thread.sleep(200);
