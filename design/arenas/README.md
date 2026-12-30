@@ -22,6 +22,9 @@ light on the cards in `GLOW` (`table3d/stage.tsx`), the material of its panels i
 
 ## The files of the 3D rooms
 
+What lives in the rooms (`webclient/src/components/game/table3d/creature.ts`) walks behind the furniture on the flat board too. For that,
+`far.py` turns the `.room` files into `<room>-far.webp` and `lamps.json` in `webclient/public/arenas`. Run it again when a room is rebuilt.
+
 The files `real.py` writes (`<room>.room`, `<room>-3*.webp`) are too large for the repository. The Docker build downloads
 them as one archive from the release `rooms-1` on GitHub. That release is a pre-release, so servers that follow the
 releases skip it. A published archive never changes: older versions of the app still build with it. After changing a room,
