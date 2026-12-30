@@ -205,12 +205,18 @@ final class ServerLimits {
 
     /** Posts to ALERT_WEBHOOK (a Discord webhook), at most once per limit every 15 minutes; empty turns alerts off. */
     static void alert(String limit, String title, String detail) {
+        if (!due(limit, System.currentTimeMillis())) return;
+        post(title, detail + " Players see a message asking them to try again in a few minutes."
+                + " Further refusals in the next 15 minutes are only logged.");
+    }
+
+    /** Posts to ALERT_WEBHOOK; empty turns it off. */
+    static void post(String title, String detail) {
         String url = System.getenv("ALERT_WEBHOOK");
-        if (url == null || url.isBlank() || !due(limit, System.currentTimeMillis())) return;
+        if (url == null || url.isBlank()) return;
         ObjectNode embed = Json.MAPPER.createObjectNode();
         embed.put("title", title);
-        embed.put("description", detail + " Players see a message asking them to try again in a few minutes."
-                + " Further refusals in the next 15 minutes are only logged.");
+        embed.put("description", detail);
         embed.put("color", 0xee6464);
         ObjectNode payload = Json.MAPPER.createObjectNode();
         payload.put("username", "XMage server");
@@ -222,7 +228,7 @@ final class ServerLimits {
         // never block the player's request on Discord
         HTTP.sendAsync(request, HttpResponse.BodyHandlers.discarding()).whenComplete((r, e) -> {
             if (e != null || r.statusCode() / 100 != 2) {
-                logger.warn("limit alert not sent: " + (e != null ? e.getMessage() : "status " + r.statusCode()));
+                logger.warn("alert not sent: " + (e != null ? e.getMessage() : "status " + r.statusCode()));
             }
         });
     }

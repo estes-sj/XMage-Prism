@@ -61,22 +61,34 @@ test('a new version is a banner that leads to its changes, or loads them on a pa
   await expect(banner).toHaveCount(0)
 })
 
-test('a game shows the alert for a server update once, and no other alert', async ({ page }) => {
-  let messages = ['!Coming soon: more rooms']
+test('an alert pops up in the lobby and in a game until it is closed, once in this browser', async ({ page }) => {
+  let messages = ['!Coming soon: <b>more rooms</b>']
   await serverSays(page, () => messages)
   await login(page, uniqueName('update'))
+  const update = page.getByTestId('server-update')
+  await expect(update).toHaveText(/^!Coming soon: more rooms \(click to close\)$/)
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-lobby.png` })
+  await update.getByRole('button', { name: 'Close' }).click()
+  await expect(update).toHaveCount(0)
+  await expect(page.getByTestId('server-alert')).toBeVisible()
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await newDuel(page)
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
-  const update = page.getByTestId('server-update')
-  messages = ['!Coming soon: more rooms', '!Server update: v9 comes at 4:00 AM EST']
+  messages = ['!Coming soon: <b>more rooms</b>', '!Server update: v9 comes at 4:00 AM EST']
   await expect(update).toHaveCount(1)
   await expect(update).toContainText('v9 comes at 4:00 AM EST')
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-game.png` })
   await update.getByRole('button', { name: 'Close' }).click()
   await page.waitForTimeout(1500)
   await expect(update).toHaveCount(0)
   // another time is news again
   messages = ['!Server update: v9 comes at 5:00 AM EST']
   await expect(update).toContainText('5:00 AM')
+  await update.getByRole('button', { name: 'Close' }).click()
+  // signed in again, the lobby has the banner and nothing pops up
+  await login(page, uniqueName('again'))
+  await expect(page.getByTestId('server-alert')).toContainText('5:00 AM')
+  await page.waitForTimeout(1500)
+  await expect(update).toHaveCount(0)
 })

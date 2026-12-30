@@ -116,7 +116,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `MAX_AI_PLAYERS` | Computer players across all tables, outside bots included. 7 for each GB of `XMAGE_HEAP` when unset, so 28 at `4g` |
 | `MAX_AI_PLAYERS_HELPED` | The same limit while a machine in `MAD_WORKERS` answers. It falls back to `MAX_AI_PLAYERS` within 30 seconds when none does: running games go on, new computer players are refused. Unset: no more than `MAX_AI_PLAYERS` |
 | `MAD_WORKERS`, `MAD_WORKER_KEY` | Machines that think for the computer player Mad, as `host:port`, and the key they share with this server. See `docker/mad-worker.yml`. Each must run the same image as this server |
-| `ALERT_WEBHOOK` | A Discord webhook that is told when the game or computer limit refuses someone, once per limit every 15 minutes, and when a server in `REMOTE_SERVERS` moves to another XMage version. Off when unset |
+| `ALERT_WEBHOOK` | A Discord webhook that is told when the game or computer limit refuses someone, once per limit every 15 minutes, and when a server in `REMOTE_SERVERS` moves to another XMage version. It also gets each alert you put up for players, see [Message of the day](#message-of-the-day). Off when unset |
 
 ## Changing the computer player limit while the server runs
 
@@ -195,8 +195,9 @@ The lobby shows the server's `server.msg.txt`, which the image copies from upstr
 over it: add `- ./motd.txt:/opt/xmage/server.msg.txt:ro` to the server's `volumes`. The lines are shown as HTML.
 
 A line that starts with `!` is an alert: a banner above every page of the lobby, for example before a restart. The server
-reads the file again each minute and so does an open lobby, so it shows within about two minutes, with no restart. Games
-show only an alert that starts with `!Server update:`. Put one up, and take it down again:
+reads the file again each minute and so does an open page, so it shows within about two minutes, with no restart. It also
+pops up for everyone who is signed in, in a game too, and for others when they sign in, until they close it: once in each
+browser. `ALERT_WEBHOOK` gets it once too. The same text does not go out twice, so put the date or time in it. Put one up, and take it down again:
 
 ```bash
 docker compose exec server sed -i '1i !Server update: about 22:00 UTC, please finish your games' server.msg.txt

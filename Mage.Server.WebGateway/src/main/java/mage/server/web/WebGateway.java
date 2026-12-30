@@ -235,6 +235,11 @@ public final class WebGateway {
             } catch (Exception e) {
                 logger.warn("could not keep the finished matches", e);
             }
+            try {
+                ServerAlerts.watch();
+            } catch (Exception e) {
+                logger.warn("could not pass on the server's alerts", e);
+            }
         }, 30, 30, java.util.concurrent.TimeUnit.SECONDS);
 
         // the public server moves to each new XMage version within hours, and then refuses everyone who comes through here

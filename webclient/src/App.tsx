@@ -14,6 +14,7 @@ import { useAmbience } from './lib/sound/ambience'
 import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
 import { ReconnectBanner } from './components/ReconnectBanner'
 import { useServerMessages } from './screens/lobby/Motd'
+import { alertsRead, readAlert } from './lib/alertsRead'
 import { InstallTip } from './components/InstallTip'
 import { Toasts } from './components/Toasts'
 import { RequestDialogs } from './components/game/RequestDialogs'
@@ -172,9 +173,9 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [notice, clearNotice])
 
-  // the lobby shows every alert itself; a game shows only the update that may end it
-  const updates = useServerMessages(signedInNow && inGame).alerts.filter((a) => a.startsWith('Server update:'))
-  const [read, setRead] = useState('')
+  // each alert pops up once in this browser, wherever the player is; in the lobby it stays as a banner too
+  const alerts = useServerMessages(signedInNow).alerts
+  const [read, setRead] = useState(alertsRead)
 
   const screen = !signedInNow ? 'login' : inGame ? 'game' : editing ? 'editor' : 'lobby'
   const shown = useScreenTransition(screen)
@@ -209,7 +210,7 @@ export default function App() {
       {shown === 'lobby' && !code && <DetailOffer />}
       <Toasts
         items={[
-          ...(inGame ? updates.filter((a) => a !== read) : []).map((a) => ({ key: `u${a}`, text: a, kind: 'bad' as const, onClose: () => setRead(a), testId: 'server-update', note: 'click to close' })),
+          ...(signedIn ? alerts.filter((a) => !read.includes(a)) : []).map((a) => ({ key: `u${a}`, text: a.replace(/<[^>]*>/g, ''), kind: 'bad' as const, onClose: () => setRead(readAlert(a)), testId: 'server-update', note: 'click to close' })),
           ...(notice ? [{ key: `n${notice.at}`, text: notice.text, kind: notice.ok ? ('ok' as const) : ('bad' as const), onClose: clearNotice, testId: 'notice', note: notice.ok ? undefined : 'click to close' }] : []),
           ...(error ? [{ key: `e${error}`, text: error, kind: 'bad' as const, onClose: clearError, note: sticky ? 'click to close' : undefined }] : []),
         ]}

@@ -45,6 +45,7 @@ export const CHANGES: Version[] = [
       feature('Seventeen rooms have small companions at the side, in 2D and 3D. A cat naps by the fire or jumps onto the bar, a parrot flaps on the pirate ship, a robot cleans the star deck, and a quill writes by itself. Each answers a click in its own way. Needs High detail and animations; “Animals in the rooms” in Settings turns them off'),
       feature('You can have one game with computer players at a time. If you start another, Prism asks whether you want to go back to the first one or concede it'),
       feature('Games with several computer players stop far less often, and for a shorter time, while the server works'),
+      feature('A message about the server, such as a restart, now pops up wherever you are, in a game too. Close it and it does not come back; the lobby keeps it as a banner while it matters'),
       fix('On a phone, the life totals and the boards no longer jump as you pass priority'),
       fix('A copied spell cast for its prototype cost no longer breaks the game'),
       fix('In the 3D rooms, things hidden under the cards no longer make a sound when you click there'),
