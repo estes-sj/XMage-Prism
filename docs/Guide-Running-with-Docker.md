@@ -118,6 +118,20 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `MAD_WORKERS`, `MAD_WORKER_KEY` | Machines that think for the computer player Mad, as `host:port`, and the key they share with this server. See `docker/mad-worker.yml`. Each must run the same image as this server |
 | `ALERT_WEBHOOK` | A Discord webhook that is told when the game or computer limit refuses someone, once per limit every 15 minutes, and when a server in `REMOTE_SERVERS` moves to another XMage version. Off when unset |
 
+## Changing the computer player limit while the server runs
+
+`MAX_AI_PLAYERS` and `MAX_AI_PLAYERS_HELPED` are read at the start. To change them without a restart, write the two numbers
+into `saved/bot-limit.txt`, one number for both:
+
+```
+echo 40 48 | docker compose exec -T server tee saved/bot-limit.txt
+```
+
+It counts from the next computer player on. With a lower limit, running games go on and only new computer players are
+refused. The file stays over restarts and updates and goes before the settings in `.env`; `docker compose exec server rm
+saved/bot-limit.txt` goes back to them. Numbers past 14 for each GB of `XMAGE_HEAP` are cut to that (or to `MAX_AI_PLAYERS_HELPED` when
+that is higher), and text that is not one or two numbers is ignored. The server's log shows the limit after each change.
+
 ## Terms, privacy and your players' data
 
 The sign-in page links `#/terms` and `#/privacy`. They describe what this software keeps and are written for whoever

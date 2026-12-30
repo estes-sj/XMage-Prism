@@ -10,10 +10,15 @@ import mage.server.managers.ManagerFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.log4j.Logger;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -30,11 +35,23 @@ final class ServerLimits {
 
     private static final Logger logger = Logger.getLogger(ServerLimits.class);
 
-    /** Computer players across all tables when this server thinks for them alone: MAX_AI_PLAYERS, or 7 per GB of Java heap. */
-    private static final int ALONE = maxAi(System.getenv("MAX_AI_PLAYERS"), Runtime.getRuntime().maxMemory());
+    /**
+     * Computer players across all tables: when this server thinks for them alone (MAX_AI_PLAYERS, or 7 per GB of Java
+     * heap), and while a machine in MAD_WORKERS thinks for Mad (MAX_AI_PLAYERS_HELPED).
+     */
+    record Limits(int alone, int helped) {
+    }
 
-    /** The most there can ever be: MAX_AI_PLAYERS_HELPED, for while a machine in MAD_WORKERS thinks for Mad. */
-    static final int MAX_AI = Math.max(ALONE, maxAi(System.getenv("MAX_AI_PLAYERS_HELPED"), 0));
+    private static final long HEAP = Runtime.getRuntime().maxMemory();
+    private static final Limits ENV = env(maxAi(System.getenv("MAX_AI_PLAYERS"), HEAP), maxAi(System.getenv("MAX_AI_PLAYERS_HELPED"), 0));
+
+    /** The owner's numbers for a running server, read each time: "40 48", or "40" for both. Without it ENV counts. */
+    static final Path FILE = Paths.get("saved", "bot-limit.txt");
+
+    /** The file cannot go past this: a server out of memory takes every game with it. */
+    private static final int TOP = Math.max(ENV.helped(), maxAi(null, HEAP) * 2);
+
+    private static volatile String lastRead = "";
 
     /** One Discord alert per limit in this time, so a rush of refusals is one message. */
     static final long ALERT_EVERY_MS = 15 * 60_000;
@@ -51,9 +68,48 @@ final class ServerLimits {
         return (int) Math.round(heapBytes / (double) (1L << 30)) * 7;
     }
 
+    private static Limits env(int alone, int helped) {
+        return new Limits(alone, Math.max(alone, helped));
+    }
+
+    /** The file's text as limits, null when it does not hold one or two whole numbers from 0 up. */
+    static Limits parse(String text, int top) {
+        if (!text.matches("\\s*\\d{1,6}(\\s+\\d{1,6})?\\s*")) return null;
+        String[] n = text.trim().split("\\s+");
+        int alone = Math.min(top, Integer.parseInt(n[0]));
+        return new Limits(alone, Math.max(alone, Math.min(top, Integer.parseInt(n[n.length - 1]))));
+    }
+
+    static Limits limits(Path file, Limits env, int top) {
+        String text;
+        try {
+            text = Files.readString(file);
+        } catch (NoSuchFileException e) {
+            text = "";
+        } catch (IOException e) {
+            text = "unreadable: " + e;
+        }
+        Limits set = parse(text, top);
+        Limits now = set == null ? env : set;
+        // the lobby asks all the time, so only a change is logged
+        if (!text.equals(lastRead)) {
+            lastRead = text;
+            String line = "computer player limit: " + now.alone() + ", " + now.helped() + " with a helper (at most " + top + ")";
+            if (set == null && !text.isBlank()) logger.warn(file + " is not one or two numbers, " + line);
+            else logger.info(line);
+        }
+        return now;
+    }
+
+    /** The most there can be with a helper. */
+    static int maxAi() {
+        return limits(FILE, ENV, TOP).helped();
+    }
+
     /** How many there can be right now. When the helper goes, running games go on and only new computers are refused. */
     static int maxAiNow() {
-        return MAX_AI > ALONE && helped() ? MAX_AI : ALONE;
+        Limits l = limits(FILE, ENV, TOP);
+        return l.helped() > l.alone() && helped() ? l.helped() : l.alone();
     }
 
     /** RemoteThinking.helped(): the computer player is a plugin with a class loader of its own. */
@@ -112,9 +168,10 @@ final class ServerLimits {
         if (now + adding > limit) {
             logger.info("computer player limit hit: " + now + " in use, " + adding + " asked, limit " + limit);
             Metrics.refused("computers");
+            int most = maxAi();
             alert("computers", "Computer player limit hit", now + " computer players in use, a table asked for " + adding
-                    + " more. Limit " + limit + (limit < MAX_AI ? ", and " + MAX_AI + " once a machine in MAD_WORKERS answers again."
-                    : " (MAX_AI_PLAYERS, or 7 per GB of heap)."));
+                    + " more. Limit " + limit + (limit < most ? ", and " + most + " once a machine in MAD_WORKERS answers again."
+                    : " (" + FILE + ", else MAX_AI_PLAYERS, or 7 per GB of heap)."));
             throw new IllegalArgumentException("The server is running as many computer players as it can right now ("
                     + limit + "). Try again in a few minutes, or play against people.");
         }
