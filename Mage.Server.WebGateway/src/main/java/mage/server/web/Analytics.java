@@ -63,7 +63,7 @@ final class Analytics {
         all.forEach(g -> versions.put(version(g), versions.path(version(g)).asInt() + 1));
         ObjectNode completed = out.putObject("completed");
         all.stream().filter(g -> "completed".equals(end(g))).forEach(g -> completed.put(g.path("day").asText(), completed.path(g.path("day").asText()).asInt() + 1));
-        out.put("limit", ServerLimits.MAX_AI);
+        out.put("limit", ServerLimits.maxAi());
         out.set("days", Json.MAPPER.valueToTree(Metrics.days(from)));
         // shortcut: reads every match ever played, once a minute while the page is open; keep sums if that gets slow
         List<String> accounts = AccountData.names();
@@ -278,7 +278,7 @@ final class Analytics {
             ObjectNode sums = games(Metrics.games(date).stream().filter(g -> date.toString().equals(g.path("day").asText())).toList());
             HttpRequest request = HttpRequest.newBuilder(URI.create(url.trim())).timeout(Duration.ofSeconds(30))
                     .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(message(day, before, sums, ServerLimits.MAX_AI).toString())).build();
+                    .POST(HttpRequest.BodyPublishers.ofString(message(day, before, sums, ServerLimits.maxAi()).toString())).build();
             HTTP.sendAsync(request, HttpResponse.BodyHandlers.discarding()).whenComplete((r, e) -> {
                 if (e != null || r.statusCode() / 100 != 2) {
                     logger.warn("daily analytics not sent: " + (e != null ? e.getMessage() : "status " + r.statusCode()));
