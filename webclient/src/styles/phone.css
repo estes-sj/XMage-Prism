@@ -542,6 +542,9 @@
   text-transform: none;
   color: var(--text);
 }
+.phone .ph-act .prompt:not([data-prompt='GAME_SELECT']):not(.waiting) .prompt-text {
+  white-space: normal;
+}
 .phone .ph-act .prompt .prompt-sub,
 .phone .ph-act .prompt .auto-pass,
 .phone .ph-act .prompt .prompt-hint {
