@@ -157,6 +157,8 @@ final class Metrics {
 
     /** A running game, looked at every second. */
     private static final class Run {
+        /** the match result has the same time, see CommanderStore */
+        long tableStart;
         final Game game;
         final long start = System.nanoTime();
         long last = start;
@@ -241,6 +243,7 @@ final class Metrics {
 
     private static Run begin(Game game, Table table) {
         Run run = new Run(game);
+        run.tableStart = table.getStartTime() == null ? 0 : table.getStartTime().getTime();
         List<Player> players = new ArrayList<>(game.getPlayers().values());
         run.line.put("v", VERSION);
         run.line.put("format", table.getGameType());
@@ -340,6 +343,14 @@ final class Metrics {
                 if (turns.longest > SLOW_SECONDS) health(version, "slowGames");
             }
             seats.add(seat);
+            if (run.tableStart > 0 && "human".equals(seat.path("kind").asText()) && seat.has("commanders")) {
+                try {
+                    CommanderStore.add(p.getName(), run.tableStart, Json.MAPPER.convertValue(seat.get("commanders"), new TypeReference<List<String>>() {
+                    }));
+                } catch (IOException | RuntimeException e) {
+                    logger.warn("could not keep a commander", e); // the game counts anyway
+                }
+            }
         }
         add(1, "finished");
         for (String name : run.people) {

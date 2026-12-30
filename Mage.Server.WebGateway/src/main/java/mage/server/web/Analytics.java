@@ -258,6 +258,7 @@ final class Analytics {
         out.put("name", account == null ? name : account).put("registered", account != null);
         List<ObjectNode> matches = new ArrayList<>();
         Map<String, Integer> met = new HashMap<>();
+        Map<String, Map<Long, List<String>>> commanders = new HashMap<>();
         for (TableRecord record : records) {
             ResultProtos.TableProto table = record.getProto();
             if (table == null) continue;
@@ -270,12 +271,14 @@ final class Analytics {
                         .put("timeout", me.getQuit() == ResultProtos.MatchQuitStatus.IDLE_TIMEOUT || me.getQuit() == ResultProtos.MatchQuitStatus.TIMER_TIMEOUT);
                 // a tournament's time is that of all its rounds
                 if (table.hasMatch() && table.getStartTimeMs() > 0) match.put("minutes", Math.max(0, table.getEndTimeMs() - table.getStartTimeMs()) / 60_000);
+                commanders(match, commanders, me.getName(), table.getStartTimeMs());
                 ArrayNode others = match.putArray("others");
                 boolean people = false;
                 for (ResultProtos.MatchPlayerProto p : m.getPlayersList()) {
                     if (p == me) continue;
                     boolean human = p.getHuman() && (!BotRegistry.isBotName(p.getName().toLowerCase(Locale.ROOT)) || accounts.stream().anyMatch(p.getName()::equalsIgnoreCase));
-                    others.addObject().put("name", p.getName()).put("human", human).put("won", p.getWins());
+                    ObjectNode other = others.addObject().put("name", p.getName()).put("human", human).put("won", p.getWins());
+                    if (human) commanders(other, commanders, p.getName(), table.getStartTimeMs());
                     if (human) met.merge(p.getName(), m.getGames(), Integer::sum);
                     people |= human;
                 }
@@ -294,6 +297,19 @@ final class Analytics {
         met.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).limit(MAX_FOUND)
                 .forEach(e -> people.addObject().put("name", e.getKey()).put("games", e.getValue()));
         return out;
+    }
+
+    /** `read` keeps the files that were read. */
+    private static void commanders(ObjectNode seat, Map<String, Map<Long, List<String>>> read, String name, long tableStart) {
+        List<String> played = read.computeIfAbsent(name, n -> {
+            try {
+                return CommanderStore.of(n);
+            } catch (IOException e) {
+                logger.warn("could not read the commanders of a player", e);
+                return Map.of();
+            }
+        }).get(tableStart);
+        if (played != null) seat.put("commander", String.join(" & ", played));
     }
 
     private static void add(ObjectNode out, String group, String key, int games, int won) {

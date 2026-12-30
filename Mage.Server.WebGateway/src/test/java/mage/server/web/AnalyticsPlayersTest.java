@@ -76,6 +76,24 @@ class AnalyticsPlayersTest {
     }
 
     @Test
+    void theCommanderOfAMatchIsFoundByTheTableItWasPlayedAt(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        CommanderStore.dir = tmp;
+        CommanderStore.add("sam", 5, List.of("Thrasios", "Tymna"));
+        CommanderStore.add("bob", 5, List.of("Krenko"));
+        CommanderStore.add("bob", 6, List.of("Atraxa"));
+        TableRecord known = new TableRecord(ResultProtos.TableProto.newBuilder().setStartTimeMs(5).setEndTimeMs(9).setMatch(match(9, 1, "sam", "bob", "Computer*")).build(), 9);
+        TableRecord old = new TableRecord(ResultProtos.TableProto.newBuilder().setStartTimeMs(4).setEndTimeMs(8).setMatch(match(8, 1, "sam")).build(), 8);
+        JsonNode matches = Analytics.player(List.of(known, old), List.of(), "sam").path("matches");
+        assertThat(matches.path(0).path("commander").asText()).isEqualTo("Thrasios & Tymna");
+        assertThat(matches.path(0).path("others").path(0).path("commander").asText()).isEqualTo("Krenko");
+        assertThat(matches.path(1).has("commander")).isFalse();
+        for (int i = 10; i < 10 + CommanderStore.MAX_MATCHES; i++) CommanderStore.add("bob", i, List.of("Krenko"));
+        assertThat(CommanderStore.of("bob")).hasSize(CommanderStore.MAX_MATCHES).doesNotContainKey(5L);
+        NameFiles.delete("sam", CommanderStore.dir);
+        assertThat(CommanderStore.of("sam")).isEmpty();
+    }
+
+    @Test
     void whatWasBeforeTheCountComesOutOfTheMatchResults() {
         long day = 24 * 3_600_000;
         List<TableRecord> records = List.of(table(match(day, 3, "Sam", "bob")), table(match(2 * day, 5, "sam", "ann")), table(match(3 * day, 2, "late", "new")));

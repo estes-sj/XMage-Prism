@@ -7,7 +7,7 @@ export const LEGAL_CHANGE = {
   what: 'Our Privacy page',
   href: '#/privacy',
   items: [
-    'New: the people who run the server can see the finished matches of each name: when, which game type, who else played, who won, and whether somebody left.',
+    'New: the people who run the server can see the finished matches of each name: when, which game type, the commander, who else played, who won, and whether somebody left.',
     'With an account, how long you were signed in is kept as one total. The people who run the server can see it, with the day you made the account and the day of your last visit.',
     'For each name they can also see the games won, the game types, the time in matches and the days of them, not only how many games.',
     'The server counts, without names, which settings players change, and how they answer the page’s own questions, such as whether to switch to High detail.',

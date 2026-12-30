@@ -46,7 +46,7 @@ interface Player {
   days?: Record<string, Sum>
   met: { name: string; games: number }[]
   /** the newest first, not all when `matchCount` is higher */
-  matches: { end: number; format: string; deckType: string; games: number; won: number; draws: number; left: boolean; timeout: boolean; minutes?: number; others: { name: string; human: boolean; won: number }[] }[]
+  matches: { end: number; format: string; deckType: string; games: number; won: number; draws: number; left: boolean; timeout: boolean; minutes?: number; commander?: string; others: { name: string; human: boolean; won: number; commander?: string }[] }[]
 }
 interface Played {
   name: string
@@ -302,7 +302,7 @@ export default function Analytics() {
 const opponents = (others: Player['matches'][number]['others']) => {
   const bots = others.filter((o) => !o.human)
   const won = bots.reduce((n, o) => n + o.won, 0)
-  return [...others.filter((o) => o.human).map((o) => `${o.name} won ${o.won}`), ...(bots.length ? [`${bots.length} ${bots.length === 1 ? 'computer' : 'computers'} won ${won}`] : [])].join(', ') || '–'
+  return [...others.filter((o) => o.human).map((o) => `${o.name}${o.commander ? ` (${o.commander})` : ''} won ${o.won}`), ...(bots.length ? [`${bots.length} ${bots.length === 1 ? 'computer' : 'computers'} won ${won}`] : [])].join(', ') || '–'
 }
 
 /** One player: how often they win, whom they meet, and every match. */
@@ -313,6 +313,8 @@ function OnePlayer({ player: p, open, onClose }: { player: Player; open: (name: 
   }, [])
   const all = Object.values(p.formats ?? {}).reduce((a, b) => ({ games: a.games + b.games, won: a.won + b.won }), { games: 0, won: 0 })
   const rate = (s?: Sum) => (s ? `${share(s.won, s.games)} of ${s.games}` : '–')
+  const commanders = new Map<string, Sum>()
+  for (const m of p.matches) if (m.commander) commanders.set(m.commander, { games: (commanders.get(m.commander)?.games ?? 0) + m.games, won: (commanders.get(m.commander)?.won ?? 0) + m.won })
   const played = Object.keys(p.days ?? {}).sort()
   const last = played[played.length - 1]
   const dates = last ? calendar(played[0] > addDays(last, -89) ? played[0] : addDays(last, -89), last) : []
@@ -335,14 +337,15 @@ function OnePlayer({ player: p, open, onClose }: { player: Player; open: (name: 
           <Chart title="Games by day" series={['Won', 'Not won']} byHour={false} points={dates.map((day) => ({ at: new Date(day), value: p.days?.[day]?.games ?? 0, parts: [p.days?.[day]?.won ?? 0, (p.days?.[day]?.games ?? 0) - (p.days?.[day]?.won ?? 0)] }))} />
           <div className="an-tables">
             <Table title="Win rate by game type" note="With four players, one game in four is average." head={['Game type', 'Games', 'Won', 'Win rate']} rows={Object.entries(p.formats ?? {}).sort((a, b) => b[1].games - a[1].games).map(([f, s]) => [f, s.games, s.won, share(s.won, s.games)])} />
+            <Table title="Win rate by commander" head={['Commander', 'Games', 'Won', 'Win rate']} rows={[...commanders].sort((a, b) => b[1].games - a[1].games).map(([c, s]) => [c, s.games, s.won, share(s.won, s.games)])} />
             <Table title="People met" head={['Player', 'Games together']} rows={p.met.map((m) => [open(m.name), m.games])} />
           </div>
           <Table
             title="Match history"
-            note={`${p.matchCount > p.matches.length ? `The newest ${p.matches.length} of ${p.matchCount} matches. ` : ''}In your own time zone. Decks and commanders are not kept by name.`}
-            head={['Ended', 'Game type', 'Deck type', 'Result', 'Length', 'Others']}
+            note={`${p.matchCount > p.matches.length ? `The newest ${p.matches.length} of ${p.matchCount} matches. ` : ''}In your own time zone. Commanders are kept since version 0.10.2; decks are not kept by name.`}
+            head={['Ended', 'Game type', 'Deck type', 'Commander', 'Result', 'Length', 'Others']}
             rows={p.matches.map((m) => [
-              new Date(m.end).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), m.format, m.deckType || '–',
+              new Date(m.end).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), m.format, m.deckType || '–', m.commander ?? '–',
               (m.games === 1 ? (m.won ? 'Won' : m.draws ? 'Draw' : 'Lost') : `Won ${m.won} of ${m.games}`) + (m.left ? ', left' : m.timeout ? ', timed out' : ''),
               m.minutes === undefined ? '–' : time(m.minutes),
               opponents(m.others),
