@@ -183,6 +183,21 @@ test('windows folded into the top line stand side by side and leave the opponent
   expect(await top()).toBe(before)
 })
 
+test('a long question wraps and stays on a small screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await login(page, uniqueName('ask'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).first().click()
+  await newDuel(page)
+  await page.getByTestId('create-table').click()
+  const first = page.getByRole('button', { name: 'I play first' })
+  const mulligan = page.getByTestId('ask-left')
+  await expect(first.or(mulligan)).toBeVisible({ timeout: 30_000 })
+  if (await first.isVisible()) await first.click()
+  await page.getByRole('button', { name: /^Mulligan/ }).click()
+  const question = page.locator('.prompt-text', { hasText: 'to put on the bottom of your library' })
+  await expect(question).toBeInViewport({ ratio: 1, timeout: 15_000 })
+})
+
 test('a hand folded into the top line opens again with a tap on the hand', async ({ page }) => {
   await page.goto('/#/demo/board')
   const fold = page.getByRole('button', { name: 'Fold to the title' })
