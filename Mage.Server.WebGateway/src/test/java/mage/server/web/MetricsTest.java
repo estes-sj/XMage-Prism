@@ -221,7 +221,7 @@ class MetricsTest {
         com.fasterxml.jackson.databind.node.ObjectNode players = Json.MAPPER.createObjectNode();
         players.putArray("found").addObject().put("name", "ann").put("registered", true);
         players.withArray("found").addObject().put("name", "bob").put("registered", false);
-        Analytics.visits(players, List.of("ann", "bob", "never"));
+        Analytics.visits(players, Analytics.seen(List.of("ann", "bob", "never")));
         assertThat(players.path("onSite").toString()).isEqualTo("[{\"name\":\"bob\",\"minutes\":100,\"last\":\"\"},{\"name\":\"ann\",\"minutes\":6,\"last\":\"2027-01-04\"}]");
         assertThat(players.path("found").path(0).path("visits").toString()).isEqualTo("{\"first\":\"2027-01-04\",\"last\":\"2027-01-04\",\"minutes\":6.5}");
         assertThat(players.path("found").path(1).has("visits")).isFalse();
@@ -247,6 +247,10 @@ class MetricsTest {
         assertThat(Analytics.end(game("human stopped", "mad stopped"))).isEqualTo("stopped");
         assertThat(Analytics.games(List.of(game("human lost", "mad won"), game("human conceded", "mad won", "mad lost"))).path("formats").toString())
                 .isEqualTo("[{\"format\":\"Duel\",\"games\":2,\"completed\":1,\"minutes\":2.0,\"minutesCutShort\":3.0,\"cutShort\":{\"conceded\":1}}]");
+        com.fasterxml.jackson.databind.node.ObjectNode odd = (com.fasterxml.jackson.databind.node.ObjectNode) game("human left", "mad won");
+        List<JsonNode> days = List.of(game("human lost", "mad won"), game("human conceded", "mad won", "mad lost"), odd.put("format", "a/b~c"));
+        days.forEach(g -> ((com.fasterxml.jackson.databind.node.ObjectNode) g).put("day", "2026-12-28"));
+        assertThat(Analytics.formatDays(days).toString()).isEqualTo("{\"2026-12-28\":{\"Duel\":{\"completed\":1,\"cutShort\":1},\"a/b~c\":{\"cutShort\":1}}}");
     }
 
     @Test

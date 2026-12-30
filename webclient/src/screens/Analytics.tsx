@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../state/store'
 import { ARENAS } from '../lib/looks'
 import { FINALES, SONGS } from '../lib/sound/bard'
 import { flat } from '../lib/pageFacts'
 import { DEFAULT_ENGINE, DEFAULT_UI } from '../lib/useSettings'
 import { PROMPTS } from '../lib/prompts'
-import { answers, axisTop, counts, hourly, releases, settings, type Day, type Peak, type Point } from './analyticsPoints'
+import { answers, axisTop, calendar, counts, gameTypes, hourly, releases, settings, type Day, type Ending, type FormatDays, type Peak, type Point } from './analyticsPoints'
 import '../styles/analytics.css'
 
 interface Data {
@@ -20,10 +20,11 @@ interface Data {
   formats: { format: string; games: number; completed: number; minutes: number; minutesCutShort: number; cutShort: Record<string, number> }[]
   /** completed games by day */
   completed: Record<string, number>
+  formatDays: FormatDays
   bots: { kind: string; skill: number; games: number; won: number; secondsPerTurn: number; slowestTurn: number }[]
   commanders: { name: string; games: number; won: number }[]
   /** people by finished games, in the time shown and ever: the first 100 of `recentCount` and `everCount` */
-  players: { registered: number; guests: number; recentCount: number; everCount: number; found: Played[]; onSite: { name: string; minutes: number; last: string }[] } & Record<'recent' | 'recentLongest' | 'ever' | 'everLongest', Played[]>
+  players: { registered: number; guests: number; /** by the day of their first finished match */ newGuests: Record<string, number>; /** made before new ones were counted: by their first match */ oldAccounts: Record<string, number>; recentCount: number; everCount: number; found: Played[]; onSite: { name: string; minutes: number; last: string }[] } & Record<'recent' | 'recentLongest' | 'ever' | 'everLongest', Played[]>
 }
 interface Played {
   name: string
@@ -80,6 +81,7 @@ export default function Analytics() {
   const [version, setVersion] = useState('')
   const [order, setOrder] = useState<'' | 'Longest'>('')
   const [find, setFind] = useState('')
+  const [ended, setEnded] = useState<Ending[]>(['completed', 'cutShort', 'unknown'])
   const [data, setData] = useState<Data | null>(null)
   const [problem, setProblem] = useState('')
   useEffect(() => {
@@ -113,6 +115,14 @@ export default function Analytics() {
   const peak = (field: Peak): Point[] => (byHour ? hourly(days, field) : days.map((d) => ({ at: new Date(d.day), value: d[field] ?? 0, release: begun[d.day] })))
   const most = (field: Peak) => Math.max(0, ...days.map((d) => d[field] ?? 0))
   const chart = { byHour }
+  // match results are older than the count of days, so these two charts begin earlier than the others
+  const { newGuests = {}, oldAccounts = {} } = data?.players ?? {}
+  const formatDays = data?.formatDays ?? {}
+  const dates = data ? calendar([...days.map((d) => d.day), ...[newGuests, oldAccounts, formatDays].flatMap(Object.keys)]) : []
+  const types = gameTypes(dates, formatDays, ended)
+  const older = Object.values(formatDays).some((of) => Object.values(of).some((n) => n.unknown))
+  const hasOld = Object.keys(oldAccounts).length > 0
+  const stacked = (parts: number[][]): Point[] => dates.map((day, i) => ({ at: new Date(day), value: parts[i].reduce((a, b) => a + b, 0), parts: parts[i], release: begun[day] }))
   return (
     <div className="gallery analytics" data-testid="analytics">
       <header className="gallery-head">
@@ -144,9 +154,17 @@ export default function Analytics() {
             <Chart title="Computer players" points={peak('mostComputers')} limit={data.limit} {...chart} />
             <Chart title="Memory in use after a clean-up" points={peak('mostMemory')} unit="%" {...chart} />
             <Chart title="Processor" points={peak('mostProcessor')} unit="%" {...chart} />
-            {range > 1 && <Chart title="Games played" points={days.map((d) => ({ at: new Date(d.day), value: d.finished ?? 0, release: begun[d.day] }))} byHour={false} />}
+            <Chart title="New players" series={['Accounts', 'Guests', ...(hasOld ? ['Older accounts, by first match'] : [])]} points={stacked(dates.map((day) => [days.find((d) => d.day === day)?.newAccounts ?? 0, newGuests[day] ?? 0, ...(hasOld ? [oldAccounts[day] ?? 0] : [])]))} byHour={false} />
+            <Chart title="Games by type" series={types.series} points={stacked(types.parts)} byHour={false}>
+              {([['completed', 'Completed'], ['cutShort', 'Not completed'], ...(older ? [['unknown', 'Older, ending not known']] : [])] as [Ending, string][]).map(([key, label]) => (
+                <label key={key}>
+                  <input type="checkbox" checked={ended.includes(key)} onChange={(e) => setEnded(e.target.checked ? [...ended, key] : ended.filter((k) => k !== key))} />
+                  {label}
+                </label>
+              ))}
+            </Chart>
           </div>
-          <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC. A gold line marks the first day of a new version.</p>
+          <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC. A gold line marks the first day of a new version. New players and games by type are always by day: a new guest is a name without an account that finished its first match that day. What is older than these counts comes from the match results since November 23, 2026: they do not tell how a game ended or when an account was made. The numbers beside the colors are for the whole time shown, or for the day under the pointer.</p>
           <h2>Players</h2>
           <div className="an-tiles">
             <Tile label="Registered players" value={data.players.registered} />
@@ -220,9 +238,9 @@ export default function Analytics() {
           </div>
           <Table
             title="Day by day"
-            head={['Day', 'Version', 'Peak online', 'Accounts', 'Guests', 'New', 'Games', 'Completed', 'Peak tables', 'Peak computers', 'Memory', 'Processor', 'Refused', 'Mad: time', 'Mad: memory', 'Page errors', 'Songs skipped', 'Feedback']}
+            head={['Day', 'Version', 'Peak online', 'Accounts', 'Guests', 'New accounts', 'New guests', 'Games', 'Completed', 'Peak tables', 'Peak computers', 'Memory', 'Processor', 'Refused', 'Mad: time', 'Mad: memory', 'Page errors', 'Songs skipped', 'Feedback']}
             rows={[...days].reverse().map((d) => [
-              d.day, d.version ?? '–', d.mostOnline ?? 0, d.accounts ?? 0, d.guests ?? 0, d.newAccounts ?? 0, d.finished ?? 0, data.completed[d.day] ?? 0, d.mostTables ?? 0, d.mostComputers ?? '–',
+              d.day, d.version ?? '–', d.mostOnline ?? 0, d.accounts ?? 0, d.guests ?? 0, d.newAccounts ?? 0, newGuests[d.day] ?? 0, d.finished ?? 0, data.completed[d.day] ?? 0, d.mostTables ?? 0, d.mostComputers ?? '–',
               d.mostMemory === undefined ? '–' : `${d.mostMemory}%`, d.mostProcessor === undefined ? '–' : `${d.mostProcessor}%`, refused(d), d.mad?.late ?? 0, d.mad?.memory ?? 0,
               Object.values(d.health ?? {}).reduce((n, v) => n + (v.pageErrors ?? 0), 0), ...(['skipped', 'feedback'] as const).map((f) => counts([d], f).reduce((n, [, k]) => n + k, 0)),
             ])}
@@ -248,8 +266,8 @@ function Tile({ label, value, bad }: { label: string; value: number | string; ba
   )
 }
 
-/** Columns over time. The line at the top right tells the highest one, or the one under the pointer. */
-function Chart({ title, points, byHour, unit = '', limit }: { title: string; points: Point[]; byHour: boolean; unit?: string; limit?: number }) {
+/** Columns over time, stacked when there are `series`. The line at the top right tells the highest one, or the one under the pointer. */
+function Chart({ title, points, byHour, unit = '', limit, series, children }: { title: string; points: Point[]; byHour: boolean; unit?: string; limit?: number; series?: string[]; children?: ReactNode }) {
   const [over, setOver] = useState(-1)
   const high = points.reduce((best, p, i) => (p.value > points[best].value ? i : best), 0)
   const top = unit === '%' ? 100 : axisTop(Math.max(limit ?? 0, points[high]?.value ?? 0))
@@ -257,6 +275,10 @@ function Chart({ title, points, byHour, unit = '', limit }: { title: string; poi
     byHour ? p.at.toLocaleString([], { weekday: 'short', day: 'numeric', hour: 'numeric' }) : p.at.toLocaleDateString([], { month: 'short', day: 'numeric', timeZone: 'UTC' })
   const told = points[over] ?? points[high]
   const label = told && `${points[over] ? '' : 'Highest: '}${told.value}${unit}, ${when(told)}${told.release ? `, ${told.release} began` : ''}`
+  // "Other" is gray, wherever it stands
+  const color = (i: number) => `var(--series-${series?.[i] === 'Other' ? 'other' : i + 1})`
+  const shown = points[over] ? [points[over]] : points
+  const legend = series?.map((name, i) => ({ name, n: shown.reduce((n, p) => n + (p.parts?.[i] ?? 0), 0) }))
   return (
     <figure className="an-chart">
       <figcaption>
@@ -272,7 +294,7 @@ function Chart({ title, points, byHour, unit = '', limit }: { title: string; poi
       <div
         className="an-plot"
         role="img"
-        aria-label={`${title}. ${label ?? 'No data'}`}
+        aria-label={`${title}. ${label ?? 'No data'}${legend ? `. ${legend.map((s) => `${s.name}: ${s.n}`).join(', ')}` : ''}`}
         onPointerMove={(e) => {
           const box = e.currentTarget.getBoundingClientRect()
           setOver(Math.min(points.length - 1, Math.floor(((e.clientX - box.left) / box.width) * points.length)))
@@ -282,13 +304,26 @@ function Chart({ title, points, byHour, unit = '', limit }: { title: string; poi
         {limit !== undefined && <i className="an-limit" style={{ bottom: `${(100 * limit) / top}%` }} />}
         {points.map((p, i) => (
           <span key={p.at.getTime()} className={`${i === over ? 'on' : ''} ${p.release ? 'release' : ''}`}>
-            <i style={{ height: `${Math.min(100, (100 * p.value) / top)}%` }} />
+            <i className={p.parts && 'stack'} style={{ height: `${Math.min(100, (100 * p.value) / top)}%` }}>
+              {p.parts?.map((n, k) => n > 0 && <b key={k} style={{ flexGrow: n, background: color(k) }} />)}
+            </i>
           </span>
         ))}
       </div>
       <div className="an-times muted" aria-hidden="true">
         {points.length > 1 && [points[0], points[points.length >> 1], points[points.length - 1]].map((p) => <span key={p.at.getTime()}>{when(p)}</span>)}
       </div>
+      {legend && (
+        <div className="an-legend">
+          {legend.map((s, i) => (
+            <span key={s.name}>
+              <i style={{ background: color(i) }} />
+              {s.name} <b>{s.n}</b>
+            </span>
+          ))}
+        </div>
+      )}
+      {children && <div className="an-legend">{children}</div>}
     </figure>
   )
 }

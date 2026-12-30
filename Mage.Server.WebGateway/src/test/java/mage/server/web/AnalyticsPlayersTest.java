@@ -50,6 +50,24 @@ class AnalyticsPlayersTest {
         assertThat(players.path("registered").asInt()).isEqualTo(2);
         assertThat(players.path("guests").asInt()).isEqualTo(2);
         assertThat(players.path("recentCount").asInt()).isEqualTo(3);
+        // bob played before that time, Sam has an account
+        assertThat(players.path("newGuests").toString()).isEqualTo("{\"1970-01-01\":1}");
+    }
+
+    @Test
+    void whatWasBeforeTheCountComesOutOfTheMatchResults() {
+        long day = 24 * 3_600_000;
+        List<TableRecord> records = List.of(table(match(day, 3, "Sam", "bob")), table(match(2 * day, 5, "sam", "ann")), table(match(3 * day, 2, "late", "new")));
+        var counted = Json.MAPPER.createObjectNode();
+        counted.putObject("1970-01-03").putObject("").put("completed", 1).put("cutShort", 1);
+        // the second day was counted in part, the third in full
+        assertThat(Analytics.oldGames(counted, records, "1970-01-01", "1970-01-03").toString())
+                .isEqualTo("{\"1970-01-03\":{\"\":{\"completed\":1,\"cutShort\":1,\"unknown\":3}},\"1970-01-02\":{\"\":{\"unknown\":3}}}");
+        var made = Json.MAPPER.createObjectNode().put("first", "1970-01-03");
+        var older = Json.MAPPER.createObjectNode();
+        // bob is no account; "late" is old, but its first match says nothing about that
+        assertThat(Analytics.oldAccounts(records, java.util.Map.of("sam", older, "ann", made, "late", older), "1970-01-01", "1970-01-03").toString())
+                .isEqualTo("{\"1970-01-02\":1}");
     }
 
     @Test

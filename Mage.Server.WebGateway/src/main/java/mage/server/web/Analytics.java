@@ -44,6 +44,8 @@ final class Analytics {
     private static final int GOLD = 0xd8a63f;
     private static final int RED = 0xee6464;
     static final int MAX_DAYS = 365;
+    /** Match results before this day are left out: xmageprism.com ran its own tests then, with hundreds of made-up guests. */
+    private static final long FIRST_PLAYERS = LocalDate.of(2026, 11, 23).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
     /** the longest list of players sent to the page */
     static final int MAX_PLAYERS = 100;
     private static final int MAX_FOUND = 20;
@@ -67,14 +69,71 @@ final class Analytics {
         out.set("days", Json.MAPPER.valueToTree(Metrics.days(from)));
         // shortcut: reads every match ever played, once a minute while the page is open; keep sums if that gets slow
         List<String> accounts = AccountData.names();
-        ObjectNode players = players(TableRecordRepository.instance.getAfter(0), accounts, from.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), find);
-        visits(players, accounts);
+        List<TableRecord> records = TableRecordRepository.instance.getAfter(FIRST_PLAYERS);
+        Map<String, ObjectNode> seen = seen(accounts);
+        String counted = Metrics.days(LocalDate.EPOCH).get(0).path("day").asText();
+        ObjectNode players = players(records, accounts, from.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), find);
+        visits(players, seen);
+        players.set("oldAccounts", oldAccounts(records, seen, from.toString(), counted));
+        out.set("formatDays", oldGames(formatDays(all), records, from.toString(), counted));
         out.set("players", players);
         return out;
     }
 
-    /** Who was signed in the longest since that is counted, and the visits of the accounts found. Guests leave none. */
-    static void visits(ObjectNode players, Collection<String> accounts) {
+    /** The games of each day by type: how many were completed, and how many were not. */
+    static ObjectNode formatDays(List<JsonNode> games) {
+        ObjectNode out = Json.MAPPER.createObjectNode();
+        for (JsonNode g : games) {
+            ObjectNode line = line(out, g.path("day").asText(), g.path("format").asText());
+            String field = "completed".equals(end(g)) ? "completed" : "cutShort";
+            line.put(field, line.path(field).asInt() + 1);
+        }
+        return out;
+    }
+
+    /**
+     * Adds the games from before this server counted them, out of the match results, as "unknown": those do not tell how a game
+     * ended. `counted` is the first day that was counted, often not from its start, so that one is filled up.
+     */
+    static ObjectNode oldGames(ObjectNode days, List<TableRecord> records, String from, String counted) {
+        Map<String, Map<String, Integer>> old = new TreeMap<>();
+        matches(records).forEach(m -> {
+            String day = day(m.getEndTimeMs());
+            if (m.getGames() > 0 && day.compareTo(from) >= 0 && day.compareTo(counted) <= 0) old.computeIfAbsent(day, d -> new TreeMap<>()).merge(m.getGameType(), m.getGames(), Integer::sum);
+        });
+        old.forEach((day, formats) -> formats.forEach((format, games) -> {
+            JsonNode known = days.path(day).path(format);
+            int more = games - known.path("completed").asInt() - known.path("cutShort").asInt();
+            if (more > 0) line(days, day, format).put("unknown", more);
+        }));
+        return days;
+    }
+
+    /** Accounts older than the count of new ones, by the day of their first match: nothing tells when they were made. */
+    static ObjectNode oldAccounts(List<TableRecord> records, Map<String, ObjectNode> seen, String from, String counted) {
+        Map<String, Long> first = new HashMap<>();
+        seen.forEach((name, visits) -> {
+            if (!visits.has("first")) first.put(name.toLowerCase(Locale.ROOT), Long.MAX_VALUE);
+        });
+        matches(records).filter(m -> m.getGames() > 0).forEach(m -> m.getPlayersList().forEach(p ->
+                first.computeIfPresent(p.getName().toLowerCase(Locale.ROOT), (k, t) -> Math.min(t, m.getEndTimeMs()))));
+        ObjectNode out = Json.MAPPER.createObjectNode();
+        first.values().stream().filter(t -> t < Long.MAX_VALUE).map(Analytics::day).filter(d -> d.compareTo(from) >= 0 && d.compareTo(counted) <= 0)
+                .forEach(d -> out.put(d, out.path(d).asInt() + 1));
+        return out;
+    }
+
+    private static Stream<ResultProtos.MatchProto> matches(List<TableRecord> records) {
+        return records.stream().map(TableRecord::getProto).filter(java.util.Objects::nonNull)
+                .flatMap(t -> Stream.concat(Stream.of(t.getMatch()), t.getTourney().getRoundsList().stream().flatMap(r -> r.getMatchesList().stream())));
+    }
+
+    private static ObjectNode line(ObjectNode days, String day, String format) {
+        ObjectNode formats = days.has(day) ? (ObjectNode) days.get(day) : days.putObject(day);
+        return formats.has(format) ? (ObjectNode) formats.get(format) : formats.putObject(format);
+    }
+
+    static Map<String, ObjectNode> seen(Collection<String> accounts) {
         Map<String, ObjectNode> seen = new HashMap<>();
         for (String name : accounts) {
             try {
@@ -83,6 +142,11 @@ final class Analytics {
                 logger.warn("could not read the visits of an account", e);
             }
         }
+        return seen;
+    }
+
+    /** Who was signed in the longest since that is counted, and the visits of the accounts found. Guests leave none. */
+    static void visits(ObjectNode players, Map<String, ObjectNode> seen) {
         ArrayNode list = players.putArray("onSite");
         seen.entrySet().stream().filter(e -> e.getValue().path("minutes").asInt() > 0)
                 .sorted(Comparator.comparingDouble((Map.Entry<String, ObjectNode> e) -> e.getValue().path("minutes").asDouble()).reversed().thenComparing(Map.Entry.comparingByKey()))
@@ -146,6 +210,11 @@ final class Analytics {
         ObjectNode out = Json.MAPPER.createObjectNode();
         out.put("registered", registered.size());
         out.put("guests", ever.keySet().stream().filter(k -> !registered.containsKey(k)).count());
+        // a guest leaves no other trace, so a new one is a name that is no account and finished its first match that day
+        ObjectNode newGuests = out.putObject("newGuests");
+        ever.forEach((k, p) -> {
+            if (!registered.containsKey(k) && p.first >= from) newGuests.put(day(p.first), newGuests.path(day(p.first)).asInt() + 1);
+        });
         Comparator<Map.Entry<String, Played>> byGames = Comparator.comparingInt((Map.Entry<String, Played> e) -> e.getValue().games).reversed().thenComparing(Map.Entry.comparingByKey());
         Comparator<Map.Entry<String, Played>> byTime = Comparator.comparingLong((Map.Entry<String, Played> e) -> e.getValue().millis).reversed().thenComparing(Map.Entry.comparingByKey());
         Map.of("recent", recent, "ever", ever).forEach((field, played) -> {

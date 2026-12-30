@@ -1,4 +1,13 @@
 .analytics {
+  /* checked for color blindness side by side, in this order, on the panels' dark backgrounds */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-other: #8b939c;
   max-width: 1280px;
   margin: 0 auto;
 }
@@ -38,6 +47,7 @@
 .an-chart {
   display: grid;
   grid-template: auto 150px auto / 34px minmax(0, 1fr);
+  align-content: start;
   gap: 8px 6px;
 }
 .an-chart figcaption {
@@ -76,6 +86,35 @@
   max-width: 24px;
   background: var(--blue);
   border-radius: min(4px, 30%) min(4px, 30%) 0 0;
+}
+.an-plot > span > .stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  background: none;
+  overflow: hidden;
+}
+.stack > b {
+  flex: 0 1 0;
+}
+.an-legend {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-variant-numeric: tabular-nums;
+}
+.an-legend > span > i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.an-legend > label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .an-plot > .on {
   background: var(--panel-3);
