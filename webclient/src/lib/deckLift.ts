@@ -57,6 +57,8 @@ export function liftDeckArt(what: string): () => void {
       m.classList.add('there')
       unveil()
     }
+    // left while it was loading: neither the wait nor the game is there any more
+    else if ((settled || gameAt) && !document.querySelector('.deal-shuffle')) return fade({ ...mid, scale: '0.8' })
     const wait = document.querySelector('.game-intro') ? 6000 : 800
     if ((gameAt && performance.now() - gameAt > wait) || performance.now() > until) return fade({ ...mid, scale: '0.8' })
     requestAnimationFrame(watch)

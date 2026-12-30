@@ -215,3 +215,20 @@ for (const size of [{ width: 1360, height: 860 }, { width: 674, height: 512 }, {
     await expect(art).toHaveCount(0, { timeout: 15_000 })
   })
 }
+
+test('leaving while the table loads takes the spinning portrait away too', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { animations: true } })))
+  await login(page, uniqueName('off'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
+  await expect(page.locator('.ps-deck .ps-art')).toBeAttached({ timeout: 30_000 })
+  await page.getByTestId('create-table').click()
+  const art = page.locator('.deck-lift')
+  await expect(art).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('leave-loading').click({ timeout: 60_000 })
+  await expect(page.getByTestId('confirm-yes')).toBeVisible()
+  await expect(art).toBeHidden()
+  await page.getByTestId('confirm-yes').click()
+  await expect(page.getByTestId('new-game')).toBeVisible()
+  await expect(page.locator('.deck-lift, .deck-veil')).toHaveCount(0, { timeout: 2500 })
+})

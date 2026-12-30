@@ -15,7 +15,7 @@ its sideboard on the right.
 The small buttons under the four large games in the lobby pick a format: Brawl, Momir Basic, Standard, Modern and more.
 Each has a line that says what it is, the number of players and five colors. If the deck you have loaded does not fit the
 format, a ready-made one takes its place, in the colors you picked; a deck of your own stays until you press
-**Get a ready-made deck**. The lists are in `Mage.Server.WebGateway/src/main/resources/ready-decks.txt`. The server checks
+**Generate a deck**. The lists are in `Mage.Server.WebGateway/src/main/resources/ready-decks.txt`. The server checks
 each against the format's rules and leaves out one that is no longer legal, with a line in its log.
 
 ## Building a deck

@@ -2697,14 +2697,17 @@ kbd {
 }
 /* what the picked game is, its players and a deck to start with */
 .ready-deck {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
+  display: grid;
+  gap: 8px;
   margin-top: 12px;
+  /* the box and the label column of the summary under it (.game-sum) */
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #00000059;
+  border: 1px solid #ffffff14;
+  font-size: 13px;
 }
 .ready-deck p {
-  flex-basis: 100%;
   margin: 0;
   color: var(--muted);
   line-height: 1.45;
@@ -2714,16 +2717,42 @@ kbd {
   margin-right: 4px;
 }
 .rd-pick {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 28px;
 }
-.rd-pick > .muted {
-  margin-right: 2px;
+.rd-pick > .muted:first-child {
+  flex: 0 0 72px;
 }
 .rd-pick button.small.on {
   border-color: var(--acc-hi);
   color: var(--acc-hi);
+}
+.rd-pick button.small {
+  flex: none;
+}
+.rd-now {
+  min-width: 0;
+  margin-left: 6px;
+  color: #e8dcc0;
+}
+@media (max-width: 600px) {
+  .rd-pick:has(.rd-now) {
+    flex-wrap: wrap;
+  }
+  /* under the button, in its column */
+  .rd-pick > button + .rd-now {
+    flex-basis: 100%;
+    margin-left: 78px;
+  }
+}
+.go > :is(.deck-fix, .setups) {
+  justify-self: stretch;
+}
+/* the question whether to leave is read without the portrait over it */
+body:has(.modal-backdrop) > :is(.deck-lift, .deck-veil) {
+  visibility: hidden;
 }
 .format-group {
   display: flex;

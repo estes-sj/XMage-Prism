@@ -16,7 +16,7 @@ import { artByName, imageCandidates } from '../images/resolver'
 import { SongButtons } from '../components/NowPlaying'
 import { CardZoom, useZoom } from '../components/CardZoom'
 import type { Card } from '../protocol/messages'
-import { MAX_DECKS, bareName, folderOf, inFolder, useDecks } from '../lib/savedDecks'
+import { MAX_DECKS, bareName, deckNameOf, folderOf, inFolder, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
 import { SKILL_WORDS, formatName, thinkText } from '../lib/plainWords'
 import { deckFix } from '../lib/deckFit'
@@ -72,13 +72,15 @@ const MODES = [
 ]
 /** the last ready-made deck, which another format may replace; a deck of your own never is */
 const READY_KEY = 'xmage.readyDeck'
-const readyDeck = (): { name: string; text: string } | null => {
+const readyDeck = (): { name: string; text: string; format?: string } | null => {
   try {
     return JSON.parse(localStorage.getItem(READY_KEY) ?? 'null')
   } catch {
     return null
   }
 }
+/** its name in the lobby: "Generated Brawl – Atraxa" */
+const readyName = (d: { name: string; format?: string }) => `Generated ${d.format ? `${d.format} – ` : ''}${d.name}`
 const artUrl = ([set, number]: string[]) => imageCandidates({ setCode: set, number } as Card, 'art_crop')[0] ?? ''
 
 /** A small map of the table: the seats around it, yours in gold, a crown for a commander game. */
@@ -230,6 +232,8 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
 
   // the deck's own art fills the panel behind it
   const art = face?.card ? imageCandidates(toCard(face.card), 'art_crop')[0] : undefined
+  // the last one that was generated keeps a tile until the next, so another deck can be tried and this one taken back
+  const ready = readyDeck()
   // the last deck's art stays underneath while the new one fades in over it
   const prevArt = useRef(art)
   useEffect(() => {
@@ -297,8 +301,8 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
         </div>
       )}
       <div className="deck-chips shelf">
-        {[...saved.slice(0, 6), ...SAMPLE_DECKS].map((d) => (
-          <button key={d.name} className={`deck-chip ${d.text === deckText ? 'on' : ''}`} onClick={() => setDeckText(d.text)} title={d.name}>
+        {[...(ready ? [{ name: readyName(ready), text: ready.text }] : []), ...saved.slice(0, 6), ...SAMPLE_DECKS].map((d) => (
+          <button key={d.name} className={`deck-chip ${d.text === deckText ? 'on' : ''} ${d.text === ready?.text ? 'made' : ''}`} onClick={() => setDeckText(d.text)} title={d.name}>
             <img src={artByName(faceOf(d.text))} alt="" loading="lazy" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
             <span>
               <span className="sr-only">Load: </span>
@@ -680,7 +684,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       // another format, or another deck picked meanwhile, wins
       if (run !== readyRun.current || useStore.getState().deckText !== now) return
       try {
-        localStorage.setItem(READY_KEY, JSON.stringify({ name, text }))
+        localStorage.setItem(READY_KEY, JSON.stringify({ name, text, format: FORMATS.find((f) => f.deckType === rules)?.name ?? formatName(rules) }))
       } catch {
         // private window: the deck then counts as your own
       }
@@ -728,7 +732,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       {f.name}
     </button>
   )
-  const isReady = deckText === readyDeck()?.text
+  const ready = readyDeck()
+  const isReady = deckText === ready?.text
+  const mine = deckNameOf(deckText, saved)
+  const selected = !deckText.trim() ? 'none yet' : isReady ? readyName(ready!) : mine ? bareName(mine) : (deckNameOf(deckText, SAMPLE_DECKS) ?? (faceOf(deckText) || 'your own list'))
   const against_text = vsAi
     ? [`${computers} computer${computers > 1 ? 's' : ''}`, !each && `skill ${Math.max(options.skill, minSkill)}`, !each && { precon: hasBrackets(gameType, deckType) ? 'precon' : 'ready-made deck', random: 'random deck', same: 'same deck as mine', generated: 'generated deck', saved: 'a saved deck' }[aiDeck], humans > 0 && `${humans} open seat${humans > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
     : `${humans} open seat${humans === 1 ? '' : 's'} for people`
@@ -775,17 +782,17 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               <b>{modeName}</b> {(format ?? mode)?.about}
             </p>
             {format?.two && format.many && (
-              <span className="rd-pick" role="group" aria-label="Players">
+              <div className="rd-pick" role="group" aria-label="Players">
                 <span className="muted">Players</span>
                 {[2, 3, 4].map((n) => (
                   <button key={n} className={`small ${players === n ? 'on' : ''}`} aria-pressed={players === n} onClick={() => fill((n === 2 ? format.two : format.many) ?? '', deckType, n)}>
                     {n}
                   </button>
                 ))}
-              </span>
+              </div>
             )}
-            <span className="rd-pick">
-              <span className="muted">{readyColors ? 'Colors' : 'Any colors'}</span>
+            <div className="rd-pick">
+              <span className="muted">Colors</span>
               <ColorPips
                 label="Colors of the ready-made deck, none for any"
                 colors={readyColors}
@@ -794,13 +801,20 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                   if (gettingReady || isReady) void getReady(deckType, colors, true)
                 }}
               />
-            </span>
-            {/* another deck of the same lands is no other deck */}
-            {!(format?.name === 'Momir Basic' && isReady) && (
-              <button className="small" disabled={gettingReady} onClick={() => void getReady(deckType, readyColors, true)}>
-                {gettingReady ? 'Getting a deck…' : isReady ? 'Another ready-made deck' : 'Get a ready-made deck'}
-              </button>
-            )}
+              {!readyColors && <span className="muted">any</span>}
+            </div>
+            <div className="rd-pick">
+              <span className="muted">Deck</span>
+              {/* another deck of the same lands is no other deck */}
+              {!(format?.name === 'Momir Basic' && isReady) && (
+                <button className="small" disabled={gettingReady} onClick={() => void getReady(deckType, readyColors, true)}>
+                  {gettingReady ? 'Generating…' : isReady ? 'Generate another' : 'Generate a deck'}
+                </button>
+              )}
+              <span className="rd-now" title={selected} data-testid="deck-selected">
+                <span className="muted">Currently selected:</span> {selected}
+              </span>
+            </div>
           </div>
         )}
         <div className="game-sum">
