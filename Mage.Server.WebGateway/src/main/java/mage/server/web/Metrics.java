@@ -63,6 +63,8 @@ final class Metrics {
     /** more than there are settings, and more than one of them has values; a stranger can make both up */
     private static final int MAX_SETTINGS = 150;
     private static final int MAX_VALUES = 40;
+    /** more than the questions the page asks have answers; a stranger can make them up */
+    private static final int MAX_ANSWERS = 100;
     static Path dir = Paths.get("saved", "metrics"); // tests point both elsewhere
     static Path seenDir = Paths.get("saved", "seen");
 
@@ -367,6 +369,18 @@ final class Metrics {
             if (all.size() < MAX_SONGS || all.has(song)) add(1, "skipped", versionKey(), song);
         } catch (IOException e) {
             logger.warn("could not count a skipped song", e);
+        }
+    }
+
+    /** Somebody answered a question the page asked by itself, see prompts.ts: counted as "highDetail.yes". */
+    static synchronized void promptAnswered(String prompt, String answer) {
+        if (!prompt.matches("[A-Za-z0-9]{1,40}") || !answer.matches("[a-z]{1,20}")) return;
+        try {
+            String key = prompt + "." + answer;
+            JsonNode all = current().path("prompts").path(versionKey());
+            if (all.size() < MAX_ANSWERS || all.has(key)) add(1, "prompts", versionKey(), key);
+        } catch (IOException e) {
+            logger.warn("could not count an answer", e);
         }
     }
 

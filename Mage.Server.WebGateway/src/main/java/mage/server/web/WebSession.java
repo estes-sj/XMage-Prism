@@ -232,7 +232,7 @@ final class WebSession {
     /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode", "accountData", "accountDelete",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
-            "look", "roomAsk", "roomAnswer", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "songSkipped", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "inbox", "inboxRead", "feedbackList", "feedbackAnswer", "analytics", "sealedSets", "sealedOpen",
+            "look", "roomAsk", "roomAnswer", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "songSkipped", "promptAnswered", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "inbox", "inboxRead", "feedbackList", "feedbackAnswer", "analytics", "sealedSets", "sealedOpen",
             "puzzles", "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
 
     /**
@@ -1069,6 +1069,11 @@ final class WebSession {
             case "songSkipped":
                 Attempts.SKIPS.attempt(userName, ip);
                 if (!bot) Metrics.songSkipped(payload.path("song").asText(""));
+                reply(id, p -> p.put("counted", true));
+                break;
+            case "promptAnswered":
+                Attempts.PROMPTS.attempt(userName, ip);
+                if (!bot) Metrics.promptAnswered(payload.path("prompt").asText(""), payload.path("answer").asText(""));
                 reply(id, p -> p.put("counted", true));
                 break;
             case "whyNot": {

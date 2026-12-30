@@ -22,6 +22,8 @@ final class Attempts {
     static final Attempts CHAT = new Attempts("You are writing too fast. Wait a few seconds.", 8, 0, 10_000L);
     /** songs skipped, per player: enough for anybody looking for one, too few to spoil the count */
     static final Attempts SKIPS = new Attempts("Too many skips.", 60, 0, 60 * 60_000L);
+    /** answers to the page's own questions, per player: each is asked once */
+    static final Attempts PROMPTS = new Attempts("Too many answers.", 20, 0, 60 * 60_000L);
     static final int MAX_WRONG = 5;
     static final int MAX_PER_NAME = 50;
     static final long WINDOW_MS = 15 * 60_000L;

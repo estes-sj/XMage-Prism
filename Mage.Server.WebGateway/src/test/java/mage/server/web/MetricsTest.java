@@ -262,6 +262,21 @@ class MetricsTest {
     }
 
     @Test
+    void answersToThePagesQuestionsAreCountedWithoutTheName() throws Exception {
+        Metrics.promptAnswered("highDetail", "yes");
+        Metrics.promptAnswered("highDetail", "yes");
+        Metrics.promptAnswered("highDetail", "no");
+        Metrics.promptAnswered("highDetail", "Ann was here");
+        for (int i = 0; i < 200; i++) Metrics.promptAnswered("made" + i, "up");
+        Metrics.tick(List.of(), 0);
+        JsonNode answers = today().path("prompts").elements().next();
+        assertThat(answers.path("highDetail.yes").asInt()).isEqualTo(2);
+        assertThat(answers.path("highDetail.no").asInt()).isEqualTo(1);
+        assertThat(answers.toString()).doesNotContain("Ann");
+        assertThat(answers.size()).isEqualTo(100);
+    }
+
+    @Test
     void skippedSongsAreCountedByTheirFileOnly() throws Exception {
         Metrics.songSkipped("bard-jig");
         Metrics.songSkipped("bard-jig");

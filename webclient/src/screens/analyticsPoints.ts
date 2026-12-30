@@ -14,6 +14,8 @@ export type Day = { day: string } & Partial<Record<Peak, number>> &
     health?: Record<string, Record<string, number>>
     skipped?: Record<string, Record<string, number>>
     feedback?: Record<string, Record<string, number>>
+    /** answers to the page's own questions, as "highDetail.yes" */
+    prompts?: Record<string, Record<string, number>>
     /** players whose page told its settings, and of those how many had each one at another value than the usual */
     settingsTold?: Record<string, number>
     settings?: Record<string, Record<string, Record<string, number>>>
@@ -31,7 +33,7 @@ export const releases = (days: Day[]): Record<string, string> =>
   Object.fromEntries(days.flatMap((d, i) => (i && d.version && days[i - 1].version && d.version !== days[i - 1].version ? [[d.day, d.version]] : [])))
 
 /** Counts kept apart for each version, put together, or those of one version; the largest first. */
-export function counts(days: Day[], field: 'health' | 'skipped' | 'feedback', version = ''): [string, number][] {
+export function counts(days: Day[], field: 'health' | 'skipped' | 'feedback' | 'prompts', version = ''): [string, number][] {
   const all: Record<string, number> = {}
   for (const d of days)
     for (const [v, of] of Object.entries(d[field] ?? {})) if (!version || v === version) for (const [k, n] of Object.entries(of)) all[k] = (all[k] ?? 0) + n
@@ -50,6 +52,15 @@ export function settings(days: Day[], version = '') {
   }
   const list = Object.entries(all).map(([key, values]) => ({ key, changed: Object.values(values).reduce((a, b) => a + b, 0), values: Object.entries(values).sort((a, b) => b[1] - a[1]) }))
   return { told, list: list.sort((a, b) => b.changed - a.changed) }
+}
+
+/** How each question the page asks was answered, the most answered question and answer first. */
+export function answers(days: Day[], version = '') {
+  const all: Record<string, [string, number][]> = {}
+  for (const [key, n] of counts(days, 'prompts', version)) (all[key.split('.')[0]] ??= []).push([key.split('.')[1], n])
+  return Object.entries(all)
+    .map(([prompt, given]) => ({ prompt, given, total: given.reduce((sum, [, n]) => sum + n, 0) }))
+    .sort((a, b) => b.total - a.total)
 }
 
 /** One point an hour from the first day to now. The server counts in UTC, the page shows the reader's own time. */

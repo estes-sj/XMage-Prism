@@ -20,8 +20,12 @@ const ui = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem(
 
 for (const [answer, highDetail] of [['No', false], ['Yes', true]] as const)
   test(`an old player answers ${answer} to High detail, and is not asked again`, async ({ page }) => {
+    const told: string[] = []
+    page.on('websocket', (ws) => ws.on('framesent', (f) => void (String(f.payload).includes('promptAnswered') && told.push(String(f.payload)))))
     await oldPlayer(page)
     await offer(page).getByRole('button', { name: answer, exact: true }).click()
+    await expect.poll(() => told.length).toBe(1)
+    expect(JSON.parse(told[0]).payload).toEqual({ prompt: 'highDetail', answer: answer.toLowerCase() })
     await expect(offer(page)).toHaveCount(0)
     expect(await ui(page)).toMatchObject({ highDetail, theme: 'island', handScale: 1.2 })
     await login(page, uniqueName('old')) // loads the page again
