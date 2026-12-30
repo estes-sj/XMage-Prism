@@ -891,6 +891,9 @@ input[type='checkbox']:focus-visible {
   flex-wrap: wrap;
   gap: 6px;
 }
+.setups.formats {
+  margin-top: 12px;
+}
 .setups button {
   border-radius: 99px;
   white-space: normal;

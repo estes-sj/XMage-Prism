@@ -4,7 +4,7 @@ import { Fragment, useEffect, useContext, useLayoutEffect, useMemo, useRef, useS
 import { fitInView } from '../../lib/fitInView'
 import type { Card, GameEvent, Prompt } from '../../protocol/messages'
 import { amountAnswer } from '../../lib/amounts'
-import { amountRows, askQuestion, askSource, modeCount, mostX, preview, xCost, xKills, yesNo } from '../../lib/askSource'
+import { amountRows, askQuestion, askSource, choiceLabels, modeCount, mostX, preview, xCost, xKills, yesNo } from '../../lib/askSource'
 import { ManaSymbol, plain, Rich, WithSymbols } from '../../lib/richText'
 import { useElementSize } from '../../lib/useElementSize'
 import { useStore } from '../../state/store'
@@ -613,8 +613,8 @@ function ChoiceDialog({ event }: { event: GameEvent }) {
   const answerString = useStore((s) => s.answerString)
   const [filter, setFilter] = useState('')
   const choice = event.choice!
-  const entries = useMemo(() => Object.entries(choice.options), [choice.options])
   const { card, question, game } = useAsked(event)
+  const entries = useMemo(() => choiceLabels(choice.options, card?.name), [choice.options, card?.name])
   const long = entries.length > 10
   const byType = long && /creature type/i.test(plain(choice.message || event.message || ''))
   const mine = useDeckTypes(byType).filter((t) => choice.options[t.type] !== undefined)
@@ -638,7 +638,7 @@ function ChoiceDialog({ event }: { event: GameEvent }) {
       // the original answers a cancelled choice with an empty string; a boolean was left over and passed priority
       footer={!choice.required ? <button className="ask-no" onClick={() => void answerString('')}>Cancel</button> : undefined}
     >
-      {choice.subMessage && <p className="muted">{plain(choice.subMessage)}</p>}
+      {choice.subMessage && <p className="muted">{promptText(plain(choice.subMessage))}</p>}
       <ul className={`choice-list ask-rows ${colors ? 'ask-colors' : ''}`} onPointerLeave={() => setNear(null)}>
         {!filter &&
           mine.slice(0, 6).map((t) => (
@@ -674,7 +674,9 @@ function ChoiceDialog({ event }: { event: GameEvent }) {
               <ManaSymbol symbol={COLORS[plain(label)]} size={46} />
             </span>
           )}
-          <Rich html={label} />
+          <span>
+            <Rich html={label} />
+          </span>
         </button>
       </li>
     )

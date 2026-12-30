@@ -60,6 +60,9 @@ final class Metrics {
     private static final int MAX_VERSIONS = 20;
     /** more than there are songs; the page names them, and a stranger can make names up */
     private static final int MAX_SONGS = 1500;
+    /** more than there are settings, and more than one of them has values; a stranger can make both up */
+    private static final int MAX_SETTINGS = 150;
+    private static final int MAX_VALUES = 40;
     static Path dir = Paths.get("saved", "metrics"); // tests point both elsewhere
     static Path seenDir = Paths.get("saved", "seen");
 
@@ -70,6 +73,10 @@ final class Metrics {
     private static final Set<String> counted = new HashSet<>();
     /** how many games each person finished today, under the same shortcut */
     private static final Map<String, Integer> played = new HashMap<>();
+    /** how many looks each account was here for since its file was last written; a restart loses these few minutes */
+    private static final Map<String, Integer> here = new HashMap<>();
+    /** after so many looks, a half minute each, the time goes into the file */
+    private static final int LOOKS_KEPT = 10;
     /** how many people played this many games or more in a day */
     private static final List<Integer> MARKS = List.of(1, 2, 3, 5, 10);
     /** the page version of the newest sign-in: the server is not told its own */
@@ -453,6 +460,17 @@ final class Metrics {
                 if (!who.account()) add(1, "guests");
                 uses(who.page());
             }
+            Set<String> accounts = online.stream().filter(Visitor::account).map(Visitor::name).collect(Collectors.toSet());
+            accounts.forEach(name -> here.merge(name, 1, Integer::sum)); // two windows of one player are one
+            for (Iterator<Map.Entry<String, Integer>> it = here.entrySet().iterator(); it.hasNext(); ) {
+                Map.Entry<String, Integer> one = it.next();
+                if (one.getValue() < LOOKS_KEPT && accounts.contains(one.getKey())) continue;
+                it.remove();
+                // under the lock account deletion takes, like seenAccount
+                synchronized (AuthorizedUserRepository.getInstance()) {
+                    if (AuthorizedUserRepository.getInstance().getByName(one.getKey()) != null) addTime(one.getKey(), one.getValue());
+                }
+            }
             if (!version.isEmpty()) day.put("version", version); // the last one of the day
             if (changed) {
                 write(dir.resolve("today.json"), day);
@@ -488,7 +506,12 @@ final class Metrics {
         return true;
     }
 
-    /** The first and last day of an account, empty when it was not here since this is counted. */
+    static void addTime(String user, int looks) throws IOException {
+        ObjectNode saved = seenOf(user);
+        write(seenFile(user), saved.put("minutes", saved.path("minutes").asDouble() + looks / 2.0));
+    }
+
+    /** The first and last day of an account and how many minutes it was signed in, empty when it was not here since this is counted. */
     static ObjectNode seenOf(String user) throws IOException {
         return Json.load(seenFile(user), new TypeReference<ObjectNode>() {
         }, Json.MAPPER.createObjectNode());
@@ -501,6 +524,23 @@ final class Metrics {
         add(1, "uses", page.path("table3d").asBoolean() ? "table3d" : "table2d");
         if (page.path("highDetail").asBoolean()) add(1, "uses", "highDetail");
         if (page.path("songs").asBoolean()) add(1, "uses", "songs");
+        JsonNode changed = page.path("changed");
+        if (!changed.isObject()) return; // a page before 0.10.1 does not tell
+        add(1, "settingsTold", versionKey());
+        try {
+            int left = MAX_SETTINGS;
+            for (Iterator<Map.Entry<String, JsonNode>> it = changed.fields(); it.hasNext() && left-- > 0; ) {
+                Map.Entry<String, JsonNode> setting = it.next();
+                String value = setting.getValue().asText();
+                if (!setting.getKey().matches("[A-Za-z0-9.]{1,50}") || !value.matches("[A-Za-z0-9. -]{1,30}")) continue;
+                JsonNode all = current().path("settings").path(versionKey());
+                JsonNode values = all.path(setting.getKey());
+                if (all.size() >= MAX_SETTINGS && !all.has(setting.getKey()) || values.size() >= MAX_VALUES && !values.has(value)) continue;
+                add(1, "settings", versionKey(), setting.getKey(), value);
+            }
+        } catch (IOException e) {
+            logger.warn("could not count the settings", e);
+        }
     }
 
     private static Path seenFile(String user) {
@@ -657,6 +697,7 @@ final class Metrics {
         changed = false;
         counted.clear();
         played.clear();
+        here.clear();
         running.clear();
     }
 }

@@ -98,7 +98,7 @@ jobs:
       - name: Start the server
         run: |
           docker load -i "$RUNNER_TEMP/image.tar"
-          docker run -d --name xmage -p 8080:8080 -p 17171:17171 -v db:/opt/xmage/db -v saved:/opt/xmage/saved -e JAVA_OPTS=-Xmx2g -e 'TOKEN_ART_NAMES=*' xmage-prism/server:ci
+          docker run -d --name xmage -p 8080:8080 -p 17171:17171 -v db:/opt/xmage/db -v saved:/opt/xmage/saved -e JAVA_OPTS=-Xmx2g -e MAX_AI_PLAYERS=40 -e 'TOKEN_ART_NAMES=*' xmage-prism/server:ci
           for i in $(seq 1 60); do curl -fs localhost:8080/healthz && break; sleep 5; done
           curl -fs localhost:8080/healthz
 
@@ -110,7 +110,7 @@ jobs:
           # an update replaces the container: accounts and decks must be in the volumes, not in the container
           node Mage.Server.WebGateway/tools/persist.mjs before ws://localhost:8080/ws
           docker rm -f xmage
-          docker run -d --name xmage -p 8080:8080 -p 17171:17171 -v db:/opt/xmage/db -v saved:/opt/xmage/saved -e JAVA_OPTS=-Xmx2g -e 'TOKEN_ART_NAMES=*' xmage-prism/server:ci
+          docker run -d --name xmage -p 8080:8080 -p 17171:17171 -v db:/opt/xmage/db -v saved:/opt/xmage/saved -e JAVA_OPTS=-Xmx2g -e MAX_AI_PLAYERS=40 -e 'TOKEN_ART_NAMES=*' xmage-prism/server:ci
           for i in $(seq 1 60); do curl -fs localhost:8080/healthz && break; sleep 5; done
           node Mage.Server.WebGateway/tools/persist.mjs after ws://localhost:8080/ws
 

@@ -1022,6 +1022,16 @@ let reactionKey = 0
     }
   }
 
+  /** until the game of a table is on the screen; given up after a while, as a bot may not have taken its seat */
+  const opened = (tableId: string) =>
+    new Promise<void>((done) => {
+      const there = () => get().game?.tableId === tableId
+      if (there()) return done()
+      const end = () => (clearTimeout(timer), stop(), done())
+      const stop = useStore.subscribe(() => there() && end())
+      const timer = setTimeout(end, 20_000)
+    })
+
   async function joinGame(gameId: string, watching = false) {
     try {
       await client.call(watching ? 'gameWatchStart' : 'gameJoin', { gameId })
@@ -1310,10 +1320,12 @@ let reactionKey = 0
         seats = now
       }
       going?.()
-      await client.call('createTable', { ...options, seats })
+      const { table } = await client.call<{ table: { id: string } }>('createTable', { ...options, seats })
       // with the bots that were asked for: they may be free the next time
       set({ lastTable: options })
       await get().refreshLobby()
+      // it opens a moment later: whoever asked stays busy until then, or a second press makes a second game
+      if (seats?.length && !seats.some((s) => (typeof s === 'string' ? s : s.type) === 'HUMAN')) await opened(table.id)
       return true
     },
 

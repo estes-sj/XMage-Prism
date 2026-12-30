@@ -368,8 +368,8 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
 
       {creatures + tokens > 0 && (
       <div className="pp-stats">
-        {creatures > 0 && <span>{creatures} creatures</span>}
-        {tokens > 0 && <span>{tokens} tokens</span>}
+        {creatures > 0 && <span>{creatures === 1 ? '1 creature' : `${creatures} creatures`}</span>}
+        {tokens > 0 && <span>{tokens === 1 ? '1 token' : `${tokens} tokens`}</span>}
       </div>
       )}
 

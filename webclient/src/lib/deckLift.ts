@@ -24,7 +24,7 @@ export function liftDeckArt(): () => void {
     done = true
     m.animate([{ ...mid, opacity: 1 }, { ...to, opacity: 0 }], { duration: 600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).onfinish = () => m.remove()
   }
-  const until = performance.now() + 12000
+  const until = performance.now() + 20000
   let gameAt = 0
   let settled = false
   const watch = () => {

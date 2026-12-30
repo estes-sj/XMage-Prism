@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Game, Prompt } from '../protocol/messages'
-import { amountRows, askLine, askQuestion, askSource, modeCount, mostX, preview, xKills, yesNo } from './askSource'
+import { amountRows, askLine, askQuestion, askSource, choiceLabels, modeCount, mostX, preview, xKills, yesNo } from './askSource'
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
 const card = (n: number, o: Partial<Card> = {}) => ({ id: id(n), name: `C${n}`, types: ['Creature'], power: '2', toughness: '2', rules: [], ...o }) as unknown as Card
@@ -20,6 +20,17 @@ describe('who asks and what', () => {
     expect(askQuestion({ message: `Pay {1}?<div style='font-size:11pt'>${font(2, 'C2')}</div>` } as never)).toBe('Pay {1}?')
     expect(askQuestion({ message: `Announce the value for {X} (source: ${font(2, 'C2')})` } as never)).toBe('Choose X.')
     expect(askQuestion({ message: 'Choose mode (selected 0 of 2, min 2)<br>' + font(2, 'C2') } as never)).toBe('Choose 2')
+  })
+})
+
+describe('the answers of a choice', () => {
+  const of = (name: string, short: string) => ` (source: <font color='#fff' object_id='x'>${name}</font> [${short}])`
+  it('drops the short ids, and the source when it is the card that asks', () => {
+    const labels = choiceLabels({ a: `Cast with alternative cost: Sacrifice two Mountains${of('Fireblast', '6f5')}`, b: `Cast with alternative cost: {W}{U}${of('Fist of Suns', '0ab')}`, c: 'Cast with no alternative cost: {R}' }, 'Fireblast')
+    expect(labels.map(([, l]) => l.replace(/<[^>]*>/g, ''))).toEqual(['Cast with alternative cost: Sacrifice two Mountains', 'Cast with alternative cost: {W}{U} (Fist of Suns)', 'Cast with no alternative cost: {R}'])
+  })
+  it('keeps the ids of two answers that would read the same', () => {
+    expect(choiceLabels({ a: 'Bear [a1b]', b: 'Bear [c2d]', c: 'Elf [e3f]' })).toEqual([['a', 'Bear [a1b]'], ['b', 'Bear [c2d]'], ['c', 'Elf']])
   })
 })
 

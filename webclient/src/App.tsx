@@ -1,6 +1,7 @@
 import { Loading } from './components/Loading'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { quiet } from './lib/viewSwap'
 import { setupDone } from './lib/accountSettings'
 import { DetailOffer } from './screens/lobby/DetailOffer'
 import { ErrorBoundary, CrashCard } from './components/ErrorBoundary'
@@ -99,7 +100,7 @@ function useScreenTransition(screen: Screen): Screen {
   useEffect(() => {
     if (shown === screen) return
     const fade = 'startViewTransition' in document && document.documentElement.dataset.motion === 'on' && shown !== 'login' && screen !== 'login' && shown !== 'game'
-    if (fade) document.startViewTransition(() => flushSync(() => setShown(screen)))
+    if (fade) quiet(document.startViewTransition(() => flushSync(() => setShown(screen))))
     else setShown(screen)
   }, [screen, shown])
   // a game that is gone is never drawn while the swap waits

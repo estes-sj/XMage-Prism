@@ -3,6 +3,7 @@ import { isPlainExile, zoneTitle } from '../../lib/exileZone'
 import { useEffect, useMemo, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
+import { useSettings } from '../../lib/useSettings'
 import { isRevealedHand, knownHand } from '../../lib/knownHand'
 import { CardTile, VERB } from '../CardTile'
 import { cardInteraction } from './interaction'
@@ -84,10 +85,20 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
   }
   // folded, it waits in the free corner of your own board instead of over somebody's panel
   const [shelf, setShelf] = useState<{ x: number; y: number } | null>(null)
+  const layout = useSettings((s) => s.ui.boardLayout)
   useLayoutEffect(() => {
-    const r = folded ? document.querySelector('.seat.mine .battlefield')?.getBoundingClientRect() : null
-    setShelf(r?.width ? { x: r.left + 8, y: r.top + 8 + at * 38 } : null)
-  }, [folded, at])
+    const board = folded ? document.querySelector('.seat.mine .battlefield') : null
+    if (!board) return setShelf(null)
+    const put = () => {
+      const r = board.getBoundingClientRect()
+      setShelf(r.width ? { x: Math.max(0, Math.min(r.left + 8, window.innerWidth - width() - 8)), y: r.top + 8 + at * 38 } : null)
+    }
+    put()
+    // the boards share the height anew as they fill
+    const size = new ResizeObserver(put)
+    size.observe(board)
+    return () => size.disconnect()
+  }, [folded, at, layout])
   const opened = useRef(foldOn)
   useEffect(() => {
     if (foldOn !== opened.current) setFolded(true)

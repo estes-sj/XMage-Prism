@@ -4,7 +4,7 @@ import { useStore } from '../../state/store'
 import { Modal } from '../../components/game/Modal'
 import { PROTOCOL_VERSION } from '../../protocol/messages'
 import { MAX_IMAGES, toPicture, type Picture } from '../../lib/feedbackImages'
-import { COFFEE_URL, FAN_NOTICE, useDiscordUrl, useDocsUrl } from '../../lib/useDocs'
+import { COFFEE_URL, FAN_NOTICE, PATREON_URL, useDiscordUrl, useDocsUrl } from '../../lib/useDocs'
 import { CHANGES } from '../../changelog'
 import { imageCandidates } from '../../images/resolver'
 import type { Card } from '../../protocol/messages'
@@ -56,6 +56,9 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
             Discord
           </a>
         )}{' '}
+        <a className="button" href={PATREON_URL} target="_blank" rel="noopener noreferrer">
+          Patreon
+        </a>{' '}
         <a className="button" href={COFFEE_URL} target="_blank" rel="noopener noreferrer">
           Buy me a coffee
         </a>

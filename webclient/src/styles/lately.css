@@ -190,18 +190,18 @@
 }
 @media (max-width: 600px) {
   /* the name over its control, which gets the whole width */
-  .basics .slider {
+  :is(.basics, .settings-col) .slider {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 48px 28px;
     gap: 4px 10px;
   }
-  .basics .slider > span {
+  :is(.basics, .settings-col) .slider > span {
     grid-column: 1 / -1;
   }
-  .basics .slider > :is(input, select) {
+  :is(.basics, .settings-col) .slider > :is(input, select) {
     width: 100%;
   }
-  .basics .slider > select {
+  :is(.basics, .settings-col) .slider > select {
     grid-column: 1 / -1;
   }
 }
@@ -455,4 +455,13 @@
 /* while a clip is recorded the replay's own controls are not in the picture */
 .replay-dock.clipping {
   visibility: hidden;
+}
+
+/* the list of tables is wider than a phone: Join and Watch stay in view while the rest scrolls under them */
+@media (max-width: 700px) {
+  .tables tbody td:last-child {
+    position: sticky;
+    right: 0;
+    background: var(--panel, #14120e);
+  }
 }

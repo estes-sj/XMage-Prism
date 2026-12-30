@@ -212,6 +212,56 @@ class MetricsTest {
     }
 
     @Test
+    void theTimeSignedInAddsUpAndIsRankedForAccountsOnly() throws Exception {
+        Metrics.registered("ann");
+        Metrics.seen("ann");
+        Metrics.addTime("ann", 10);
+        Metrics.addTime("ann", 3);
+        Metrics.addTime("bob", 200);
+        com.fasterxml.jackson.databind.node.ObjectNode players = Json.MAPPER.createObjectNode();
+        players.putArray("found").addObject().put("name", "ann").put("registered", true);
+        players.withArray("found").addObject().put("name", "bob").put("registered", false);
+        Analytics.visits(players, List.of("ann", "bob", "never"));
+        assertThat(players.path("onSite").toString()).isEqualTo("[{\"name\":\"bob\",\"minutes\":100,\"last\":\"\"},{\"name\":\"ann\",\"minutes\":6,\"last\":\"2027-01-04\"}]");
+        assertThat(players.path("found").path(0).path("visits").toString()).isEqualTo("{\"first\":\"2027-01-04\",\"last\":\"2027-01-04\",\"minutes\":6.5}");
+        assertThat(players.path("found").path(1).has("visits")).isFalse();
+    }
+
+    private static JsonNode game(String... seats) {
+        com.fasterxml.jackson.databind.node.ObjectNode game = Json.MAPPER.createObjectNode().put("format", "Duel").put("minutes", seats.length);
+        for (String s : seats) game.withArray("seats").addObject().put("kind", s.split(" ")[0]).put("result", s.split(" ")[1]);
+        return game;
+    }
+
+    @Test
+    void aGameIsCompletedOnlyWhenAPersonStayedAndSomebodyWasBeaten() {
+        assertThat(Analytics.end(game("human lost", "mad won"))).isEqualTo("completed");
+        assertThat(Analytics.end(game("human won", "mad conceded"))).isEqualTo("completed");
+        assertThat(Analytics.end(game("human won", "human left", "human lost"))).isEqualTo("completed");
+        assertThat(Analytics.end(game("mad won", "oxide lost"))).isEqualTo("completed");
+        assertThat(Analytics.end(game("human draw", "human draw"))).isEqualTo("completed");
+        // the computers played on alone
+        assertThat(Analytics.end(game("human conceded", "mad won", "mad lost", "mad lost"))).isEqualTo("conceded");
+        assertThat(Analytics.end(game("human won", "human conceded"))).isEqualTo("conceded");
+        assertThat(Analytics.end(game("human timeout", "human conceded", "human won"))).isEqualTo("left");
+        assertThat(Analytics.end(game("human stopped", "mad stopped"))).isEqualTo("stopped");
+        assertThat(Analytics.games(List.of(game("human lost", "mad won"), game("human conceded", "mad won", "mad lost"))).path("formats").toString())
+                .isEqualTo("[{\"format\":\"Duel\",\"games\":2,\"completed\":1,\"minutes\":2.0,\"minutesCutShort\":3.0,\"cutShort\":{\"conceded\":1}}]");
+    }
+
+    @Test
+    void changedSettingsAreCountedOnceForEachPlayerWithoutTheirName() throws Exception {
+        String page = "{\"version\":\"0.10.1\",\"changed\":{\"calm\":\"true\",\"stops.yourTurn.upkeep\":\"true\",\"arena\":\"<b>ann\",\"bad key\":\"1\"}}";
+        List<Metrics.Visitor> online = List.of(new Metrics.Visitor("ann", false, Json.parse(page)),
+                new Metrics.Visitor("bob", false, Json.parse("{\"version\":\"0.10.1\",\"changed\":{}}")), guest("old"));
+        Metrics.tick(online, 0);
+        Metrics.tick(online, 0);
+        JsonNode day = today();
+        assertThat(day.path("settingsTold").path("0.10.1").asInt()).isEqualTo(2);
+        assertThat(day.path("settings").toString()).isEqualTo("{\"0.10.1\":{\"calm\":{\"true\":1},\"stops.yourTurn.upkeep\":{\"true\":1}}}");
+    }
+
+    @Test
     void skippedSongsAreCountedByTheirFileOnly() throws Exception {
         Metrics.songSkipped("bard-jig");
         Metrics.songSkipped("bard-jig");

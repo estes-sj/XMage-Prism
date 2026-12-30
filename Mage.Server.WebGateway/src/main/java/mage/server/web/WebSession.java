@@ -920,7 +920,7 @@ final class WebSession {
             }
             case "analytics": {
                 requireAnswers();
-                ObjectNode sums = Analytics.page(payload.path("days").asInt(7), payload.path("version").asText(""));
+                ObjectNode sums = Analytics.page(payload.path("days").asInt(7), payload.path("version").asText(""), payload.path("find").asText(""));
                 reply(id, p -> p.setAll(sums));
                 break;
             }

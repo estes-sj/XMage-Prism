@@ -14,9 +14,9 @@ test('a thing of the 3D room answers a click, a card does not pass it on', async
   await page.goto('/#/demo/board?noprompt')
   await expect(page.getByTestId('table3d').locator('canvas').first()).toBeVisible({ timeout: 30_000 })
   const fire = () => page.evaluate(() => ((window as unknown as { __table3d?: Probe }).__table3d?.things() ?? []).find((t) => t.kind === 'fire') ?? null)
-  // the room has come and the camera rests
+  // the room has come and the camera rests, to the pixel: a machine without a graphics card draws two frames a second
   let last = ''
-  await expect.poll(async () => { const at = JSON.stringify(await fire()); const still = at !== 'null' && at === last; last = at; return still }, { timeout: 40_000, intervals: [700] }).toBe(true)
+  await expect.poll(async () => { const f = await fire(); const at = f ? `${Math.round(f.x)},${Math.round(f.y)}` : 'null'; const still = at !== 'null' && at === last; last = at; return still }, { timeout: 40_000, intervals: [700] }).toBe(true)
 
   const land = await probe(page, (p) => p.screenOf('table:middle'))
   await page.mouse.click(land!.x, land!.y)

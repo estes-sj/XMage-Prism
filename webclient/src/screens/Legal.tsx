@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { FAN_NOTICE, useContact, useDiscordUrl } from '../lib/useDocs'
 
 /** the day the words below last changed; a change players should hear of also goes into lib/legal.ts */
-const DATE = 'December 28, 2026'
+const DATE = 'December 29, 2026'
 
 /** Who to write to: the server's SERVER_CONTACT, or the Feedback dialog, which a guest can use too. */
 function Contact() {
@@ -85,9 +85,9 @@ const KEPT: [string, string, string][] = [
   ['Your name', 'To show who plays', 'A guest’s: while you are signed in, and in the lists below. An account’s: until you delete it'],
   ['Password, recovery code, “stay signed in”', 'To know it is you. Only hashes are kept, so nobody can read them back', 'Until you delete the account. A saved sign-in ends 30 days after its last use'],
   ['Decks, settings, saved setups, friends, your last 500 games, token pictures', 'So you find them in every browser', 'Until you delete them or the account. Token pictures a guest uploads stay until they are deleted'],
-  ['The day you made your account and the day of your last visit', 'To count how many players come back', 'Until you delete the account'],
+  ['The day you made your account, the day of your last visit and how long you were signed in, in all', 'To count how many players come back and see how the server is used. The people who run the server can see them for each account', 'Until you delete the account'],
   ['Finished games and their replays', 'Everyone signed in can see who played whom, and watch', 'About a week, longer while a player keeps the replay with a star'],
-  ['Match results and counts per name', 'For player statistics. The people who run the server can see how many games each name played', 'An account’s: until you delete it. A guest’s: until you ask us to delete them'],
+  ['Match results and counts per name', 'For player statistics. The people who run the server can see how many games each name played and won, of which type, how long and on which days', 'An account’s: until you delete it. A guest’s: until you ask us to delete them'],
   ['Saved boards of running games', 'To bring a game back after a restart', '30 days'],
   ['Chat', 'To show it to the others. Lines between you and a player go along when one of you reports the other', 'Not saved, except in a report'],
   ['Feedback and reports: your text, pictures, name, IP address and the contact you typed; with feedback also your browser, device, screen size and graphics settings', 'To answer you and to fix things', 'Until you delete the account or ask us to delete them'],
@@ -95,7 +95,7 @@ const KEPT: [string, string, string][] = [
   ['Your IP address', 'To limit wrong passwords and spam, and to check that you are a person', 'In memory while the server runs; saved only with feedback'],
   ['Errors of the page: what broke, the browser and version', 'To fix bugs. No name and no IP address', 'Until newer ones take their place'],
   [
-    'Counts without a name. For each finished game: the day, format, the room or flat background and changes of it, length, and for each seat a person or a computer, commander, colors, bracket and result. For each day: how many players, new accounts, tables, games and errors, how many were here at each hour, and how many play on a touch screen, in 3D, in High detail or with songs, and how often each song was skipped',
+    'Counts without a name. For each finished game: the day, format, the room or flat background and changes of it, length, and for each seat a person or a computer, commander, colors, bracket and result. For each day: how many players, new accounts, tables, games and errors, how many were here at each hour, and how many play on a touch screen, in 3D, in High detail or with songs, how many changed each setting and to what, and how often each song was skipped',
     'To see what people play and what needs fixing',
     'For good. No name or IP address is in them, and a game has its day only, so they stay when you delete the account',
   ],

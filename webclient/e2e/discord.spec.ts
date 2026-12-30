@@ -34,3 +34,20 @@ test('without the setting there is no Discord link', async ({ page }) => {
   await expect(page.getByTestId('feedback')).toBeVisible()
   await expect(page.getByTestId('feedback-discord')).toHaveCount(0)
 })
+
+test('Patreon and Buy me a coffee are on the sign-in page and in About, Patreon also in the menu', async ({ page }) => {
+  const both = async () => {
+    await expect(page.getByRole('link', { name: 'Patreon' })).toHaveAttribute('href', 'https://www.patreon.com/xmageprism')
+    await expect(page.getByRole('link', { name: 'Buy me a coffee' })).toBeVisible()
+  }
+  await page.goto('/')
+  await both()
+  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-login.png` })
+  await login(page, uniqueName('pt'))
+  await page.getByTestId('user-menu').click()
+  await expect(page.getByTestId('patreon-button')).toBeVisible()
+  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-menu.png` })
+  await page.getByRole('menuitem', { name: 'About' }).click()
+  await both()
+  if (process.env.PICTURE) await page.screenshot({ path: `${process.env.PICTURE}-about.png` })
+})

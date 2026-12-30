@@ -539,7 +539,7 @@ test('a locked camera is moved by the view buttons only, and free orbit unlocks 
       const before = last
       last = await eye()
       expect(Math.hypot(...last.map((v, i) => v - before[i]))).toBeLessThan(0.002)
-    }).toPass({ timeout: 40_000, intervals: [900] })
+    }).toPass({ timeout: 40_000, intervals: [2500] }) // the next frame of the opening glide can take over a second
     return last
   }
   const moved = async (act: () => Promise<void>) => {

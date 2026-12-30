@@ -44,12 +44,30 @@ class AnalyticsPlayersTest {
                 table(match(50, 3, "sam", "bob")),
                 table(match(100, 1, "Sam", "Computer*", "Oxide_bot")),
                 table(match(150, 0, "never")),
-                new TableRecord(tourney, 200)), List.of("Sam", "idle"), 100);
+                new TableRecord(tourney, 200)), List.of("Sam", "idle"), 100, "");
         assertThat(lines(players.path("recent"))).containsExactly("bob 2 guest", "cid 2 guest", "Sam 1 account");
         assertThat(lines(players.path("ever"))).containsExactly("bob 5 guest", "Sam 4 account", "cid 2 guest");
         assertThat(players.path("registered").asInt()).isEqualTo(2);
         assertThat(players.path("guests").asInt()).isEqualTo(2);
         assertThat(players.path("recentCount").asInt()).isEqualTo(3);
+    }
+
+    @Test
+    void timeAtTheTableIsRankedAndANameCanBeLookedUp() {
+        long hour = 3_600_000;
+        long day = 24 * hour;
+        TableRecord longOne = new TableRecord(ResultProtos.TableProto.newBuilder().setStartTimeMs(day).setEndTimeMs(day + 2 * hour)
+                .setMatch(ResultProtos.MatchProto.newBuilder().setGames(1).setEndTimeMs(day + 2 * hour).setGameType("Duel")
+                        .addPlayers(ResultProtos.MatchPlayerProto.newBuilder().setName("sam").setHuman(true).setWins(1))).build(), day + 2 * hour);
+        JsonNode players = Analytics.players(List.of(longOne, table(match(3 * day, 2, "SAM", "bob")), table(match(3 * day, 9, "cid"))), List.of("Samantha"), 2 * day, " sam");
+        assertThat(players.path("everLongest").path(0).path("name").asText()).isEqualTo("SAM");
+        assertThat(players.path("everLongest").path(0).path("minutes").asInt()).isEqualTo(120);
+        assertThat(players.path("recentLongest").path(0).path("minutes").asInt()).isZero();
+        assertThat(lines(players.path("found"))).containsExactly("SAM 3 guest", "Samantha 0 account");
+        JsonNode sam = players.path("found").path(0);
+        assertThat(sam.path("first").asText() + " " + sam.path("last").asText() + " " + sam.path("won").asInt()).isEqualTo("1970-01-02 1970-01-04 1");
+        assertThat(sam.path("formats").path("Duel").asInt()).isEqualTo(1);
+        assertThat(players.path("found").path(1).has("first")).isFalse();
     }
 
     @Test
