@@ -104,7 +104,7 @@ export function FeedbackDialog({ onClose, request }: { onClose: () => void; requ
     if ((files?.length ?? 0) > chosen.length) setProblem(`At most ${MAX_IMAGES} pictures.`)
     setBusy(true)
     try {
-      const added = await Promise.all(chosen.map(toPicture))
+      const added = await Promise.all(chosen.map((file) => toPicture(file)))
       setPictures((p) => [...p, ...added])
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e))
