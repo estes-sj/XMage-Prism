@@ -542,6 +542,10 @@ kbd {
 }
 
 /* ---------- on a phone's browser: how to add the site to the home screen, to play without the browser's bars ---------- */
+/* it would lie over the answers of a dialog on a phone */
+body:has(.modal-backdrop) .install-tip {
+  display: none;
+}
 .install-tip {
   position: fixed;
   left: 50%;
