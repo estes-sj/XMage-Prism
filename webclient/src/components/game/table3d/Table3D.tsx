@@ -1222,7 +1222,6 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
 function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged: boolean; fan: boolean }) {
   const fine = useFine()
   const panels = useUi((s) => s.panel3d === 'all')
-  const inRoom = isRoom(useTableArena())
   const tinted = useSettings((s) => s.ui.cardTint)
   const locked = useSettings((s) => s.ui.cameraLock)
   const { orbit, view, setView, toggleOrbit } = useCamera()
@@ -1280,8 +1279,8 @@ function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged
       <button className={`small ${locked ? 'on' : ''}`} aria-pressed={locked} title={locked ? 'The camera is locked; click to move it again' : 'Lock the camera: dragging and scrolling no longer move it, the view buttons still do'} aria-label={fine ? 'Lock the camera' : undefined} onClick={() => useSettings.getState().setUi({ cameraLock: !locked })} data-testid="camera-lock">
         {fine ? <LockIcon /> : 'Lock'}
       </button>
-      {fine && inRoom && (
-        <button className={`small ${tinted ? 'on' : ''}`} aria-pressed={tinted} title={tinted ? "The room's light colors the cards; click for their true colors" : "Cards show their true colors; click for the room's light on them"} aria-label="Room light on the cards" onClick={() => useSettings.getState().setUi({ cardTint: !tinted })} data-testid="tint-toggle">
+      {fine && (
+        <button className={`small ${tinted ? 'on' : ''}`} aria-pressed={tinted} title={tinted ? "The light colors the cards; click for their true colors" : "Cards show their true colors; click for the light of the table on them"} aria-label="Colored light on the cards" onClick={() => useSettings.getState().setUi({ cardTint: !tinted })} data-testid="tint-toggle">
           <LampIcon />
         </button>
       )}
@@ -1488,7 +1487,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
         {!fine && <color attach="background" args={['#0b1210']} />}
         {/* only the dice have lit materials; everything else is flat */}
         {fine ? (
-          <Lamp bounds={bounds} style={tinted || !isRoom(arena) ? style : plain} fight={combat.attackers.size > 0} />
+          <Lamp bounds={bounds} style={tinted ? style : plain} fight={combat.attackers.size > 0} />
         ) : (
           <>
             <ambientLight intensity={1.6} />

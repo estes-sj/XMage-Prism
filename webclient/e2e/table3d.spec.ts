@@ -545,6 +545,27 @@ test('high detail shows the portrait frames of the seats round their portraits',
   await expect.poll(shown, { timeout: 20_000 }).toBe(false)
 })
 
+test('the button for true card colors is on a simple board too, and the cards change with it', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('xmage.force3d', '1') // also without a graphics card
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: true, arena: 'felt' }, engine: {} }))
+  })
+  await page.goto('/#/demo/board?noprompt')
+  await page.waitForFunction(() => !!(window as any).__table3d, null, { timeout: 30_000 })
+  const tint = page.getByTestId('tint-toggle')
+  await expect(tint).toHaveAttribute('aria-pressed', 'false')
+  const drawn = () => page.evaluate(() => (window as any).__table3d.stats().frames as number)
+  await expect(async () => {
+    const before = await drawn()
+    await page.waitForTimeout(700)
+    expect(await drawn()).toBe(before)
+  }).toPass({ timeout: 30_000 })
+  const still = await drawn()
+  await tint.click()
+  await expect(tint).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(drawn).toBeGreaterThan(still)
+})
+
 test('a locked camera is moved by the view buttons only, and free orbit unlocks it', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('xmage.force3d', '1') // also without a graphics card
