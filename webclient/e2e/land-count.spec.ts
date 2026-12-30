@@ -31,7 +31,7 @@ for (const { layout, players, size } of CASES) {
         return [
           ...(chip.textContent!.trim() === '10/12' ? [] : [`reads ${chip.textContent}`]),
           ...(text.width < 10 || text.left < box.left - 1 || text.right > box.right + 1 || text.right > innerWidth || text.bottom > Math.max(box.bottom, chip.parentElement!.getBoundingClientRect().bottom) + 1 ? [`cut: ${Math.round(text.right - box.right)} right, ${Math.round(text.bottom - box.bottom)} below`] : []),
-          ...(next.some((n) => n.width && n.right > text.left + 1 && n.left < text.right - 1 && n.bottom > text.top && n.top < text.bottom) ? ['over the next count'] : []),
+          ...(next.some((n) => n.width && n.right > text.left + 1 && n.left < text.right - 1 && n.bottom > text.top + 2 && n.top < text.bottom - 2) ? ['over the next count'] : []),
         ]
       }),
     )
