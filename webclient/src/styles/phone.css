@@ -1192,7 +1192,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 2px;
+  bottom: 4px; /* clear of the gold line under the one in front */
   max-width: none;
   padding: 0 4px;
   overflow: hidden;

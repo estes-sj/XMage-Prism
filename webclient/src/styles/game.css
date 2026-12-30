@@ -2700,8 +2700,11 @@ button.icon-btn.view-toggle {
   top: 3%;
   right: 3%;
   display: grid;
+  /* a phone's symbol font is taller than the mark: it must not stretch the circle or push the sign off its middle */
+  grid-template: 100% / 100%;
   place-items: center;
   width: clamp(11px, 13%, 17px);
+  min-height: 0;
   aspect-ratio: 1;
   border-radius: 50%;
   border: 1px solid #0b0d10;
@@ -2717,8 +2720,15 @@ button.icon-btn.view-toggle {
 .hl-mark.playable { background: #7be08f; }
 .hl-mark.pay { background: #f1d27a; border-radius: 3px; }
 .hl-mark.pay::before { content: '◆'; translate: 0; font-size: 0.85em; }
-.hl-mark.target { background: #ff9587; }
-.hl-mark.target::before { content: '⌖'; translate: 0; font-size: 1.15em; }
+/* a crosshair, drawn: as a letter it looks different on every phone */
+.hl-mark.target {
+  background:
+    linear-gradient(#0b0d10 0 0) center / 76% 1px no-repeat,
+    linear-gradient(#0b0d10 0 0) center / 1px 76% no-repeat,
+    radial-gradient(circle closest-side, #0000 44%, #0b0d10 50% 58%, #0000 64%),
+    #ff9587;
+}
+.hl-mark.target::before { content: none; }
 .hl-mark.select { background: #f6f1e4; }
 .hl-mark.select::before { content: '✓'; translate: 0; }
 .card-tile:focus-visible .hl-mark::after {

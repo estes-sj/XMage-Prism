@@ -304,6 +304,14 @@ test.describe('on a phone', () => {
     await page.getByTestId('ph-fan').tap()
     await expect(page.getByTestId('hand-window')).toBeVisible()
   })
+  test('the target sign on a card is a circle, whatever font the phone has', async ({ page }) => {
+    await open(page)
+    await prompt(page, 'GAME_TARGET', `event.targets = state.hand.map((c) => c.id); event.message = 'Select a card to discard'`)
+    const mark = page.locator('.ph-fan .hl-mark.target').last()
+    await expect(mark).toBeVisible()
+    const [w, h] = await mark.evaluate((e: HTMLElement) => [e.offsetWidth, e.offsetHeight])
+    expect(h).toBe(w)
+  })
   test('your turn shows on your own bar, also while another player has priority', async ({ page }) => {
     await open(page)
     for (const [width, height] of [[393, 793], [740, 360]]) {
