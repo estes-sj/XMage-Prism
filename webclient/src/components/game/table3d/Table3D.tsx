@@ -1347,7 +1347,8 @@ function ScreenProbe() {
         const box = gl.domElement.getBoundingClientRect()
         const found: { kind: string; x: number; y: number }[] = []
         const holder = scene.getObjectByName('room:things')
-        for (const t of (holder?.userData.pokes as Pokes | undefined)?.things ?? []) {
+        const pokes = holder?.userData.pokes as Pokes | undefined
+        for (const t of pokes ? [...pokes.things, ...pokes.pets] : []) {
           const at = t.sheet ? t.sheet.reduce((a, b) => a.add(b), new Vector3()).divideScalar(4) : t.at.clone()
           const p = at.applyMatrix4(holder!.matrixWorld).project(camera)
           if (p.z < 1) found.push({ kind: t.kind, x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height })
