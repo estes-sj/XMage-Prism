@@ -20,7 +20,7 @@ float h1(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return frac
 float ns(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h1(i), h1(i + vec3(1, 0, 0)), f.x), mix(h1(i + vec3(0, 1, 0)), h1(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h1(i + vec3(0, 0, 1)), h1(i + vec3(1, 0, 1)), f.x), mix(h1(i + vec3(0, 1, 1)), h1(i + 1.), f.x), f.y), f.z); }`
 
 /** `pad`: how far the body reaches beyond its joints */
-export function figure(one: { kind: string; size: number; sound: Creature['sound']; joints: number; pad?: number; body: string; paint: string; life: Creature['life']; starts?: boolean; middle?: number }): Creature {
+export function figure(one: { kind: string; size: number; sound: Creature['sound']; joints: number; pad?: number; body: string; paint: string; life: Creature['life']; starts?: boolean; middle?: Creature['middle'] }): Creature {
   const { joints, pad = 0.075, body, paint, ...rest } = one
   const head = `${TOOLS(joints)}\n${body}`
   return {

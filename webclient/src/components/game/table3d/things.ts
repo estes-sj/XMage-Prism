@@ -232,7 +232,7 @@ export function quill(foot: V, yaw: number, size: number): Creature {
     busy: () => hurry > 0,
   })
   return figure({
-    kind: 'quill', size, sound: 'scribble', joints: 10, pad: 0.13, life,
+    kind: 'quill', size, sound: 'scribble', middle: [0, 0.65, 0], joints: 10, pad: 0.13, life,
     body: `${LOCAL}
 float vane(vec3 p) { vec3 a = mix(J[4], J[3], .35), q = p - a, d = J[5] - a; float h = clamp(dot(q, d) / dot(d, d), 0., 1.); vec3 e = q - d * h, w = normalize(cross(d, J[1] - J[0] + J[2] - J[0])); float wide = .044 * sin(3.14 * pow(h, .7)) + .002, s = dot(e, w); return max(length(e - w * clamp(s, -wide, wide)) - .0022, 0.) * .9; }
 float board(vec3 q) { return box(q + vec3(0, 0, .012), vec3(.17, .16, .011), .005); }
@@ -260,7 +260,7 @@ export function bell(foot: V, size: number): Creature {
   let busy = 0
   const hang = (l: number, a: number): V => [0.24 + Math.sin(a) * l, POST - 0.06 - Math.cos(a) * l, 0]
   return figure({
-    kind: 'bell', size, sound: 'bell', joints: 6, pad: 0.12,
+    kind: 'bell', size, sound: 'bell', joints: 6, pad: 0.12, middle: [0.2, POST - 0.2, 0],
     life: living({
       foot: () => foot, busy: () => busy > 0,
       pose: () => [[-0.24, 0, 0], [0, POST, 0], [0.3, POST, 0], hang(0.02, b.a), hang(0.24, b.a), hang(0.27, b.a * 0.4 + tongue.a)],
@@ -279,7 +279,7 @@ export function lantern(foot: V, size: number): Creature {
   let busy = 0
   const hang = (l: number): V => [Math.sin(s.a) * l, -Math.cos(s.a) * l, 0]
   return figure({
-    kind: 'lantern', size, sound: 'creak', joints: 3, pad: 0.09,
+    kind: 'lantern', size, sound: 'creak', joints: 3, pad: 0.09, middle: [0, -0.2, 0],
     life: living({ foot: () => foot, busy: () => busy > 0, pose: () => [[0, 0, 0], hang(0.12), hang(0.3)], step: (dt) => { busy -= dt; s.step(dt) }, touch: () => { if (busy <= 0) { busy = 2; s.push(2.6) } } }),
     body: `${LOCAL}
 vec3 inside(vec3 p) { vec3 y = normalize(J[1] - J[2]), z = vec3(0, 0, 1), q = p - (J[1] + J[2]) * .5; return vec3(dot(q, cross(y, z)), dot(q, y), q.z); }
@@ -314,7 +314,7 @@ float body(vec3 p) { vec3 q = local(p, J[0], J[1], J[2]), k = local(p, J[3], J[4
 export function sign(foot: V, size: number, random = Math.random): Creature {
   let [clock, stutter, lit, hue] = [9, 30, 1, 0]
   return figure({
-    kind: 'sign', size, sound: 'buzz', joints: 5, pad: 0.06,
+    kind: 'sign', size, sound: 'buzz', middle: [0, 0.45, 0], joints: 5, pad: 0.06,
     life: living({
       foot: () => foot, busy: () => clock < 1.6, eyes: () => lit,
       // the last joint tells the shader which color it is, out of sight in the post
@@ -360,7 +360,7 @@ float body(vec3 p) { return min(min(drum(p - vec3(0, .015, 0), .075, .015, .006)
 export function chair(foot: V, yaw: number, size: number): Creature {
   let [a, v] = [0, 0]
   return figure({
-    kind: 'chair', size, sound: 'whoosh', joints: 5, pad: 0.2,
+    kind: 'chair', size, sound: 'whoosh', middle: [0, 0.5, 0], joints: 5, pad: 0.2,
     life: living({
       foot: () => foot, busy: () => Math.abs(v) > 0.4,
       pose: () => [[0, 0.36, 0], spun([0.2, 0.36, 0], yaw + a), [0, 0.56, 0], [0, 0, 0], spun([-0.17, 0.85, 0], yaw + a)],
@@ -390,7 +390,8 @@ export function coin(mouse: Life, muzzle: () => V, size: number): Creature {
         else if (state === 'lies' && clock > 9) state = 'none'
         else if (state === 'none' && mouse.away()) state = 'held'
       },
-      touch: () => { if (state === 'lies') [state, v, clock] = ['falls', 1.8, 0] },
+      // in its mouth, the click means the mouse
+      touch: () => { if (state === 'held') mouse.touch(); else if (state === 'lies') [state, v, clock] = ['falls', 1.8, 0] },
     }),
     body: `${LOCAL}\nfloat body(vec3 p) { return drum(local(p, J[0], J[1], J[2]), .03, .004, .002); }`,
     paint: `vec3 paint(vec3 p, inout vec3 n, inout float shine, inout vec3 light) { shine = 1.; float r = length(p); return vec3(.85, .55, .14) * (r > .024 && r < .026 ? .5 : 1.); }`,

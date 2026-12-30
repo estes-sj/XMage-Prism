@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { creaturesOf } from './creature'
+import { creaturesOf, middleOf } from './creature'
 import { FIGURES } from './figures'
 import { HAUNTS } from './haunts'
 
@@ -33,4 +33,22 @@ test.each(ROOMS)('everything in %s moves without a jump, and answers a click', (
     expect(answered, one.kind).toBe(true)
     run(20, smooth)
   }
+})
+
+test('a click on the ship’s bell means the bell, not the foot of its post', () => {
+  const bell = creaturesOf('galleon').find((c) => c.kind === 'bell')!
+  const out = new Float32Array(bell.joints * 3)
+  const { foot } = bell.life.joints(out)
+  // its fourth joint is where the bell hangs
+  const hangs = [0, 1, 2].map((i) => foot[i] + out[9 + i] * bell.size)
+  expect(Math.hypot(...middleOf(bell, foot).map((v, i) => v - hangs[i]))).toBeLessThan(0.3)
+})
+
+test('a click on the coin in its mouth startles the mouse', () => {
+  const all = creaturesOf('hoard')
+  const [mouse, coin] = ['mouse', 'coin'].map((kind) => all.find((c) => c.kind === kind)!)
+  for (let i = 0; i < 20000 && mouse.life.away(); i++) all.forEach((c) => c.life.tell(1 / 60))
+  coin.life.touch()
+  for (let i = 0; i < 30; i++) all.forEach((c) => c.life.tell(1 / 60))
+  expect(mouse.life.flees()).toBe(true)
 })
