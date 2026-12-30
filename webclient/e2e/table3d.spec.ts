@@ -627,16 +627,19 @@ test('the setup shows your seat for five seconds, then glides to the view from a
 })
 
 test('on a narrow screen the toys and the camera buttons do not lie on each other', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {
     localStorage.setItem('xmage.force3d', '1')
     localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: false } }))
   })
   await page.goto('/#/demo/board?noprompt')
-  const [toys, camera] = await Promise.all([page.getByTestId('toy-bar'), page.getByRole('toolbar', { name: 'Camera' })].map(async (bar) => {
-    await expect(bar).toBeVisible({ timeout: 20_000 })
-    return (await bar.boundingBox())!
-  }))
-  expect(camera.y).toBeGreaterThanOrEqual(toys.y + toys.height)
-  expect(camera.x).toBeGreaterThanOrEqual(0)
+  for (const [width, height] of [[320, 568], [390, 844], [732, 412], [768, 1024]]) {
+    await page.setViewportSize({ width, height })
+    const [table, toys, camera] = await Promise.all([page.getByTestId('table3d'), page.getByTestId('toy-bar'), page.getByRole('toolbar', { name: 'Camera' })].map(async (bar) => {
+      await expect(bar).toBeVisible({ timeout: 20_000 })
+      return (await bar.boundingBox())!
+    }))
+    expect(camera.y >= toys.y + toys.height || camera.x >= toys.x + toys.width, `${width} px wide`).toBe(true)
+    expect(toys.x + toys.width).toBeLessThanOrEqual(table.x + table.width)
+    expect(camera.x).toBeGreaterThanOrEqual(table.x)
+  }
 })
