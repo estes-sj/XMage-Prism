@@ -100,11 +100,11 @@ const LOOKS = {
       for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 n = vec2(x, y), v = n + .5 + .4 * sin(t * .22 + 6.28 * vec2(h1(g + n), h1(g + n + 31.))) - f; float d = dot(v, v); if (d < a) { b = a; a = d; } else b = min(b, d); }
       float seam = sqrt(b) - sqrt(a), warm = ns(q * .45 + vec2(t * .07, 3.)), skin = fbm(q * 5.);
       hot = exp(-seam * mix(15., 5., warm)) * (.55 + .7 * warm) + .2 * ss(.45, .75, skin * (.6 + warm * .7)) * ss(.5, .1, seam); }
-    hot += .55 * max(0., rings(far, P)) + .8 * struck(P) * exp(-far * far * 3.);
+    hot += .55 * ripples(spot) + .8 * struck(P) * exp(-far * far * 3.);
     c = mix(vec3(1.1, .1, .004), vec3(3.4, 1.25, .2), ss(.35, 1.1, hot)) * hot * e;
 `,
   water: `// light on moving water
-    vec2 q = vec2(u.x * s.z, u.y * 1.6) * 3.2; float a = ns(q + vec2(t * .3, t * .17)), b = ns(q * 1.6 - vec2(t * .24, -t * .2) + 5.); float g = pow(1. - abs(a + b - 1.), 5.); c = col * g * .4 + (col * .8 + .1) * max(0., rings(far, P)); c *= ss(0., .2, min(u.y, 1. - u.y)) * ss(0., .12, min(u.x, 1. - u.x));
+    vec2 q = vec2(u.x * s.z, u.y * 1.6) * 3.2; float a = ns(q + vec2(t * .3, t * .17)), b = ns(q * 1.6 - vec2(t * .24, -t * .2) + 5.); float g = pow(1. - abs(a + b - 1.), 5.); c = col * g * .4 + (col * .8 + .1) * ripples(spot); c *= ss(0., .2, min(u.y, 1. - u.y)) * ss(0., .12, min(u.x, 1. - u.x));
 `,
   shaft: `// shafts of light that slowly turn
     float n = ns(vec2(u.x * 7. + t * .05, t * .04 + r * 9.)) * ns(vec2(u.x * 17. - t * .04, 4. + r)); c = col * pow(n * 1.8, 2.) * ss(1., .1, u.y) * ss(0., .22, min(u.x, 1. - u.x));
@@ -214,7 +214,7 @@ const LOOKS = {
 `,
   koi: `// carp that glide under the water, white with red and black, each on its own round
     float x = (u.x - .5) * s.z, y = .5 - u.y; float edge = ss(1., .8, length(vec2(u.x - .5, u.y - .5) * 2.)); if (edge <= 0.) discard;
-    for (float i = 0.; i < 4.; i++) { float a = h1(vec2(i, 3. + r)), b = h1(vec2(i, 11. + r)), way = a < .5 ? -1. : 1., q = way * (t * (.1 + .07 * b) * s.w + omen.x * .4 + 6.28319 * ss(0., 5., P)) + i * 1.57, ra = .16 + .17 * b; vec2 R = vec2(ra * s.z, ra * .95), m = vec2(cos(q) * R.x, sin(q) * R.y) + vec2(.06 * sin(q * 2. + i), .05 * cos(q * 3.));
+    for (float i = 0.; i < 4.; i++) { float a = h1(vec2(i, 3. + r)), b = h1(vec2(i, 11. + r)), way = a < .5 ? -1. : 1., q = way * (t * (.1 + .07 * b) * s.w + omen.x * .4 + swim) + i * 1.57, ra = .16 + .17 * b; vec2 R = vec2(ra * s.z, ra * .95), m = vec2(cos(q) * R.x, sin(q) * R.y) + vec2(.06 * sin(q * 2. + i), .05 * cos(q * 3.));
       vec2 d = normalize(vec2(-sin(q) * R.x, cos(q) * R.y) * way), e = vec2(x, y) - m; float L = .16 + .06 * a; e = vec2(dot(e, d), dot(e, vec2(-d.y, d.x))) / L; if (abs(e.x) > 1.5 || abs(e.y) > .8) continue;
       float v = .5 - e.x * .5, wag = .16 * sin(v * 4.6 - t * (4. + 2. * a) + i) * v * v; e.y -= wag; float W = .23 * pow(max(0., sin(3.14159 * pow(clamp(v, 0., 1.), .72))), .8) + .012, body = ss(W + .05, W - .03, abs(e.y)) * step(-1.02, e.x) * step(e.x, 1.);
       float tl = clamp((v - .92) / .32, 0., 1.), tail = step(.92, v) * ss(1., .85, tl) * ss(.03 + .3 * tl + .05, .03 + .3 * tl - .02, abs(e.y)) * (.35 + .65 * ss(.02, .2, abs(e.y))), f = v - .36 - .7 * (abs(e.y) - W), fin = ss(.11, .05, abs(f)) * ss(W + .26, W + .1, abs(e.y)) * step(W - .03, abs(e.y));
@@ -334,6 +334,12 @@ vec4 hand(vec2 p, float r, float T) { float up = ss(0., .9, T) * ss(5.2, 4., T),
   vec3 c = mix(vec3(.34, .29, .19), vec3(.95, .88, .68), ss(.25, .7, old)) * (.16 + .95 * lit * lit) * (.62 + .38 * ss(.0, .6, knob)) + col * back * .5; c = mix(vec3(.05, .036, .025), c, ss(.03, .26, p.y + .16 * (old - .5))); float a = ss(.02, .06, p.y); return vec4(c * a, a); }
 `
 
+/** how many clicks in a 3D room go on at once */
+export const POKES = 6
+/** The rings of every click on water or lava that still run: one more click adds its own. `swim`: how much farther the fish are, for being startled. */
+const RIPPLES = `uniform vec4 poke[${POKES}]; uniform float felt[${POKES}], swim;
+float ripples(vec3 at) { float sum = 0.; for (int i = 0; i < ${POKES}; i++) if (felt[i] == 1.) sum += rings(length(at.xz - poke[i].xz), poke[i].w); return max(0., sum); }`
+
 export const KINDS = Object.keys(LOOKS) as Mark['kind'][]
 
 /** The marks' shader for a room with these marks, `solid` for one you can walk round. In w: the place on the quad; in s: kind, seed, width over height, speed. */
@@ -343,10 +349,11 @@ export function markShader(marks: { kind: Mark['kind'] }[], solid = false): stri
   if (has.has('flame')) has.add('fire')
   const looks = (Object.entries(LOOKS) as [Mark['kind'], string][]).filter(([kind]) => has.has(kind))
   return `${LIB} in vec3 w; in vec2 pic; flat in vec4 s; flat in vec3 col; ${solid ? 'in vec3 spot, eye; flat in vec2 since; flat in vec3 tap; ' : ''}out vec4 o;
+${solid ? RIPPLES : 'const float swim = 0.; float ripples(vec3 at) { return 0.; }'}
 ${has.has('ships') ? SHIP : ''}
 ${has.has('hand') ? BONE + HAND : ''}${has.has('stag') ? LIMB + (solid ? STAG_BODY : '') : ''}
 void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c = vec3(0); float al = 0.;
-  float P = ${solid ? 'since.x' : '99.'}, way = ${solid ? 'since.y' : '1.'}, far = ${solid ? 'length(spot.xz - tap.xz)' : '99.'}; // when it was clicked in a 3D room, which way that blows it, and how far from there this is
+  float P = ${solid ? 'since.x' : '99.'}, way = ${solid ? 'since.y' : '1.'}, far = ${solid ? 'length(spot.xz - tap.xz)' : '99.'}; ${solid ? '' : 'vec3 spot = vec3(0);'} // when it was clicked in a 3D room, which way that blows it, and how far from there this is
   vec3 hot = col.r == 1. ? vec3(3.2, 1.9, .7) : col * 1.3; // a flame's own color
   ${looks.map(([kind, look]) => `if (k == ${KINDS.indexOf(kind)}) { ${solid && kind === 'stag' ? STAG_3D : look} }`).join(' else ')}
   if (k < 2 || k == ${KINDS.indexOf('pulse')} || k == ${KINDS.indexOf('spout')}) c *= LIVE;

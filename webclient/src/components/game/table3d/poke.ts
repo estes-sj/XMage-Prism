@@ -1,5 +1,6 @@
 import { type Ray, Vector3, Vector4 } from 'three'
 import type { Mark } from '../arena/live'
+import { POKES } from '../arena/looks'
 import { stirred } from '../arena/stir'
 import type { Touch } from '../../../lib/sound/touch'
 import type { SolidMark } from './solid'
@@ -269,12 +270,12 @@ export function hitBy(ray: Ray, things: Thing[]): { thing: Thing; at: Vector3 } 
   return found && { thing: found, at: best.clone() }
 }
 
-/** how many go on at once */
-export const POKES = 4
 /** seconds after which a thing is at rest again */
 const OVER = 8
 /** kinds whose rings run from where it was clicked, not from their middle */
 const FLAT = new Set<Mark['kind']>(['water', 'koi', 'lava', 'sway'])
+/** kinds whose shader adds up all clicks: one more goes on top of the last, where others start over */
+const ADDS = new Set<Thing['kind']>(['water', 'koi', 'lava', 'turn'])
 
 interface Poke {
   thing: Thing
@@ -298,7 +299,11 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
     poked: { value: Array.from({ length: POKES }, () => new Vector4(-1, 0, 1, 0)) },
     /** 1: water around it feels it too, 2: flames do, 4: a loose thing rocks (its foot, half its width, its height, which way) */
     felt: { value: new Array<number>(POKES).fill(0) },
+    /** how much farther the fish have swum, in radians, for being startled */
+    swim: { value: 0 },
   }
+  // the fish hurry after a click, and calm down; how far they came only ever grows, so they never jump
+  let [hurry, pace, before] = [0, 0, 0]
   /** how hard metal was just struck, 0 to 1 */
   const blow = (now: number) => going.reduce((k, p) => (p.thing.kind === 'smith' || p.thing.kind === 'blow' ? Math.max(k, Math.exp((p.from - now) / 350)) : k), 0)
   return {
@@ -330,8 +335,11 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
       let at = FLAT.has(thing.kind as Mark['kind']) ? hit.at : (thing.around ?? thing.at)
       // a pool sends up the plume that stands nearest
       if (thing.kind === 'lava') at = [...things.filter((t) => t.kind === 'spout')].sort((a, b) => a.at.distanceTo(hit.at) - b.at.distanceTo(hit.at)).find((t) => t.at.distanceTo(hit.at) < 2.4)?.at ?? at
+      if (/water|koi/.test(thing.kind)) hurry = Math.min(2, hurry + 1.5)
       const again = going.findIndex((p) => p.thing === thing)
-      if (again >= 0) going.splice(again, 1)
+      // a wheel that was just given a turn is fast enough
+      if (thing.kind === 'turn' && again >= 0 && now - going[again].from < 1000) return { kind: thing.kind, sound: reach.sound }
+      if (again >= 0 && !ADDS.has(thing.kind)) going.splice(again, 1)
       going.unshift({ thing, at, from: now, way })
       going.length = Math.min(going.length, POKES)
       if (reach.wakes) stirred('slam', now)
@@ -339,6 +347,11 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
     },
     /** Before each picture. */
     tell(now = performance.now()) {
+      const passed = before ? Math.max(0, Math.min(0.1, (now - before) / 1000)) : 0
+      before = now
+      hurry *= Math.exp(-passed / 1.6)
+      pace += (hurry - pace) * Math.min(1, passed * 5)
+      uniforms.swim.value += pace * passed
       for (let i = 0; i < POKES; i++) {
         const p = going[i]
         const age = p ? (now - p.from) / 1000 : 99
@@ -357,7 +370,7 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
         }
         const { span, glow } = REACH[p.thing.kind as Mark['kind']]!
         uniforms.poked.value[i].set(p.thing.seed, span, p.way, glow?.(age) ?? 0)
-        uniforms.felt.value[i] = /water|koi/.test(p.thing.kind) ? 1 : /flame|fire/.test(p.thing.kind) ? 2 : 0
+        uniforms.felt.value[i] = /water|koi|lava/.test(p.thing.kind) ? 1 : /flame|fire/.test(p.thing.kind) ? 2 : 0
       }
     },
   }

@@ -5,6 +5,7 @@ import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DepthTexture, DoubleSide, GLSL3, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, type IUniform, LinearFilter, LinearMipmapLinearFilter,
   Color, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcColorFactor, OrthographicCamera, PerspectiveCamera, RawShaderMaterial, RedFormat, RepeatWrapping, Scene, type Texture, TextureLoader, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
 } from 'three'
+import { POKES } from '../arena/looks'
 import { arenaUrl } from '../../../lib/looks'
 import { askAdvice, foundMs } from '../../../lib/detailAdvice'
 import { markQuads, ROOM_V, roomF, type SolidData, THIN } from './solid'
@@ -160,7 +161,7 @@ vec3 shine(vec3 n, vec3 v, vec3 l, float a, vec3 f0) { vec3 h = normalize(v + l)
 const LIGHT = `#if PASS == 0
   // still water in a light wind: four small waves, as the way their surface faces
   vec2 lap = vec2(0); for (int i = 0; i < 4; i++) { float q = float(i), w = 6. + q * 5.; vec2 way = vec2(cos(q * 2.4 + .6), sin(q * 2.4 + .6)); lap += way * cos(dot(at.xz, way) * w + t * (1.3 + q * .6) + 1.6 * ns(at.xz * .8 + q)) * (.055 - q * .008); }
-  for (int i = 0; i < 4; i++) if (felt[i] == 1.) { vec2 d = at.xz - poke[i].xz; float l = length(d); lap += d / (l + .01) * rings(l, poke[i].w) * .3; } // a click makes rings
+  for (int i = 0; i < ${POKES}; i++) if (felt[i] == 1.) { vec2 d = at.xz - poke[i].xz; float l = length(d); lap += d / (l + .01) * rings(l, poke[i].w) * .3; } // a click makes rings
 #endif
   vec3 mat_ = texture(M3, u).rgb;
 #if PASS == 0

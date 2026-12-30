@@ -1,6 +1,7 @@
 import { Ray, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { canKnock, makePokes, thingOf, thingsOf, type Walls } from './poke'
+import { POKES } from '../arena/looks'
 import type { SolidMark } from './solid'
 
 // in the file's axes, where z is up: a candle at x 2, and a pond around x -3
@@ -47,8 +48,29 @@ test('only the last few clicks count', () => {
   const pokes = makePokes([candle, pond])
   for (let i = 0; i < 9; i++) pokes.touch(look(i % 2 ? 2 : -3, i % 2 ? 1.1 : 0), 0.5, i)
   pokes.tell(10)
-  expect(pokes.uniforms.poke.value.length).toBe(4)
+  expect(pokes.uniforms.poke.value.length).toBe(POKES)
   expect(pokes.last()).toBe('water')
+})
+
+test('a click on a pond adds to the last ones: their rings run on and the fish never jump back', () => {
+  const pokes = makePokes([pond, candle])
+  const { poke, felt, swim } = pokes.uniforms
+  let far = 0
+  for (let now = 1000; now < 4000; now += 16) {
+    if ((now - 1000) % 800 === 0) pokes.touch(look(-3, 0), 0.5, now)
+    pokes.tell(now)
+    expect(swim.value).toBeGreaterThanOrEqual(far)
+    expect(swim.value - far).toBeLessThan(0.05)
+    far = swim.value
+  }
+  expect(far).toBeGreaterThan(1)
+  expect(felt.value.filter((f) => f === 1)).toHaveLength(4)
+  expect(poke.value[0].w).toBeLessThan(poke.value[1].w)
+  // a candle still starts over
+  pokes.touch(look(2, 1.1), 0.5, 4000)
+  pokes.touch(look(2, 1.1), 0.5, 4100)
+  pokes.tell(4200)
+  expect(felt.value.filter((f) => f === 2)).toHaveLength(1)
 })
 
 test('a loose thing rocks on its foot, and hides what stands behind it', () => {
