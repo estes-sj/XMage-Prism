@@ -233,7 +233,7 @@ final class WebSession {
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode", "accountData", "accountDelete",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
             "look", "roomAsk", "roomAnswer", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "songSkipped", "promptAnswered", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "inbox", "inboxRead", "feedbackList", "feedbackAnswer", "analytics", "sealedSets", "sealedOpen",
-            "puzzles", "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
+            "puzzles", "botGame", "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
 
     /**
      * Signs in on another XMage server instead of this one: from then on every call goes there. This server's own session
@@ -1105,6 +1105,19 @@ final class WebSession {
             case "createTable":
                 createTable(id, payload);
                 break;
+            // the running game with bots that keeps this player from a new one; `concede` ends it for them first, `back` sends it again
+            case "botGame": {
+                mage.game.Table table = botGame();
+                if (table != null && payload.path("concede").asBoolean(false)) table = concede(table);
+                // the start, the board and the open question again, as after a lost connection
+                if (table != null && payload.path("back").asBoolean(false)) managers.userManager().getUserByName(userName).ifPresent(mage.server.User::onReconnect);
+                mage.game.Game game = table == null ? null : table.getMatch().getGame();
+                reply(id, p -> {
+                    if (game != null) p.put("gameId", game.getId().toString()).set("others", Json.MAPPER.valueToTree(game.getPlayers().values().stream()
+                            .map(mage.players.Player::getName).filter(n -> !n.equals(userName)).toList()));
+                });
+                break;
+            }
             case "roomUsers": {
                 List<Dto.RoomUser> users = new ArrayList<>();
                 for (mage.view.RoomUsersView view : server.roomGetUsers(mainRoom())) {
@@ -1313,7 +1326,11 @@ final class WebSession {
                 if (!server.tableIsOwner(sessionId, mainRoom(), table)) {
                     throw new IllegalArgumentException("Only the table's owner can start the game.");
                 }
-                if (remote == null) ServerLimits.checkGames(managers, managers.tableManager().getTable(table));
+                if (remote == null) {
+                    mage.game.Table starting = managers.tableManager().getTable(table);
+                    if (starting != null && java.util.Arrays.stream(starting.getSeats()).anyMatch(s -> s.getPlayerType().isAI())) requireNoBotGame();
+                    ServerLimits.checkGames(managers, starting);
+                }
                 boolean ok = server.matchStart(sessionId, mainRoom(), table);
                 reply(id, p -> p.put("started", ok));
                 break;
@@ -1825,6 +1842,35 @@ final class WebSession {
         }));
     }
 
+    /** The table of a running match with computers or bots this player is still in, or null. */
+    private mage.game.Table botGame() {
+        return remote != null ? null : managers.tableManager().getTables().stream().filter(t -> !t.isTournament() && inBotGame(t.getMatch(), userName)).findFirst().orElse(null);
+    }
+
+    static boolean inBotGame(mage.game.match.Match match, String name) {
+        mage.game.Game game = match == null ? null : match.getGame();
+        if (game == null || match.hasEnded()) return false;
+        // between two games of a match nobody is "in" one, but the match goes on
+        return match.getPlayers().stream().anyMatch(p -> p.getName().equals(name) && !p.hasQuit() && (game.hasEnded() || p.getPlayer().isInGame()))
+                && match.getPlayers().stream().anyMatch(p -> !p.getPlayer().isHuman() || BotRegistry.isBotName(p.getName()));
+    }
+
+    /** One game with bots per person: each costs the server as much as several games between people. */
+    private void requireNoBotGame() {
+        if (botGame() != null) throw new IllegalArgumentException("You already have a game with computer players. Go back to it, or concede it first.");
+    }
+
+    /** Leaves the match and waits until the game has taken it in. The table that still holds the player, or null. */
+    private mage.game.Table concede(mage.game.Table table) throws InterruptedException {
+        managers.userManager().getUserByName(userName).ifPresent(u -> managers.tableManager().leaveTable(u.getId(), table.getId()));
+        mage.game.Table still = botGame();
+        for (int i = 0; i < 25 && still != null; i++) {
+            Thread.sleep(200);
+            still = botGame();
+        }
+        return still;
+    }
+
     private UUID createTable(String id, JsonNode payload) throws Exception {
         String gameType = payload.path("gameType").asText("Two Player Duel");
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
@@ -1875,6 +1921,8 @@ final class WebSession {
         if (!BotRegistry.BOTS.free(botKinds)) throw new IllegalArgumentException(NO_BOT);
 
         if (remote == null) {
+            // shortcut: a table still waiting for its bots does not count, so two made in the same moment both start
+            if (!botSeats.isEmpty() || ServerLimits.computers(others.stream()) > 0) requireNoBotGame();
             // shortcut: two tables made in the same instant can both pass, a few over is fine
             ServerLimits.checkComputers(managers, ServerLimits.computers(others.stream()) + botSeats.size());
             ServerLimits.checkGames(managers, null);

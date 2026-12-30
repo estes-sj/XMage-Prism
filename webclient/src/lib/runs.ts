@@ -97,6 +97,8 @@ const size = (text: string) => [...names(text).values()].reduce((a, b) => a + b,
 
 /** Makes the table for the next game of a run; it starts at once, there is only a computer to wait for. */
 export async function playNext(run: Run, deck: string) {
+  // first: going back to the old game must not count it as this one
+  if (!(await useStore.getState().noBotGame())) return
   const big = size(deck) >= 99
   const at = LADDER[Math.min(won(run), LADDER.length - 1)]
   const options: CreateTableOptions = {

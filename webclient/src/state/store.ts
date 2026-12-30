@@ -1,6 +1,6 @@
 import { guestInbox, openGuestInbox } from '../lib/guestInbox'
 import { seatsNow } from '../lib/botSeats'
-import { confirmBox } from '../lib/ask'
+import { choose, confirmBox } from '../lib/ask'
 import { boardSet, usePuzzle } from '../lib/puzzle'
 import { dropOwn, setOwner } from '../lib/ownStorage'
 import { connectionLine } from '../lib/doors'
@@ -306,6 +306,8 @@ interface Store {
   leaveGame: () => void
   /** asks the server for the game again, when the table is slow to come */
   rejoinGame: () => Promise<void>
+  /** asks what to do with a running game with bots; false when no new one may start */
+  noBotGame: () => Promise<boolean>
   sendChat: (message: string) => Promise<void>
   applyEngineSettings: (settings: Settings) => Promise<void>
   loadFixture: (state: Game, prompt: Prompt | null, script?: Script) => void
@@ -1082,6 +1084,25 @@ let reactionKey = 0
     }
   }
 
+  /** One game with bots at a time, the server refuses a second. True when the way is free; going back to the old game gives false. */
+  async function noBotGame() {
+    if (get().remote) return true
+    const { gameId, others } = await client.call<{ gameId?: string; others?: string[] }>('botGame')
+    if (!gameId) return true
+    const what = await choose('You have a game running', `You are still playing against ${new Intl.ListFormat('en').format(others ?? [])}. You can have one game with computer players at a time.`, [
+      { label: 'Concede it and start the new one', value: 'concede', kind: 'danger' },
+      { label: 'Go back to your game', value: 'back', kind: 'primary' },
+    ])
+    if (what === 'concede') {
+      if ((await client.call<{ gameId?: string }>('botGame', { concede: true })).gameId) throw new Error('Your old game has not ended yet. Try again in a moment.')
+      if (get().game?.gameId === gameId) set({ game: null, chat: [] })
+      return true
+    }
+    // the server sends the game again, as after a lost connection
+    if (what === 'back' && get().game?.gameId !== gameId) await client.call('botGame', { back: true })
+    return false
+  }
+
   /** the seats to play with: when too few of the bots are free it asks to take the computer there, and a no gives null */
   async function freeSeats(seats: NonNullable<CreateTableOptions['seats']>) {
     await get().refreshLobby()
@@ -1091,6 +1112,7 @@ let reactionKey = 0
   }
 
   return {
+    noBotGame,
     status: 'idle',
     reconnecting: false,
     retry: null,
@@ -1314,6 +1336,7 @@ let reactionKey = 0
     /** a refusal is thrown, the lobby shows it next to the button */
     async createTable(options, going) {
       let seats = options.seats
+      if (seats?.some((s) => s !== 'HUMAN') && !(await noBotGame())) return false
       if (seats?.some((s) => (typeof s === 'string' ? s : s.type).startsWith('BOT:'))) {
         const now = await freeSeats(seats)
         if (!now) return false
@@ -1347,7 +1370,13 @@ let reactionKey = 0
       try {
         const again = { tableId, deckText: get().deckText, arena: change.arena }
         // the seats come back, and no table is made, when too few of its bots are free
-        const { seats } = await client.call<{ seats?: NonNullable<CreateTableOptions['seats']> }>('rematch', again)
+        const ask = () => client.call<{ seats?: NonNullable<CreateTableOptions['seats']> }>('rematch', again)
+        const made = await ask().catch(async (e: Error) => {
+          if (!e.message.startsWith('You already have a game')) throw e
+          return (await noBotGame()) ? ask() : null
+        })
+        if (!made) return
+        const { seats } = made
         if (seats) {
           const now = await freeSeats(seats)
           if (!now) return
