@@ -1087,8 +1087,29 @@
 .phone:has(.opening) .prompt-title {
   display: none;
 }
+/* with little room or large text the cards scroll, so the answers stay in sight */
+.phone .opening {
+  grid-template-rows: minmax(0, 1fr);
+}
 .phone .opening-box {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
   padding: 14px 12px;
+}
+.phone .opening-box h2 {
+  font-size: 23px;
+}
+.phone .opening-box > * {
+  flex: none;
+}
+.phone .opening-box > .opening-cards {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.phone .opening-answers button {
+  min-width: 0;
 }
 
 /* ---------- the fan: press to read, push up to play (PhoneFan) ---------- */
