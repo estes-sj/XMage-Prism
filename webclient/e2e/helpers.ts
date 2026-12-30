@@ -1,8 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+let named = Math.floor(Math.random() * 36)
 export function uniqueName(prefix: string): string {
-  // the time in it keeps two tests apart: a name reused while its earlier game still runs joins that game
-  return `${prefix}${(Date.now() % 1679616).toString(36)}${Math.floor(Math.random() * 36).toString(36)}`
+  // the time in it keeps two tests apart: a name reused while its earlier game still runs joins that game.
+  // the count keeps two names of one moment apart: a random letter gave both players of a test the same name now and then
+  return `${prefix}${(Date.now() % 1679616).toString(36)}${(named++ % 36).toString(36)}`
 }
 
 export async function login(page: Page, name: string) {
