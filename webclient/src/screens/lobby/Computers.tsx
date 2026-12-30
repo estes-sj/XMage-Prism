@@ -67,7 +67,7 @@ export async function makeBotDeck(deckType: string, source: 'random' | 'precon',
   return (await useStore.getState().rpc<{ deck: BotDeck }>('botDeck', { deckType, source, bracket, colors, deckText: useStore.getState().deckText })).deck
 }
 
-export const botSummary = (d: BotDeck) => `${d.name}, bracket ${bracketName(d.bracket.bracket)}`
+export const botSummary = (d: BotDeck, bracket = true) => (bracket ? `${d.name}, bracket ${bracketName(d.bracket.bracket)}` : d.name)
 
 /** The bracket the server reads from a deck's list, asked again when the list changes; null until it answers. */
 export function useDeckBracket(deck: { main: DeckEntry[]; sideboard: DeckEntry[] } | null): Bracket | null {
@@ -112,7 +112,7 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
     setBusy(i)
     try {
       const d = await makeBotDeck(deckType, r.deck === 'random' ? 'random' : 'precon', r.bracket, r.colors)
-      change(i, { text: d.text, summary: botSummary(d) })
+      change(i, { text: d.text, summary: botSummary(d, commander) })
       setViewing({ name: d.name, main: d.main, side: d.sideboard })
     } catch (e) {
       onProblem(e instanceof Error ? e.message : String(e))
@@ -144,7 +144,7 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
               rule(i, deck === 'saved' && first ? { deck, text: first.text, summary: first.name } : { deck })
             }}
           >
-            {commander && <option value="precon">A precon</option>}
+            <option value="precon">{commander ? 'A precon' : 'A ready-made deck'}</option>
             <option value="random">A random deck</option>
             <option value="same">The same deck as mine</option>
             <option value="generated">I pick the colors and size</option>
@@ -162,13 +162,13 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
               {r.text ? 'Generate another…' : 'Choose colors and options…'}
             </button>
           )}
-          {commander && (r.deck === 'precon' || r.deck === 'random') && (
+          {(r.deck === 'precon' || r.deck === 'random') && (
             <>
-              <select aria-label={`Computer ${i + 1} bracket`} value={r.bracket} onChange={(e) => rule(i, { bracket: Number(e.target.value) })}>
+              {commander && <select aria-label={`Computer ${i + 1} bracket`} value={r.bracket} onChange={(e) => rule(i, { bracket: Number(e.target.value) })}>
                 {BRACKETS.map((b) => (
                   <option key={b.value} value={b.value}>{b.label}</option>
                 ))}
-              </select>
+              </select>}
               <ColorPips label={`Computer ${i + 1} colors, none for any`} colors={r.colors} onChange={(colors) => rule(i, { colors })} />
               <button className="small" disabled={busy !== null} onClick={() => void look(i)}>
                 {busy === i ? 'Making…' : r.text ? 'Another' : 'Look'}

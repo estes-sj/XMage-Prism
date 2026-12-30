@@ -13,9 +13,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -52,6 +55,8 @@ final class BotDecks {
     private static volatile List<Precon> precons;
 
     private static volatile List<Starter> starters;
+
+    private static final Map<String, List<Starter>> READY = new ConcurrentHashMap<>();
 
     /** A 60 card deck for new players: `face` is the card that stands for it. */
     record Starter(String name, String face, String colors, DeckCardLists lists) {
@@ -107,6 +112,45 @@ final class BotDecks {
         }
         logger.info("60 card decks: " + out.size() + " loaded, " + skipped + " skipped");
         return Collections.unmodifiableList(out);
+    }
+
+    /** The lists of ready-decks.txt as they are written, by format and name; nothing checked yet. */
+    static Map<String, Map<String, String>> readyLists() {
+        Map<String, Map<String, String>> out = new LinkedHashMap<>();
+        try (java.io.InputStream in = BotDecks.class.getResourceAsStream("/ready-decks.txt")) {
+            for (String block : ("\n" + new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).split("\n== ")) {
+                String[] parts = block.split("\n", 2);
+                String[] head = parts[0].split(" \\| ");
+                if (head.length == 2) out.computeIfAbsent(head[0], f -> new LinkedHashMap<>()).put(head[1], parts[1].strip().replaceAll("\\s*[;\n]\\s*", "\n"));
+            }
+        } catch (java.io.IOException e) {
+            logger.warn("reading the ready-made decks failed", e);
+        }
+        return out;
+    }
+
+    /** The ready-made decks a format's rules take: its own ones, for Freeform the simple duel decks, else any that is legal. */
+    static List<Starter> ready(String deckType) {
+        return READY.computeIfAbsent(deckType, type -> {
+            if (type.contains("Freeform") && !starters().isEmpty()) return starters();
+            Map<String, Map<String, String>> all = readyLists();
+            // the Legacy decks are the strong ones among all that Vintage takes
+            Map<String, String> own = all.get(type.substring(type.indexOf(" - ") + 3).replace("Vintage", "Legacy"));
+            List<Starter> out = new ArrayList<>();
+            for (Map<String, String> decks : own != null ? List.of(own) : all.values()) {
+                decks.forEach((name, text) -> {
+                    try {
+                        DeckCardLists lists = DeckSupport.parse(text, "", new ArrayList<>());
+                        List<String> problems = new ArrayList<>();
+                        if (DeckSupport.validate(lists, type, problems)) out.add(new Starter(name, "", identity(infos(lists.getCards())), lists));
+                        else if (own != null) logger.warn("ready-made deck " + name + " is not legal for " + type + ": " + problems);
+                    } catch (Exception e) {
+                        logger.warn("ready-made deck " + name + " did not load", e);
+                    }
+                });
+            }
+            return Collections.unmodifiableList(out);
+        });
     }
 
     private static List<Precon> load() {
@@ -167,8 +211,15 @@ final class BotDecks {
         // the ready-made decks and the brackets are for 100 cards from all of Magic
         if (!deckType.contains("Commander") || deckType.contains("Penny Dreadful")) {
             try {
+                List<Starter> pool = !"precon".equals(source) || deckType.contains("Momir") ? List.of()
+                        : ready(deckType).stream().filter(s -> wanted.isEmpty() || sameColors(s.colors(), wanted)).collect(Collectors.toList());
+                if (!pool.isEmpty()) {
+                    Starter s = pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+                    ImageProxy.warm(s.lists());
+                    return new Made(s.lists(), s.name(), Brackets.classify(Deck.load(s.lists(), false, false)));
+                }
                 DeckCardLists lists = WebSession.randomDeck(deckType, wanted);
-                return new Made(lists, "Random deck", Brackets.classify(Deck.load(lists, false, false)));
+                return new Made(lists, deckType.contains("Momir") ? "Basic lands" : "Random deck", Brackets.classify(Deck.load(lists, false, false)));
             } catch (mage.game.GameException | java.io.IOException e) {
                 throw new IllegalStateException("The random deck did not load.", e);
             }
@@ -181,7 +232,7 @@ final class BotDecks {
             List<Precon> pool = precons();
             List<Precon> exact = pool.stream().filter(p -> fits(p, bracket, wanted)).collect(Collectors.toList());
             List<Precon> colored = pool.stream().filter(p -> wanted.isEmpty() || sameColors(p.identity(), wanted)).collect(Collectors.toList());
-            // rules that ban a card of every precon (Sol Ring in Duel Commander) get a random deck after three tries
+            // a precon the rules refuse, say for its commander, gives way to a random deck after three tries
             boolean precon = "precon".equals(source) && attempt < 3;
             if (precon && !exact.isEmpty()) {
                 Precon p = exact.get(rnd.nextInt(exact.size()));
@@ -199,6 +250,7 @@ final class BotDecks {
             }
             DeckCardLists lists = bracket == 0 ? base : tune(base, bracket);
             if (lists == null) continue;
+            if (precon) lists = withoutBanned(lists, deckType);
             if (lists != base && !name.contains("(tuned)") && !names(lists).equals(names(base))) name += " (tuned)";
             try {
                 Brackets.Result result = Brackets.classify(Deck.load(lists, false, false));
@@ -283,6 +335,21 @@ final class BotDecks {
         }
         Collections.shuffle(fit, ThreadLocalRandom.current());
         return fit.subList(0, Math.min(count, fit.size()));
+    }
+
+    /** The deck with a basic land for every card the format bans, such as the Sol Ring of every precon in Duel Commander. */
+    private static DeckCardLists withoutBanned(DeckCardLists lists, String deckType) {
+        List<String> problems = new ArrayList<>();
+        if (DeckSupport.validate(lists, deckType, problems)) return lists;
+        String identity = identity(infos(lists.getSideboard()));
+        DeckCardLists out = new DeckCardLists();
+        out.setSideboard(lists.getSideboard());
+        out.setCards(lists.getCards().stream().map(e -> {
+            if (!problems.contains(e.getCardName() + ": Banned")) return e;
+            CardInfo land = basic(identity, ThreadLocalRandom.current());
+            return new DeckCardInfo(land.getName(), land.getCardNumber(), land.getSetCode(), e.getAmount());
+        }).collect(Collectors.toList()));
+        return out;
     }
 
     private static CardInfo basic(String identity, ThreadLocalRandom rnd) {

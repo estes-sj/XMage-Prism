@@ -2695,12 +2695,45 @@ kbd {
   outline: 2px solid var(--acc-hi, var(--gold));
   outline-offset: 1px;
 }
+/* what the picked game is, its players and a deck to start with */
 .ready-deck {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 10px 18px;
   margin-top: 12px;
+}
+.ready-deck p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.ready-deck p b {
+  color: var(--text);
+  margin-right: 4px;
+}
+.rd-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rd-pick > .muted {
+  margin-right: 2px;
+}
+.rd-pick button.small.on {
+  border-color: var(--acc-hi);
+  color: var(--acc-hi);
+}
+.format-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex-basis: 100%;
+}
+.format-group > .muted {
+  flex-basis: 100%;
 }
 .ready-deck .bot-colors {
   gap: 6px;
@@ -2711,6 +2744,17 @@ kbd {
 }
 .ready-deck .bot-colors button:not(.on) {
   opacity: 0.55;
+}
+@media (pointer: coarse) {
+  .setups.formats button,
+  .ready-deck button.small {
+    min-height: 34px;
+    min-width: 34px;
+  }
+  .ready-deck .bot-colors button {
+    width: 32px;
+    height: 32px;
+  }
 }
 .bot-summary {
   flex-basis: 100%;

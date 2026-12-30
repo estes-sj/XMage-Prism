@@ -51,4 +51,18 @@ class DeckForTypeTest {
         assertThat(WebSession.momirLands("UBG")).isEqualTo("20 Island\n20 Swamp\n20 Forest");
         assertThat(WebSession.momirLands("R")).isEqualTo("60 Mountain");
     }
+
+    @Test
+    void everyReadyMadeDeckHas60CardsAndNoDoubleInASingletonFormat() {
+        var lists = BotDecks.readyLists();
+        assertThat(lists).containsKeys("Standard", "Modern", "Pioneer", "Pauper", "Legacy", "Premodern", "Brawl", "Oathbreaker");
+        lists.forEach((format, decks) -> decks.forEach((name, text) -> {
+            var lines = text.lines().map(l -> l.replaceFirst("^SB: ", "")).toList();
+            assertThat(lines).as(name).allMatch(l -> l.matches("\\d+ .+")).doesNotHaveDuplicates();
+            assertThat(lines.stream().mapToInt(l -> Integer.parseInt(l.split(" ")[0])).sum()).as(format + " " + name).isEqualTo(60);
+            if (format.equals("Brawl") || format.equals("Oathbreaker")) {
+                assertThat(lines).as(name).allMatch(l -> l.startsWith("1 ") || l.matches("\\d+ (Plains|Island|Swamp|Mountain|Forest)"));
+            }
+        }));
+    }
 }

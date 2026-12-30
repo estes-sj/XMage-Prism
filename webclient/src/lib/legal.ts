@@ -2,8 +2,8 @@ import { create } from 'zustand'
 
 /** The last change to the Terms or Privacy page that players should hear of, and what it was. A typo needs no new one, only DATE in Legal.tsx. */
 export const LEGAL_CHANGE = {
-  id: '2026-12-29',
-  date: 'December 29, 2026',
+  id: '2026-12-30',
+  date: 'December 30, 2026',
   what: 'Our Privacy page',
   href: '#/privacy',
   items: [

@@ -29,21 +29,23 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.10.1',
-    date: '2026-12-29',
+    date: '2026-12-30',
     highlights: [
       { title: 'Click the fire', text: 'It is blown aside, throws sparks and flares up. Candles, ponds, gears, crystals and the bard answer too.', image: 'roomfire.webp' },
       { title: 'Every room hides something', text: 'At the 3D table with High detail on, click around the room and see what moves.', image: 'roomhand.webp' },
       { title: 'Your gauntlet is yours', text: 'Runs and solved puzzles belong to your account, also when you share a browser.', image: 'gauntlet.webp' },
     ],
     summary: [
+      { title: 'Every format, with a deck', text: 'Brawl, Momir Basic, Standard, Modern and eleven more are one click away in the lobby. Each comes with a ready-made deck for you and for the computers.' },
       { title: 'Rooms that answer', text: 'In the 3D rooms, a click on a thing makes it move and sound: fires flare, water makes rings, a ghost rises, a vase rocks.' },
       { title: 'Challenges', text: 'Your gauntlet, your sealed and draft runs and your solved puzzles are kept apart for each account.' },
     ],
     items: [
       feature('Things in the 3D rooms answer a click, each with its own sound: fires flare up, candles nearly go out, ponds make rings, gears spin, the bard strums, and loose things such as vases and chests rock. Needs High detail and animations'),
       feature('If your settings are from before High detail, the lobby asks once whether you want it, where your device is fast enough. You can look at an example table first'),
-      feature('More formats have a button in the lobby, under the four large ones: Brawl for two or four, Momir Basic, Standard and Modern, and behind “More…” Pioneer, Pauper, Legacy, Vintage, Historic, Duel Commander, Penny Dreadful Commander, Tiny Leaders and Canadian Highlander'),
-      feature('No deck for a format yet? Its button gives you a ready-made one, legal for that format, in the colors you pick. For Momir Basic that is 60 basic lands. A deck of your own stays until you ask for another'),
+      feature('Fifteen more formats have a button in the lobby, under the four large ones. Brawl, Momir Basic, Standard, Modern and Pauper show at once, and behind “More…” are Pioneer, Historic, Premodern, Legacy, Vintage, Oathbreaker, Duel Commander, Tiny Leaders, Penny Dreadful Commander and Canadian Highlander. Each says in a line what it is, and most can be played by two, three or four'),
+      feature('No deck for a format yet? Its button gives you a ready-made one, legal for that format, in the colors you pick: 43 new decks from Elves to Goblins, and more on “Another ready-made deck”. For Momir Basic it is 60 basic lands. A deck of your own stays until you ask for another'),
+      feature('Computers play a ready-made deck too in the formats without a precon, so games are more even than against a random one. “A random deck” is still there under Edit'),
       feature('The Privacy page changed: the server now keeps how long an account was signed in, as one total, and counts without names which settings players change. The lobby tells you what is new'),
       feature('XMage Prism is on Patreon, for anyone who wants to support the server. The game stays free and the same for everyone. The link is in the menu under your name, on the sign-in page and in About, next to Buy me a coffee'),
       fix('On a phone, the target sign on a card is a round crosshair again, not a squeezed one, and the gold line under an opponent no longer runs through the name'),
@@ -69,7 +71,7 @@ export const CHANGES: Version[] = [
       fix('The gauntlet, sealed and draft runs, and your solved puzzles belong to your account: another account in the same browser no longer sees them. A guest who creates an account takes them along'),
       fix('On a tablet held upright with the Compact layout, the answer buttons ran off the right edge. They are under the prompt now.'),
       fix('Where a board is low (five or six players on a laptop, or a split you dragged), players\' plates lay over each other or went under the prompt. They are smaller there and show whole.'),
-      fix('A computer with a random deck works in every format but Oathbreaker now. In Standard, Modern, Pioneer, Pauper, Brawl and many others the table was refused, because its deck was not legal there.'),
+      fix('A computer with a random deck works in every format now. In Standard, Modern, Pioneer, Pauper, Brawl and many others the table was refused, because its deck was not legal there.'),
     ],
   },
   {

@@ -20,6 +20,7 @@ what the skill changes.
 | Choice | What the computer plays |
 |---|---|
 | A precon | One of upstream XMage's Commander precons, tuned to the bracket (Commander games only) |
+| A ready-made deck | In every other format: one of the lists in `ready-decks.txt` (Standard, Modern, Pioneer, Pauper, Legacy, Premodern, Brawl, Oathbreaker), a Duel Deck in Freeform, basic lands in Momir Basic. Vintage takes the Legacy decks. A format without a list, such as Tiny Leaders, gets a random deck |
 | A random deck | A deck made from the card pool, also tuned to the bracket in Commander. In the Highlander formats it is singleton, with 100 cards (60 in the Australian one) |
 | A random deck, I pick the colors | The deck generator: colors, 40, 60 or 100 cards, singleton and more. In a computer's own row it is called **I pick the colors and size**, see [Decks](Guide-Decks#the-generator) |
 | The same deck as mine | A copy of your deck |

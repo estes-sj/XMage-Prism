@@ -2285,7 +2285,10 @@ final class WebSession {
             return lists;
         }
         if ("sealed".equals(source)) return Sealed.build(Sealed.open(seat.path("set").asText("")));
-        if (!isCommanderType(deckType)) return randomDeck(deckType);
+        // the brackets are for Commander decks: the other formats have their own ready-made ones
+        if (!isCommanderType(deckType) || deckType.contains("Brawl") || deckType.contains("Oathbreaker")) {
+            return BotDecks.make(deckType, source, 0, seat.path("colors").asText("")).lists();
+        }
         int bracket = seat.path("bracket").asInt(0);
         if (bracket < 0) bracket = Brackets.classify(mage.cards.decks.Deck.load(mine, false, false)).bracket();
         bracket = TableBrackets.forComputer(allowed, bracket);
@@ -2322,11 +2325,14 @@ final class WebSession {
     static DeckCardLists randomDeck(String deckType, String colors) throws java.io.IOException {
         // Momir Basic is played with these and nothing else
         if (deckType.contains("Momir")) return DeckSupport.parse(momirLands(colors), "", new ArrayList<>());
+        // no generator for a planeswalker with its signature spell: a ready-made one, with one of the colours
+        if (deckType.contains("Oathbreaker")) {
+            List<BotDecks.Starter> made = BotDecks.ready(deckType).stream().filter(s -> colors.isEmpty() || s.colors().chars().anyMatch(c -> colors.indexOf(c) >= 0)).toList();
+            if (!made.isEmpty()) return made.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(made.size())).lists();
+        }
         Dto.GenOptions options = randomOptions(deckType, colors);
         Set<String> refused = new HashSet<>();
-        // no generator for a planeswalker with its signature spell
-        int tries = deckType.contains("Oathbreaker") ? 0 : 5;
-        for (int attempt = 0; attempt < tries; attempt++) {
+        for (int attempt = 0; attempt < 5; attempt++) {
             Dto.GeneratedDeck made = RandomDeck.generate(options, refused);
             DeckCardLists lists = DeckSupport.fromEntries(made.main(), made.sideboard());
             List<String> problems = new ArrayList<>();
