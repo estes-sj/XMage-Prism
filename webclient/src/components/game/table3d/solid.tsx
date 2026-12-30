@@ -271,6 +271,8 @@ export function swayOf(marks: SolidMark[], place: ArrayLike<number>, index: Arra
     const wide = len(side) / 2
     const [S, U] = [side.map((v) => v / wide / 2) as P3, up.map((v) => v / tall) as P3]
     const N: P3 = [S[1] * U[2] - S[2] * U[1], S[2] * U[0] - S[0] * U[2], S[0] * U[1] - S[1] * U[0]]
+    // into the room, where a gust may lift it: behind it is a wall
+    if (N[0] * foot[0] + N[2] * foot[2] > 0) N.forEach((v, k) => (N[k] = -v))
     return { foot, tall, wide, S, U, N, pace: m.speed ?? 1 }
   })
   // a tentacle: a slow wave runs along it, wider toward its tip
@@ -296,13 +298,28 @@ export function swayOf(marks: SolidMark[], place: ArrayLike<number>, index: Arra
     return along
   }
   // whole things only: a plank it lies on reaches farther than it, and stays where it is
-  const root = curls.length ? joined(place, index) : null
+  const hangs = all.some((s) => s.U[1] < -0.5)
+  const root = curls.length || hangs ? joined(place, index) : null
   const stays = curls.map((c) => {
     const off = new Set<number>()
     for (let i = 0; root && i < n; i++) {
       here.set(...spot(i))
       if (alongOf(c) < 0) off.add(root(i))
     }
+    return off
+  })
+  // the wall behind a hanging cloth reaches past it, a jar before it is thicker: both stay too
+  const walls = all.map((s) => {
+    const off = new Set<number>()
+    const deep = new Map<number, [number, number]>()
+    for (let i = 0; root && s.U[1] < -0.5 && i < n; i++) {
+      const d = sub(spot(i), s.foot)
+      const [out, r] = [dot(d, s.N), root(i)]
+      const [from, to] = deep.get(r) ?? [out, out]
+      deep.set(r, [Math.min(from, out), Math.max(to, out)])
+      if (Math.max(Math.abs(dot(d, s.S)), Math.abs(out)) > s.wide + 0.9 || dot(d, s.U) > s.tall + 0.9) off.add(r)
+    }
+    for (const [r, [from, to]] of deep) if (to - from > 0.35) off.add(r)
     return off
   })
   for (let i = 0; i < n; i++) {
@@ -323,11 +340,12 @@ export function swayOf(marks: SolidMark[], place: ArrayLike<number>, index: Arra
     if (!taken) all.forEach((s, j) => {
       const d = sub(p, s.foot)
       const h = dot(d, s.U) / s.tall
-      if (h < 0.02 || h > 1.25) return
+      if (h < 0.02 || h > 1.25 || (walls[j].size && walls[j].has(root!(i)))) return
       const w = ease(1.15, 0.85, Math.abs(dot(d, s.S)) / s.wide) * ease(0.75, 0.5, Math.abs(dot(d, s.N)) / s.wide) * h * h * Math.min(s.wide, 1.3)
       if (!w || w <= Math.hypot(A[i * 4], A[i * 4 + 1], A[i * 4 + 2]) / 0.13) return
       A.set([...s.S.map((v) => v * w * 0.13), h * 2.2 + j * 1.9], i * 4)
-      B.set([...s.N.map((v) => v * w * 0.09), s.pace], i * 4)
+      // what grows bends along its own plane: a rune on the stone behind it must not sink in
+      B.set([...s.N.map((v) => v * w * (s.U[1] < -0.5 ? 0.09 : 0.02)), s.pace], i * 4)
     })
   }
   return [A, B]
@@ -453,13 +471,13 @@ void forge() { if (abs(limb) < .5 || rig[0] == 0.) return; bool armed = limb > 0
   rotate(p.yz, pose[0] * w, vec2(.04, 1)); rotate(p.xy, pose[1] * w, vec2(0, .04)); p.z -= pose[2] * (armed ? 1. : smoothstep(.3, 1., z)); if (!armed) p.y -= pose[2] * 1.1 * smoothstep(.1, .55, z) * smoothstep(1., .6, z);
   at = arm[0] + X * p.x + Y * p.y * length(X) + Z * p.z; }
 // a sleeper's flank swells as it breathes: foot, top, one end
-void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9) + 1.8 * omen.x); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; } // deep when it wakes
+void nap() { float sigh = 0.; for (int i = 0; i < ${POKES}; i++) if (distance(poke[i].xyz, bard[0]) < 1.5) sigh = max(sigh, pow(sin(min(poke[i].w, 6.) * 2.2), 2.) * exp(-poke[i].w * .5)); vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9) + 3.2 * max(omen.x, sigh * 1.6)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; } // deep when it wakes, and a few heavy breaths after a click
 // rings around a crystal, which a click spins faster for whole rounds; a page rises from the right, falls to the left and begins again under the next one; without a turn the axis is nought
 void turning() { if (dot(turnB.xyz, turnB.xyz) < .5) return; float a = t * turnA.w; for (int i = 0; i < ${POKES}; i++) if (distance(poke[i].xyz, turnA.xyz) < .05) a += 12.5664 * (1. - pow(1. - clamp(poke[i].w / 4., 0., 1.), 2.5)); if (turnB.w > .5) a = mix(-.8, 2.35, smoothstep(.45, .95, fract(a + turnA.x * .37)));
   vec3 d = at - turnA.xyz, n = turnB.xyz; at = turnA.xyz + d * cos(a) + cross(n, d) * sin(a) + n * dot(n, d) * (1. - cos(a)); }
 void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelViewMatrix * vec4(lo + piece.xyz * size, 1.)).z : -1.; turning();
   if (swayB.w > 0.) { float b = t * swayB.w + swayA.w; at += (swayA.xyz * sin(b) + swayB.xyz * sin(b * .73 + 1.)) * (1. + .9 * omen.x);
-    for (int i = 0; i < ${POKES}; i++) { float P = poke[i].w; if (P < 6.) at += (swayB.xyz * 5. + swayA.xyz * poked[i].z * 3.) * sin(P * 6.) * exp(-P * 1.) * smoothstep(poked[i].y * 1.6, poked[i].y * .5, distance(was, poke[i].xyz)) * step(1., poked[i].y) * step(felt[i], 3.); } }
+    for (int i = 0; i < ${POKES}; i++) { float P = poke[i].w; if (P < 6.) { vec3 out_ = swayB.xyz * 1.6, along = swayA.xyz * poked[i].z; float wave = sin(P * 5.); at += (out_ * wave * wave + along * wave * .6) * clamp(.4 / max(length(out_ + along), 1e-4), 3., 14.) * exp(-P * .8) * smoothstep(poked[i].y * 1.6, poked[i].y * .5, distance(was, poke[i].xyz)) * step(1., poked[i].y) * step(felt[i], 3.); } } }
   // a loose thing that was knocked rocks on its foot, and what stands on it goes along
   for (int i = 0; i < ${POKES}; i++) { float P = poke[i].w; if (felt[i] != 4. || P > 3. || piece.w < .5) continue; vec3 m = lo + piece.xyz * size - poke[i].xyz; if (max(abs(m.x), abs(m.z)) > poked[i].x * 1.02 || m.y < -.03 || m.y > poked[i].y + .3) continue;
     float a = .24 / (.6 + poked[i].y) * exp(-P * 2.2) * sin(P * 11.), c = cos(a), n = sin(a); vec3 d = at - poke[i].xyz; d.xy = vec2(d.x * c + d.y * n * poked[i].z, d.y * c - d.x * n * poked[i].z); d.yz = vec2(d.y - d.z * n * .6, d.z - d.y * n * .6); d.y += abs(n) * poked[i].x * .9; at = poke[i].xyz + d; }
@@ -573,7 +591,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
     if (e.type !== 'click' || !here.current) return
     const { raycaster, pointer, camera } = get()
     raycaster.setFromCamera(pointer, camera)
-    const hit = made.pokes.touch(raycaster.ray.clone().applyMatrix4(here.current.matrixWorld.clone().invert()), (made.uniforms.reach.value * 0.55) / scale)
+    const hit = made.pokes.touch(raycaster.ray.clone().applyMatrix4(here.current.matrixWorld.clone().invert()), (made.uniforms.reach.value * 0.55) / scale, performance.now(), table)
     if (hit?.sound) playRoom(hit.sound, (rate) => touch(hit.sound!, rate), panAt(e.clientX))
     if (hit) invalidate()
   }

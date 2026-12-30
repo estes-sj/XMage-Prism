@@ -90,7 +90,7 @@ const LOOKS = {
     float n = fbm(vec2(u.x * 2.2 - t * .035, u.y * 2.6) + r * 9.); vec2 m = u - vec2(.754, .317); /* where the picture has its moon */ c = col * ss(.5, .42, length(u - .5)) * (.3 * exp(-length(m) * 6.) + .5 * ss(.42, .75, n) * exp(-length(m) * 2.6)) * (1. + 2.5 * struck(P));
 `,
   pulse: `// something that glows and breathes
-    vec2 p = u * 2. - 1.; float b = .55 + .45 * sin(t * s.w + r * 6.28) + 2.2 * struck(P); c = col * exp(-dot(p, p) * 3.2) * b * ss(1., .7, max(abs(p.x), abs(p.y)));
+    vec2 p = u * 2. - 1.; float b = .55 + .45 * sin(t * s.w + r * 6.28) + (3.4 + sin(P * 11.)) * struck(P * .7); c = col * exp(-dot(p, p) * 3.2) * b * ss(1., .7, max(abs(p.x), abs(p.y)));
 `,
   lava: `// lava. A fall: streaks that run down. A pool: plates of dark crust that drift, with the glow in the seams between them
     float e = ss(0., .05, min(u.y, 1. - u.y)) * ss(0., .05, min(u.x, 1. - u.x)), hot;
@@ -100,7 +100,10 @@ const LOOKS = {
       for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 n = vec2(x, y), v = n + .5 + .4 * sin(t * .22 + 6.28 * vec2(h1(g + n), h1(g + n + 31.))) - f; float d = dot(v, v); if (d < a) { b = a; a = d; } else b = min(b, d); }
       float seam = sqrt(b) - sqrt(a), warm = ns(q * .45 + vec2(t * .07, 3.)), skin = fbm(q * 5.);
       hot = exp(-seam * mix(15., 5., warm)) * (.55 + .7 * warm) + .2 * ss(.45, .75, skin * (.6 + warm * .7)) * ss(.5, .1, seam); }
-    hot += .55 * ripples(spot) + .8 * struck(P) * exp(-far * far * 3.);
+    // a bubble swells under the skin where it was clicked, dark on top and hot at its foot, and bursts into a ring
+    float R = .42 * ss(0., .6, P), up = ss(R, R * .82, far) * step(P, .66), gone = P - .66;
+    hot = mix(hot, .18 + 1.5 * pow(min(1., far / max(R, .01)), 5.), up * .9) + .75 * ripples(spot) + .8 * struck(P * .6) * exp(-far * far * 1.6)
+      + (gone > 0. ? 1.8 * exp(-pow((far - .3 - gone * .9) * 8., 2.)) * exp(-gone * 2.4) : 0.);
     c = mix(vec3(1.1, .1, .004), vec3(3.4, 1.25, .2), ss(.35, 1.1, hot)) * hot * e;
 `,
   water: `// light on moving water
@@ -267,8 +270,8 @@ const LOOKS = {
     float mist = ss(.42, .75, fbm(vec2(u.x * s.z * 1.3 - t * .02, u.y * 3.) + 4.)), rim = ss(0., .08, min(u.x, 1. - u.x)) * ss(0., .06, min(u.y, 1. - u.y)); c *= (1. - .5 * mist) * rim; al *= (1. - .5 * mist) * rim;
 `,
   steam: `// a valve lets go: steam shoots up and rolls away; all of them after a great hit
-    vec2 p = vec2((u.x - .5) * s.z, 1. - u.y); float w = t * .11 * s.w + r * 7., f = fract(w) / .34, k = max(step(f, 1.) * step(.35, h1(vec2(floor(w), r))) * ss(0., .08, f) * ss(1., .55, f), max(omen.x, ss(0., .1, P) * ss(2.6, 1., P))), head = max(min(1.2, f * 2.6), max(omen.x, step(P, 2.6) * ss(0., .5, P)) * 1.2);
-    float W = .03 + .3 * p.y * p.y + .1 * p.y, n = fbm(vec2(p.x * 6. / (.4 + p.y), p.y * 4.5 - t * 2.6) + 1.3 * fbm(vec2(p.x * 4., p.y * 3. - t * 1.7) + r * 5.)); float m = exp(-p.x * p.x / (W * W)) * ss(.0, .04, p.y) * ss(head, head - .3, p.y) * ss(1., .45, p.y) * ss(.22, .7, n + .35 * ss(.3, 0., p.y)) * k; m *= ss(0., .1, min(u.x, 1. - u.x)); c = col * m * (.55 + .6 * n); al = .6 * m;
+    vec2 p = vec2((u.x - .5) * s.z, 1. - u.y); float w = t * .11 * s.w + r * 7., f = fract(w) / .34, k = max(step(f, 1.) * step(.35, h1(vec2(floor(w), r))) * ss(0., .08, f) * ss(1., .55, f), max(omen.x, 2.4 * ss(0., .1, P) * ss(3., .8, P))), head = max(min(1.2, f * 2.6), max(omen.x, step(P, 2.6) * ss(0., .5, P)) * 1.2);
+    float W = (.03 + .3 * p.y * p.y + .1 * p.y) * (1. + .7 * ss(0., .3, P) * ss(3., 1., P)), n = fbm(vec2(p.x * 6. / (.4 + p.y), p.y * 4.5 - t * 2.6) + 1.3 * fbm(vec2(p.x * 4., p.y * 3. - t * 1.7) + r * 5.)); float m = exp(-p.x * p.x / (W * W)) * ss(.0, .04, p.y) * ss(head, head - .3, p.y) * ss(1., .45, p.y) * ss(.22, .7, n + .35 * ss(.3, 0., p.y)) * k; m *= ss(0., .1, min(u.x, 1. - u.x)); c = col * m * (.55 + .6 * n); al = .6 * m;
 `,
   stag: `// a stag of light steps out between the trees, looks about and is gone
     float w = t * .026 * s.w + r, f = fract(w), a = floor(w), way = h1(vec2(a, 2.)) < .5 ? -1. : 1.; if (f > .56) discard; float e = f / .56, goes = ss(.0, .42, e) * .5 + ss(.6, 1., e) * .5, walks = ss(0., .06, e) * ss(.46, .4, e) + ss(.58, .66, e), ph = goes * 34., looks = ss(.42, .5, e) * ss(.62, .56, e);

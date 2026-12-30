@@ -3,6 +3,7 @@ import type { Mark } from '../arena/live'
 import { POKES } from '../arena/looks'
 import { stirred } from '../arena/stir'
 import type { Touch } from '../../../lib/sound/touch'
+import { type Flyer, flying } from './flyers'
 import type { SolidMark } from './solid'
 
 /*
@@ -20,7 +21,7 @@ const REACH: Partial<Record<Mark['kind'], Reach>> = {
   koi: { span: 3, sound: 'plop' },
   lava: { span: 2.4, sound: 'blub', glow: blown(0, 0.8, 0.1) },
   spout: { span: 2.4, sound: 'blub', glow: blown(0, 0.8, 0.4) },
-  sway: { span: 1, sound: 'cloth' },
+  sway: { span: 1.4, sound: 'cloth' },
   curl: { span: 2.5, sound: 'creak' },
   turn: { span: 0.1, sound: 'hum' },
   crystal: { span: 0.1, sound: 'chime' },
@@ -44,6 +45,8 @@ const REACH: Partial<Record<Mark['kind'], Reach>> = {
   swing: { span: 0.1, sound: 'clang', wakes: true },
   blow: { span: 0.1, sound: 'clang' },
   bard: { span: 0.1, sound: 'strum' },
+  bats: { span: 0.1, sound: 'cloth' },
+  books: { span: 0.1, sound: 'cloth' },
 }
 
 /** what a loose thing sounds like when it is knocked: wood, unless the room is of something else */
@@ -288,6 +291,7 @@ interface Poke {
 /** The clicks of one room, and what its shaders need to know of them. */
 export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
   const things = thingsOf(marks)
+  const flyers = (['bats', 'books'] as const).filter((k) => marks.some((m) => m.kind === k))
   const going: Poke[] = []
   // people sit all around, behind everything else: whoever looks up at them means them
   const crowd: Thing | null = marks.some((m) => m.kind === 'crowd') ? { kind: 'crowd', seed: -1, at: new Vector3() } : null
@@ -299,11 +303,14 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
     poked: { value: Array.from({ length: POKES }, () => new Vector4(-1, 0, 1, 0)) },
     /** 1: water around it feels it too, 2: flames do, 4: a loose thing rocks (its foot, half its width, its height, which way) */
     felt: { value: new Array<number>(POKES).fill(0) },
+    /** the seconds the flyers hurried ahead, how high they were scared, which was clicked and how far it has rolled over (flyers.tsx) */
+    fled: { value: new Vector4(0, 0, -1, 0) },
     /** how much farther the fish have swum, in radians, for being startled */
     swim: { value: 0 },
   }
   // the fish hurry after a click, and calm down; how far they came only ever grows, so they never jump
   let [hurry, pace, before] = [0, 0, 0]
+  let fright = { from: -Infinity, who: -1 }
   /** how hard metal was just struck, 0 to 1 */
   const blow = (now: number) => going.reduce((k, p) => (p.thing.kind === 'smith' || p.thing.kind === 'blow' ? Math.max(k, Math.exp((p.from - now) / 350)) : k), 0)
   return {
@@ -317,10 +324,16 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
     },
     last: () => going[0]?.thing.kind ?? null,
     uniforms,
-    /** Something in the room is clicked; says what, for its sound. */
-    touch(ray: Ray, from = 0.5, now = performance.now()): { kind: Thing['kind']; sound?: Touch } | null {
+    /** Something in the room is clicked; says what, for its sound. `table`: half its width, its back and its front. What the ground has there is pressed flat under the cards. */
+    touch(ray: Ray, from = 0.5, now = performance.now(), table: P3 = [0, 0, 0]): { kind: Thing['kind']; sound?: Touch } | null {
+      const under = (p: Vector3) => p.y < 1 && Math.abs(p.x) < table[0] && p.z > table[1] && p.z < table[2]
       const wall = walls && wallAt(ray, walls, from)
-      const met = hitBy(ray, things)
+      if (wall?.loose && under(wall.loose.foot)) return null
+      const { fled } = uniforms
+      const airborne = flyers.flatMap((kind: Flyer) => flying(kind, now / 1000 + fled.value.x, fled.value.y).map((p, n): Thing => ({ kind, seed: -2 - n, at: new Vector3(...p), ball: 0.75 })))
+        // shortcut: flyers.tsx hides those near the camera by their depth, which a ray does not know: near the edge of the screen a visible one may not answer
+        .filter((f) => f.at.distanceTo(ray.origin) > from * 1.3)
+      const met = hitBy(ray, [...things.filter((t) => !under(t.at)), ...airborne])
       const way = ray.direction.x < 0 ? -1 : 1
       const hit = met && met.at.distanceTo(ray.origin) < (wall?.far ?? Infinity) + 1.2 ? met : wall?.loose ? null : stands(ray)
       if (!hit) {
@@ -335,6 +348,7 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
       let at = FLAT.has(thing.kind as Mark['kind']) ? hit.at : (thing.around ?? thing.at)
       // a pool sends up the plume that stands nearest
       if (thing.kind === 'lava') at = [...things.filter((t) => t.kind === 'spout')].sort((a, b) => a.at.distanceTo(hit.at) - b.at.distanceTo(hit.at)).find((t) => t.at.distanceTo(hit.at) < 2.4)?.at ?? at
+      if (thing.seed <= -2) fright = { from: now, who: -2 - thing.seed }
       if (/water|koi/.test(thing.kind)) hurry = Math.min(2, hurry + 1.5)
       const again = going.findIndex((p) => p.thing === thing)
       // a wheel that was just given a turn is fast enough
@@ -352,6 +366,10 @@ export function makePokes(marks: SolidMark[], walls?: Walls, arena = '') {
       hurry *= Math.exp(-passed / 1.6)
       pace += (hurry - pace) * Math.min(1, passed * 5)
       uniforms.swim.value += pace * passed
+      const scared = (now - fright.from) / 1000
+      const high = ease(0, 0.6, scared) * ease(5, 2, scared)
+      const { fled } = uniforms
+      fled.value.set(fled.value.x + 1.5 * high * passed, 1.1 * high, fright.who, 2 * Math.PI * ease(0, 1.1, scared))
       for (let i = 0; i < POKES; i++) {
         const p = going[i]
         const age = p ? (now - p.from) / 1000 : 99

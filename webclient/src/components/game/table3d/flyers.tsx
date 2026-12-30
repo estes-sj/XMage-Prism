@@ -11,6 +11,19 @@ const COUNT = { bats: 8, books: 5 }
 const WRIST = 0.38
 const mix = (a: number, b: number, k: number) => a + (b - a) * k
 
+const book = (kind: Flyer) => kind === 'books'
+/** a number of its own for each flyer, 0 to 1 */
+const own = (n: number) => (n * 0.618 + 0.13) % 1
+/** Where each of them is, in the room's axes, as VERTEX has it: `t` with the seconds they hurried ahead, `high` how far they were scared up. */
+export function flying(kind: Flyer, t: number, high = 0): [number, number, number][] {
+  return Array.from({ length: COUNT[kind] }, (_, n) => {
+    const r = own(n)
+    const a = t * (book(kind) ? 0.13 : 0.3) + n * (book(kind) ? 1.257 : 0.52) + r * 0.4
+    const w = 1 + 0.07 * Math.sin(a * 2.7 + r * 40) + 0.05 * Math.sin(a * 4.3 + n)
+    return [Math.cos(a) * 8.5 * w, 2.5 + 0.6 * Math.sin(a * 3.1 + r * 20) + 0.5 * r + high, 0.7 + Math.sin(a) * 6.2 * w]
+  })
+}
+
 /** A bat's wing at `s` of its length: its front edge, and the back edge with an arch from finger to finger. */
 export function wingAt(s: number): [number, number] {
   const front = s < WRIST ? mix(-0.1, -0.34, s / WRIST) : mix(-0.34, 0.14, ((s - WRIST) / (1 - WRIST)) ** 1.35)
@@ -48,7 +61,7 @@ export function flock(kind: Flyer) {
       strip(6, 1, () => [-0.62, 0.62])
       strip(6, 2, () => [-0.56, 0.56], 0.05, 0.92)
     }
-    for (let i = from; i < part.length; i++) who.push(n, (n * 0.618 + 0.13) % 1)
+    for (let i = from; i < part.length; i++) who.push(n, own(n))
   }
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3))
@@ -57,14 +70,15 @@ export function flock(kind: Flyer) {
   return g
 }
 
-const VERTEX = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform float t, reach, book;
+const VERTEX = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform float t, reach, book; uniform vec4 fled; // the seconds they hurried ahead, how high they were scared, who was clicked and how far it has rolled over
 in vec3 position; in float part; in vec2 who; out vec3 own, seen; flat out float of; flat out float r;
 // around the table: its sides, the far wall, and behind your seat
 vec3 path(float at) { float a = at * (book > .5 ? .13 : .3) + who.x * (book > .5 ? 1.257 : .52) + who.y * .4, w = 1. + .07 * sin(a * 2.7 + who.y * 40.) + .05 * sin(a * 4.3 + who.x);
-  return vec3(cos(a) * 8.5 * w, 2.5 + .6 * sin(a * 3.1 + who.y * 20.) + .5 * who.y, .7 + sin(a) * 6.2 * w); }
+  return vec3(cos(a) * 8.5 * w, 2.5 + .6 * sin(a * 3.1 + who.y * 20.) + .5 * who.y + fled.y, .7 + sin(a) * 6.2 * w); }
 void main() { own = position; of = part; r = who.y;
-  vec3 P = path(t), next = path(t + .12), then = path(t + .24), f = normalize(next - P), up = normalize(vec3(0, 1, 0) + (then - 2. * next + P) * (book > .5 ? 30. : 22.)), side = normalize(cross(f, up)); up = cross(side, f);
-  float beat = t * (book > .5 ? 5. + 2. * r : 15. + 5. * r) + r * 40., s = abs(position.x); vec3 p = position;
+  float now = t + fled.x; vec3 P = path(now), next = path(now + .12), then = path(now + .24), f = normalize(next - P), up = normalize(vec3(0, 1, 0) + (then - 2. * next + P) * (book > .5 ? 30. : 22.)), side = normalize(cross(f, up)); up = cross(side, f);
+  if (abs(who.x - fled.z) < .5) { float c = cos(fled.w), s = sin(fled.w); vec3 was = side; side = side * c + up * s; up = up * c - was * s; }
+  float beat = now * (book > .5 ? 5. + 2. * r : 15. + 5. * r) + r * 40., s = abs(position.x); vec3 p = position;
   if (part > .5) {
     float rest = book > .5 ? 1. : .35 + .65 * smoothstep(-.5, .1, sin(t * .9 + r * 30.)); // a bat glides now and then
     float a = (book > .5 ? .35 + .55 * sin(beat) : .12 + .8 * sin(beat) * rest), bend = book > .5 ? 0. : (.5 * sin(beat - 1.1) - .2) * rest, fold = 1. - (book > .5 ? 0. : .2 * max(0., cos(beat)) * rest);
@@ -89,7 +103,7 @@ export function Flyers({ kind, uniforms }: { kind: Flyer; /** the room's own: it
   const made = useMemo(
     () => ({
       flock: flock(kind),
-      look: new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { t: uniforms.t, dim: uniforms.dim, reach: uniforms.reach, book: { value: kind === 'books' ? 1 : 0 } } }),
+      look: new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { t: uniforms.t, dim: uniforms.dim, reach: uniforms.reach, fled: uniforms.fled, book: { value: kind === 'books' ? 1 : 0 } } }),
     }),
     [kind, uniforms],
   )

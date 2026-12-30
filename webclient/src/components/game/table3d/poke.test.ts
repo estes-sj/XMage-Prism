@@ -1,5 +1,6 @@
 import { Ray, Vector3 } from 'three'
 import { expect, test } from 'vitest'
+import { flying } from './flyers'
 import { canKnock, makePokes, thingOf, thingsOf, type Walls } from './poke'
 import { POKES } from '../arena/looks'
 import type { SolidMark } from './solid'
@@ -120,4 +121,28 @@ test('mist over the ground and light on a whole floor are no things', () => {
   const sheet = (kind: string, wide: number, deep: number) => ({ kind, at: [[0, 0, 0], [wide, 0, 0], [wide, deep, 0], [0, deep, 0]] }) as unknown as SolidMark
   expect(thingsOf([sheet('pulse', 6.4, 2), sheet('water', 18, 11), sheet('bloom', 3, 3)])).toEqual([])
   expect(thingsOf([sheet('pulse', 2, 2), sheet('water', 3, 7)]).map((t) => t.kind)).toEqual(['pulse', 'water'])
+})
+
+test('a bat that is clicked rolls over, and the whole flock hurries on without a jump', () => {
+  const pokes = makePokes([{ kind: 'bats', at: [] } as unknown as SolidMark])
+  const { fled } = pokes.uniforms
+  const at = new Vector3(...flying('bats', 1)[3])
+  const from = at.clone().add(new Vector3(0, 3, 5))
+  expect(pokes.touch(new Ray(from, at.clone().sub(from).normalize()), 0.5, 1000)?.kind).toBe('bats')
+  let far = 0
+  for (let now = 1000; now < 8000; now += 16) {
+    pokes.tell(now)
+    expect(fled.value.x - far).toBeGreaterThanOrEqual(0)
+    expect(fled.value.x - far).toBeLessThan(0.05)
+    far = fled.value.x
+  }
+  expect(fled.value.z).toBe(3)
+  expect(far).toBeGreaterThan(3)
+  expect(fled.value.y).toBe(0)
+})
+
+test('what lies flat under the cards does not answer', () => {
+  const pokes = makePokes([pond])
+  expect(pokes.touch(look(-3, 0), 0.5, 0, [5, -3, 3])).toBeNull()
+  expect(pokes.touch(look(-3, 0), 0.5, 0, [2, -3, 3])?.kind).toBe('water')
 })

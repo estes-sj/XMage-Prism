@@ -55,6 +55,19 @@ test('a banner moves at its lower edge, not where it hangs, and the wall beside 
   expect(swayOf([], [0, 0, 0], [], [0, 0, 0], [1, 1, 1])).toBeNull()
 })
 
+test('a gust lifts a hanging cloth into the room, and leaves the wall behind it and the jar before it alone', () => {
+  // a cloth one meter wide, the wall behind it, and a jar half a meter deep
+  const at = (x: number, y: number, z: number) => [x, y, z].map((v) => Math.round(v * 6553.5))
+  const cloth = [at(4, 3, 1), at(5, 3, 1), at(4.5, 1, 1)]
+  const wall = [at(0, 0, 0.95), at(10, 0, 0.95), at(4.5, 1.2, 0.95)]
+  const jar = [at(4.4, 1.1, 1), at(4.6, 1.1, 1.5), at(4.5, 1.5, 1.2)]
+  const index = Array.from({ length: 9 }, (_, i) => i)
+  const [, out] = swayOf([{ kind: 'sway', at: [[-1, 4, 3], [0, 4, 3], [0, 4, 1], [-1, 4, 1]] }], [...cloth, ...wall, ...jar].flat(), index, [-5, 0, -5], [10, 10, 10])!
+  const moves = Array.from({ length: 9 }, (_, i) => Math.hypot(...out.slice(i * 4, i * 4 + 3)) > 0)
+  expect(moves).toEqual([false, false, true, false, false, false, false, false, false])
+  expect(out[2 * 4 + 2]).toBeGreaterThan(0)
+})
+
 test('no comment in the shader of a room swallows what plays the bard, wakes the dragon and swings the hammer', () => {
   const main = ROOM_V.replace(/\/\/.*/g, '').split('void main()')[1]
   for (const f of ['turning()', 'nap()', 'sleep()', 'play()', 'swing()']) expect(main).toContain(f)
