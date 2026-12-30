@@ -504,6 +504,8 @@ final class WebSession {
                     p.put("pass", pass);
                     p.put("signInToken", signInToken);
                 });
+                // the engine has one seat per name: the page that had it would wait for ever, and its clicks would be lost
+                if (ok && !bot) endOthers(user, 4002, "Went on in another tab or browser");
                 break;
             }
             case "register": {
@@ -2589,9 +2591,14 @@ final class WebSession {
 
     /** A new password must also shut out whoever signed in with the old one: their other connections of the name end. */
     private void signOutOthers(String user) {
+        endOthers(user, 4001, "Signed out from another browser");
+    }
+
+    /** The page tells the player why by the code, see store.ts. */
+    private void endOthers(String user, int code, String why) {
         for (WebSession s : WebGateway.sessions.values()) {
             if (s != this && s.remote == null && user.equals(s.userName)) {
-                s.ws.closeSession(4001, "Signed out from another browser");
+                s.ws.closeSession(code, why);
             }
         }
     }

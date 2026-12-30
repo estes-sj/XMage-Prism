@@ -369,6 +369,7 @@ function dropPassIfRefused(e: unknown) {
   return false
 }
 /** Says how to carry on after a restart, so it stays until the player closes it. */
+export const MOVED = 'You went on in another tab or browser. Sign in again to play here instead.'
 export const NO_RECONNECT = 'Could not reconnect to the server. Reload the page to try again.'
 export const GAME_GONE = 'The server restarted and this game is gone. Start a new game with the same players, then use Game, Load a saved board to carry on.'
 /** a chat line only this player sees */
@@ -541,6 +542,11 @@ let reactionKey = 0
       if (code === 4001 && !signedOut) {
         get().disconnect()
         return set({ error: 'You were signed out from another browser. Sign in again to go on here.' })
+      }
+      // the same name signed in elsewhere: coming back by itself would take the game away from there again
+      if (code === 4002 && !signedOut) {
+        signedOut = true
+        return set({ error: MOVED })
       }
       if (status === 'closed' && !signedOut && !get().reconnecting) void reconnect()
     },
