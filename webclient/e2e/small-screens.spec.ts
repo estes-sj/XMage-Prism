@@ -79,7 +79,7 @@ test('a hand left raised in the last game does not cover the question about the 
   await page.evaluate(() => {
     const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
     const game = store.getState().game
-    store.setState({ game: { ...game, prompt: { type: 'GAME_ASK', event: { message: 'Keep?', options: { 'UI.left.btn.text': 'Mulligan', 'UI.right.btn.text': 'Keep' } } } } })
+    store.setState({ game: { ...game, gameId: 'the next one', prompt: { type: 'GAME_ASK', event: { message: 'Keep?', options: { 'UI.left.btn.text': 'Mulligan', 'UI.right.btn.text': 'Keep' } } } } })
   })
   await expect(page.getByTestId('opening-hand').getByRole('button').first()).toBeVisible()
   await expect(page.getByTestId('hand-window')).toHaveCount(0)

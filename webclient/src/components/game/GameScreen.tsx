@@ -95,7 +95,8 @@ export function GameScreen() {
   const setHandHidden = useUi((s) => s.setHandHidden)
   // a hand put away belongs to this game, the next game may have a player of the same name
   const gameId = game?.gameId
-  useEffect(() => useUi.setState({ hiddenHands: [] }), [gameId])
+  // a window of the last game would lie over the first question of the new one
+  useEffect(() => useUi.setState({ hiddenHands: [], handWindow: 0, zone: null }), [gameId])
   const [shooting, setShooting] = useState(false)
   const [boardList, setBoardList] = useState(false)
   const shoot = async () => {
