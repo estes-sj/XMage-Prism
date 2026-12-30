@@ -1,5 +1,5 @@
 diff --git a/Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java b/Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java
-index 0be83adf62..7bc86950db 100644
+index 0be83ad..4550645 100644
 --- a/Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java
 +++ b/Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java
 @@ -71,6 +71,14 @@ public class GameSessionWatcher {
@@ -17,3 +17,34 @@ index 0be83adf62..7bc86950db 100644
      public void update() {
          if (!killed) {
              userManager.getUser(userId).ifPresent(user -> user.fireCallback(new ClientCallback(ClientCallbackMethod.GAME_UPDATE, game.getId(), getGameView())));
+@@ -78,24 +86,16 @@ public class GameSessionWatcher {
+ 
+     }
+ 
+-    public void inform(final String message) {
+-        inform(message, true);
+-    }
+-
+     /**
++     * Waits in the queue for flushCallbacks, see GameController.informOthers
++     *
++     * @param view    fork: built by the caller, getGameView would build it a second time on the game thread
+      * @param message additional text to show in feedback panel after update the battlefield
+-     * @param sendNow send it or wait next tick, e.g. fill and flush, see GameController.startGame as example
+      */
+-    public void inform(final String message, boolean sendNow) {
++    public void inform(GameView view, String message) {
+         if (!killed) {
+-            userManager.getUser(userId).ifPresent(user -> {
+-                ClientCallback call = new ClientCallback(ClientCallbackMethod.GAME_UPDATE_AND_INFORM, game.getId(), new GameClientMessage(getGameView(), null, message));
+-                if (sendNow) {
+-                    user.fireCallback(call);
+-                } else {
+-                    user.addCallback(call);
+-                }
+-            });
++            userManager.getUser(userId).ifPresent(user -> user.addCallback(
++                    new ClientCallback(ClientCallbackMethod.GAME_UPDATE_AND_INFORM, game.getId(), new GameClientMessage(view, null, message))));
+         }
+     }
+ 

@@ -1,0 +1,77 @@
+package mage.server.web;
+
+import mage.ObjectColor;
+import mage.filter.FilterMana;
+import mage.interfaces.callback.ClientCallback;
+import mage.interfaces.callback.ClientCallbackMethod;
+import mage.util.ManaUtil;
+import mage.view.GameClientMessage;
+import org.junit.jupiter.api.Test;
+
+import java.io.ObjectStreamClass;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** What the server makes of a callback's data before it waits in the session's queue, and the colors in each card of a game view. */
+class CallbackPackTest {
+
+    private static ClientCallback callback(Object data) {
+        return new ClientCallback(ClientCallbackMethod.GAME_UPDATE, UUID.randomUUID(), data);
+    }
+
+    @Test
+    void aRemoteClientGetsZippedDataThatTheGameCanNotChange() {
+        List<String> live = new ArrayList<>(List.of("a"));
+        ClientCallback call = callback(live);
+        call.pack(null);
+        live.add("b");
+        assertThatThrownBy(call::getData).isInstanceOf(IllegalStateException.class);
+        call.decompressData();
+        assertThat(call.getData()).isEqualTo(List.of("a"));
+    }
+
+    @Test
+    void aLocalReaderIsAskedOnceAndLeavesTheRestZipped() {
+        ClientCallback read = callback("view");
+        read.pack((method, id, data) -> method + " " + data);
+        read.pack((method, id, data) -> "again");
+        assertThat(read.getData()).isEqualTo("GAME_UPDATE view");
+
+        for (ClientCallback.LocalReader reader : List.<ClientCallback.LocalReader>of((m, i, d) -> null, (m, i, d) -> {
+            throw new IllegalStateException("a fault must not reach the game");
+        })) {
+            ClientCallback left = callback("view");
+            left.pack(reader);
+            left.decompressData();
+            assertThat(left.getData()).isEqualTo("view");
+        }
+    }
+
+    @Test
+    void messagesThatCanPileUpAndDataWithoutAViewStayZipped() {
+        WebCallbackHandler handler = new WebCallbackHandler(call -> { });
+        GameClientMessage noView = new GameClientMessage(null, null, "text");
+        assertThat(handler.read(ClientCallbackMethod.GAME_INFORM_PERSONAL, null, noView)).isNull();
+        assertThat(handler.read(ClientCallbackMethod.GAME_ASK, null, noView)).isNull();
+    }
+
+    /** Other XMage servers and the original client have the class without a number of its own. */
+    @Test
+    void theCallbackKeepsUpstreamsSerialNumber() {
+        assertThat(ObjectStreamClass.lookup(ClientCallback.class).getSerialVersionUID()).isEqualTo(7535595468072591350L);
+    }
+
+    @Test
+    void rememberedRuleColorsAreTheSameAsFreshOnes() {
+        for (int i = 0; i < 2; i++) {
+            FilterMana colors = ManaUtil.getColorIdentity(new ObjectColor("W"), "{2}{U/R}", List.of("{T}: Add {G}.", "Flash <i>({B} is only a reminder)</i>"), null);
+            assertThat(List.of(colors.isWhite(), colors.isBlue(), colors.isBlack(), colors.isRed(), colors.isGreen())).isEqualTo(List.of(true, true, false, true, true));
+        }
+        FilterMana none = ManaUtil.getColorIdentity(null, "", List.of("Trample", "No {T} color"), null);
+        assertThat(none.isWhite() || none.isBlue() || none.isBlack() || none.isRed() || none.isGreen()).isFalse();
+    }
+}
