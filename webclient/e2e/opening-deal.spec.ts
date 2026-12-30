@@ -47,3 +47,24 @@ test('the opening hand is dealt into the window that asks about it, goes back fr
   await expect.poll(() => played(page)).toContainEqual(expect.stringMatching(/^keep 6/))
   await shot(page, 'deal-5')
 })
+
+test('on a small phone with large text the answers to the opening hand stay in reach', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, textSize: 1.3 } }))
+  })
+  await login(page, uniqueName('open'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).first().click()
+  await newDuel(page)
+  await page.getByTestId('create-table').click()
+  const keep = page.getByTestId('ask-right')
+  await expect(page.getByRole('button', { name: 'I play first' }).or(keep)).toBeVisible({ timeout: 30_000 })
+  if (!(await keep.isVisible())) await page.getByRole('button', { name: 'I play first' }).click()
+  // a click fails when something lies over the button
+  await page.getByTestId('ask-left').click({ trial: true, timeout: 5000 })
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+  await keep.click({ timeout: 5000 })
+  await expect(page.getByTestId('opening-hand')).toHaveCount(0)
+  await page.evaluate(() => (globalThis as any).__xmageStore.getState().playerAction('CONCEDE'))
+})

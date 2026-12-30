@@ -625,3 +625,18 @@ test('the setup shows your seat for five seconds, then glides to the view from a
   await expect(above).toHaveClass(/on/, { timeout: 30_000 })
   expect(Date.now() - from).toBeGreaterThan(2500) // the button is seen lit a little late on a busy machine
 })
+
+test('on a narrow screen the toys and the camera buttons do not lie on each other', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    localStorage.setItem('xmage.force3d', '1')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: false } }))
+  })
+  await page.goto('/#/demo/board?noprompt')
+  const [toys, camera] = await Promise.all([page.getByTestId('toy-bar'), page.getByRole('toolbar', { name: 'Camera' })].map(async (bar) => {
+    await expect(bar).toBeVisible({ timeout: 20_000 })
+    return (await bar.boundingBox())!
+  }))
+  expect(camera.y).toBeGreaterThanOrEqual(toys.y + toys.height)
+  expect(camera.x).toBeGreaterThanOrEqual(0)
+})

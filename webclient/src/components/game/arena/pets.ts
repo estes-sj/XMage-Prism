@@ -1,6 +1,6 @@
 import { playRoom } from '../../../lib/sound/answers'
 import { touch } from '../../../lib/sound/touch'
-import { AMBIENT, boltAt, type Creature, creaturesOf, lampsFor } from '../table3d/creature'
+import { AMBIENT, boltAt, type Creature, creaturesOf, middleOf, lampsFor } from '../table3d/creature'
 import type { V } from '../table3d/bones'
 import { stirNow } from './stir'
 
@@ -67,7 +67,7 @@ export function runPets(arena: string, file: string, box: HTMLElement, dim: numb
   const place = (one: Creature, foot: V): [number, number, number] => {
     const r = box.getBoundingClientRect()
     const [w, h] = coverOf(r.width, r.height)
-    const [x, y, k] = inPicture([foot[0], foot[1] + 0.18 * one.size, foot[2]])
+    const [x, y, k] = inPicture(middleOf(one, foot))
     return [r.left + ((x - 0.5) / w + 0.5) * r.width, r.top + ((y - 0.5) / h + 0.5) * r.height, Math.max(18, (Math.max(0.3, 0.24 * one.size) * k * r.width) / w)]
   }
   const feet = all.map((one) => one.life.joints(new Float32Array(one.joints * 3)).foot)

@@ -2081,6 +2081,15 @@ button.icon-btn.view-toggle {
     display: none;
   }
 }
+/* a phone has no room for both in one row at all */
+@media (max-width: 700px) {
+  .camera-bar {
+    top: 48px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100% - 16px);
+  }
+}
 /* table toys in a player panel: dice, counters and notes everyone at the table sees */
 .toy-chips {
   display: flex;

@@ -195,7 +195,12 @@ public final class WebGateway {
         });
 
         // read once in the background, so the first person to search does not wait for it
-        Thread names = new Thread(CardSearch::warm, "web-gateway-card-names");
+        Thread names = new Thread(() -> {
+            CardSearch.warm();
+            // on a busy machine reading them took longer than the page of whoever asked first would wait
+            BotDecks.precons();
+            BotDecks.starters();
+        }, "web-gateway-card-names");
         names.setDaemon(true);
         names.start();
 

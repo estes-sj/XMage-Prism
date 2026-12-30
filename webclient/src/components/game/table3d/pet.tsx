@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { CustomBlending, DoubleSide, GLSL3, type IUniform, type Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RawShaderMaterial, Vector3 } from 'three'
-import { AMBIENT, boltAt, type Creature, creaturesOf, lampsFor } from './creature'
+import { AMBIENT, boltAt, type Creature, creaturesOf, lampsFor, middleOf } from './creature'
 import type { Thing } from './poke'
 
 interface Room { /** the room's own: its clock, how dim it is, how far the table is */ uniforms: Record<string, IUniform>; lamps: number[][]; /** what else answers a click */ pets: Thing[]; live: boolean }
@@ -50,7 +50,7 @@ function Pet({ one, uniforms, lamps, pets, live }: Room & { one: Creature }) {
     own.foot.value.set(...life.joints(own.J.value).foot)
     own.open.value = life.eyes()
     own.glow.value += ((life.flees() ? 1 : 0) - own.glow.value) * Math.min(1, delta * 3)
-    thing.at.copy(own.foot.value).setY(own.foot.value.y + 0.18 * size)
+    thing.at.set(...middleOf(one, own.foot.value.toArray()))
     // like the furniture, it is not there when it would stand between you and the table
     const deep = body.current ? -spot.copy(thing.at).applyMatrix4(body.current.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z : 0
     for (const m of [body.current, shade.current]) if (m) m.visible = !life.away() && deep > uniforms.reach.value * 0.53

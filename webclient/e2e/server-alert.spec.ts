@@ -104,3 +104,19 @@ test('an alert stays above the panels while the lobby changes view', async ({ pa
   })
   expect(layer).toBe('1')
 })
+
+test('long server messages stay on a small screen and can be closed', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await serverSays(page, () => ['!' + 'The server has much to tell. '.repeat(25), '!Read https://example.org/' + 'a'.repeat(120)])
+  await login(page, uniqueName('long'))
+  const toasts = page.locator('.toast:not(.out)')
+  await expect(toasts).toHaveCount(2)
+  for (const box of await toasts.evaluateAll((all) => all.map((t) => t.getBoundingClientRect().toJSON()))) {
+    expect(box.left).toBeGreaterThanOrEqual(0)
+    expect(box.right).toBeLessThanOrEqual(320)
+    expect(box.top).toBeGreaterThanOrEqual(0)
+  }
+  await toasts.last().getByRole('button', { name: 'Close' }).click()
+  await toasts.last().getByRole('button', { name: 'Close' }).click()
+  await expect(toasts).toHaveCount(0)
+})

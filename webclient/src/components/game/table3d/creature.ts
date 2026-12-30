@@ -23,7 +23,10 @@ export interface Life {
   doing: () => string
   skip: () => void
 }
-export interface Creature { kind: string; size: number; sound: Touch; coat: number[][]; starts?: boolean; joints: number; life: Life; vertex: string; look: string; shade: string }
+export interface Creature { kind: string; size: number; sound: Touch; coat: number[][]; starts?: boolean; /** where a click means it, from its foot, before its size */ middle?: V; joints: number; life: Life; vertex: string; look: string; shade: string }
+
+/** the middle of what a click on it meets */
+export const middleOf = ({ size, middle: m = [0, 0.18, 0] }: Creature, foot: V): V => [foot[0] + m[0] * size, foot[1] + m[1] * size, foot[2] + m[2] * size]
 
 export const LAMPS = 10
 /** what black and white mean in the pictures of how far away things are, see design/arenas/far.py */
