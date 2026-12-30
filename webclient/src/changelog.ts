@@ -32,8 +32,8 @@ export const CHANGES: Version[] = [
     date: '2026-12-30',
     highlights: [
       { title: 'The lava bubbles up', text: 'Click it: a bubble swells under the crust and bursts into a glowing ring.', image: 'roomlava.webp' },
-      { title: 'Rooms with more life', text: 'Banners billow, steam shoots up, the wolf stirs, and bats and flying books hurry off.', image: 'roomsteam.webp' },
-      { title: 'One game at a time', text: 'Start a second game with computers, and you choose: back to the first one, or concede it.', image: 'onegame.webp' },
+      { title: 'Rooms with more life', text: 'A cat naps by the fire, a parrot flaps, an octopus hides in its jar and steam shoots up. Click them, in 2D or 3D.', image: 'roomlife.webp' },
+      { title: 'A deck that fits the table', text: 'Your deck is not legal at the table you want to join? Generate one right there and play.', image: 'tabledeck.webp' },
     ],
     summary: [
       { title: 'Livelier rooms', text: 'More things in the 3D rooms answer a click, and those that hardly moved now do so clearly.' },
@@ -48,6 +48,7 @@ export const CHANGES: Version[] = [
       feature('If your deck does not fit a table you want to join, or you have none yet, you can now generate one that does right there'),
       feature('The table setup can play a round for you: “Play a round” shows an attack, a block, a board wipe and your commander on your own table, at the pace of a real game'),
       feature('A message about the server, such as a restart, now pops up wherever you are, in a game too. Close it and it does not come back; the lobby keeps it as a banner while it matters'),
+      fix('The button for true card colors on the 3D table is there on the simple boards too, not only in the rooms, and their lamp no longer yellows the cards unless you want it'),
       fix('Portrait frames now show on the 3D table too, with High detail on, round your portrait and everyone else’s'),
       fix('A message at the bottom right no longer slips behind the panels for a moment while the lobby changes'),
       fix('On a phone, the life totals and the boards no longer jump as you pass priority'),
