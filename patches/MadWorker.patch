@@ -1,12 +1,14 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/MadWorker.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/MadWorker.java
 new file mode 100644
-index 0000000..400a605
+index 0000000..f972d29
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/MadWorker.java
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,112 @@
 +package mage.player.ai;
 +
 +import mage.cards.Card;
++import mage.cards.repository.CardScanner;
++import mage.cards.repository.RepositoryUtil;
 +import mage.util.CardUtil;
 +import org.apache.log4j.Level;
 +import org.apache.log4j.Logger;
@@ -46,6 +48,9 @@ index 0000000..400a605
 +            throw new IllegalStateException("MAD_WORKER_KEY needs at least 16 characters");
 +        }
 +        logger.setLevel(Level.INFO); // the image keeps the computers' own lines quiet
++        // for the cards that name a card (Phyrexian Revoker); the server thinks itself until the port is open
++        RepositoryUtil.bootstrapLocalDb();
++        CardScanner.scan();
 +        int threads = number("MAD_WORKER_THREADS", Runtime.getRuntime().availableProcessors());
 +        // the engine lets only threads with this name run a game, see BotSim
 +        ExecutorService pool = Executors.newCachedThreadPool(new mage.util.XmageThreadFactory(mage.util.ThreadUtils.THREAD_PREFIX_AI_SIMULATION_MAD));

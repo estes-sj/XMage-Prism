@@ -1,0 +1,25 @@
+diff --git a/Mage/src/main/java/mage/abilities/keyword/IntimidateAbility.java b/Mage/src/main/java/mage/abilities/keyword/IntimidateAbility.java
+index bcc412c..747ced5 100644
+--- a/Mage/src/main/java/mage/abilities/keyword/IntimidateAbility.java
++++ b/Mage/src/main/java/mage/abilities/keyword/IntimidateAbility.java
+@@ -8,6 +8,8 @@ import mage.constants.Duration;
+ import mage.game.Game;
+ import mage.game.permanent.Permanent;
+ 
++import java.io.ObjectStreamException;
++
+ /**
+  * 702.13. Intimidate #
+  * <p>
+@@ -23,6 +25,11 @@ public class IntimidateAbility extends EvasionAbility implements MageSingleton {
+ 
+     private static final IntimidateAbility instance = new IntimidateAbility();
+ 
++    // fork: like the other keywords, else a game read back holds a second one that no creature has
++    private Object readResolve() throws ObjectStreamException {
++        return instance;
++    }
++
+     public static IntimidateAbility getInstance() {
+         return instance;
+     }
