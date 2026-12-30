@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
 new file mode 100644
-index 0000000..4beba85
+index 0000000..df4c5e3
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
-@@ -0,0 +1,367 @@
+@@ -0,0 +1,456 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
@@ -12,6 +12,7 @@ index 0000000..4beba85
 +import mage.game.Game;
 +import mage.game.combat.Combat;
 +import mage.game.permanent.Permanent;
++import org.apache.log4j.Level;
 +import org.apache.log4j.Logger;
 +
 +import javax.crypto.Cipher;
@@ -23,7 +24,10 @@ index 0000000..4beba85
 +import java.io.ByteArrayOutputStream;
 +import java.io.DataInputStream;
 +import java.io.DataOutputStream;
++import java.io.File;
++import java.io.FileInputStream;
 +import java.io.IOException;
++import java.io.InputStream;
 +import java.io.ObjectInputStream;
 +import java.io.ObjectOutputStream;
 +import java.io.Serializable;
@@ -54,7 +58,7 @@ index 0000000..4beba85
 + * Fork: a computer's search in another process. The game copy the search begins with goes there packed, and the plan comes
 + * back: the moves alone, without the game copies of the tree.
 + */
-+final class RemoteThinking {
++public final class RemoteThinking {
 +
 +    private static final Logger logger = Logger.getLogger(RemoteThinking.class);
 +
@@ -64,10 +68,14 @@ index 0000000..4beba85
 +    /** for the way there and back, and a worker that waits for a free thread */
 +    private static final int SPARE_MS = 2000;
 +    private static final long AWAY_NANOS = 30_000_000_000L;
++    private static final int LOOK_EVERY_MS = 10_000;
 +    private static final SecureRandom RANDOM = new SecureRandom();
 +    static final SecretKeySpec KEY = key(System.getenv("MAD_WORKER_KEY"));
 +    static final byte[] NOTHING = new byte[0];
 +    static final byte[] NO_CARDS = {1};
++    /** this question went wrong there, the worker itself is well */
++    static final byte[] FAILED = {2};
++    static final byte[] HELLO = {3};
 +    /** of the games that asked last */
 +    private static final Map<UUID, Cards> CARDS = Collections.synchronizedMap(new LinkedHashMap<UUID, Cards>(16, 0.75f, true) {
 +        @Override
@@ -79,7 +87,75 @@ index 0000000..4beba85
 +    /** MAD_WORKERS: host:port of each worker, see MadWorker. Empty: computers think in this process. */
 +    private static final Worker[] WORKERS = workers(System.getenv("MAD_WORKERS"));
 +
++    static {
++        if (WORKERS.length > 0) {
++            Thread look = new Thread(RemoteThinking::lookAfterWorkers, "mad workers");
++            look.setDaemon(true);
++            look.start();
++        }
++    }
++
 +    private RemoteThinking() {
++    }
++
++    /** Whether a worker is there to think right now. The web gateway allows more computers then. */
++    public static boolean helped() {
++        return Arrays.stream(WORKERS).anyMatch(Worker::there);
++    }
++
++    private static void lookAfterWorkers() {
++        while (true) {
++            for (Worker worker : WORKERS) {
++                String wrong = null;
++                try (Socket socket = new Socket()) {
++                    socket.connect(worker.address, CONNECT_MS);
++                    socket.setSoTimeout(SPARE_MS);
++                    send(socket, HELLO);
++                    if (Arrays.equals(receive(socket), build())) {
++                        worker.goodAt = System.nanoTime();
++                    } else {
++                        wrong = "it runs another build, give it the image of this server";
++                    }
++                } catch (Throwable e) {
++                    wrong = e.toString();
++                }
++                boolean there = worker.there();
++                if (there != worker.told || worker.first) {
++                    logger.log(there ? Level.INFO : Level.WARN, "AI worker " + worker.address + (there ? " is there" : " is away: " + wrong));
++                    worker.told = there;
++                    worker.first = false;
++                }
++            }
++            try {
++                Thread.sleep(LOOK_EVERY_MS);
++            } catch (InterruptedException e) {
++                return;
++            }
++        }
++    }
++
++    private static byte[] build;
++
++    /** The engine, the cards and this player as they lie on the disk: with other classes a packed game cannot be read. */
++    static synchronized byte[] build() throws Exception {
++        if (build == null) {
++            File engine = new File(Game.class.getProtectionDomain().getCodeSource().getLocation().toURI());
++            List<File> jars = new ArrayList<>(Arrays.asList(engine.getParentFile().listFiles((dir, name) -> name.startsWith("mage-sets"))));
++            Collections.sort(jars);
++            jars.add(engine);
++            jars.add(new File(RemoteThinking.class.getProtectionDomain().getCodeSource().getLocation().toURI()));
++            MessageDigest all = MessageDigest.getInstance("SHA-256");
++            byte[] part = new byte[1 << 16];
++            for (File jar : jars) {
++                try (InputStream in = new FileInputStream(jar)) {
++                    for (int n; (n = in.read(part)) > 0; ) {
++                        all.update(part, 0, n);
++                    }
++                }
++            }
++            build = all.digest();
++        }
++        return build;
 +    }
 +
 +    /**
@@ -220,7 +296,7 @@ index 0000000..4beba85
 +        Cards cards = null;
 +        for (int i = 0; i < WORKERS.length; i++) {
 +            Worker worker = WORKERS[(first + i) % WORKERS.length];
-+            if (System.nanoTime() - worker.awayUntil < 0) {
++            if (!worker.there()) {
 +                continue;
 +            }
 +            long start = System.nanoTime();
@@ -244,6 +320,10 @@ index 0000000..4beba85
 +                byte[] answer = call(worker, cards, question, (int) (thinkNanos / 1_000_000) + SPARE_MS);
 +                if (answer.length == 0) {
 +                    continue; // busy
++                }
++                if (Arrays.equals(answer, FAILED)) {
++                    logger.warn("AI worker " + worker.address + " could not think about this game, it thinks here");
++                    return false;
 +                }
 +                List<Step> steps = (List<Step>) unpack(answer, Collections.emptyMap());
 +                if (!steps.isEmpty()) {
@@ -278,7 +358,7 @@ index 0000000..4beba85
 +                send(socket, cards.packed);
 +                answer = receive(socket);
 +            }
-+            if (answer.length > 0) {
++            if (answer.length > 0 && !Arrays.equals(answer, FAILED)) {
 +                cards.at.add(worker);
 +            }
 +            return answer;
@@ -337,6 +417,15 @@ index 0000000..4beba85
 +    private static final class Worker {
 +        final InetSocketAddress address;
 +        volatile long awayUntil = System.nanoTime();
++        /** when it last said hello, long ago at first */
++        volatile long goodAt = System.nanoTime() - AWAY_NANOS;
++        boolean told;
++        boolean first = true;
++
++        boolean there() {
++            long now = System.nanoTime();
++            return now - awayUntil >= 0 && now - goodAt < AWAY_NANOS;
++        }
 +
 +        Worker(String text) {
 +            int colon = text.lastIndexOf(':');

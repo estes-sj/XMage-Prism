@@ -30,8 +30,11 @@ final class ServerLimits {
 
     private static final Logger logger = Logger.getLogger(ServerLimits.class);
 
-    /** Computer players across all tables: MAX_AI_PLAYERS, or 7 per GB of Java heap. */
-    static final int MAX_AI = maxAi(System.getenv("MAX_AI_PLAYERS"), Runtime.getRuntime().maxMemory());
+    /** Computer players across all tables when this server thinks for them alone: MAX_AI_PLAYERS, or 7 per GB of Java heap. */
+    private static final int ALONE = maxAi(System.getenv("MAX_AI_PLAYERS"), Runtime.getRuntime().maxMemory());
+
+    /** The most there can ever be: MAX_AI_PLAYERS_HELPED, for while a machine in MAD_WORKERS thinks for Mad. */
+    static final int MAX_AI = Math.max(ALONE, maxAi(System.getenv("MAX_AI_PLAYERS_HELPED"), 0));
 
     /** One Discord alert per limit in this time, so a rush of refusals is one message. */
     static final long ALERT_EVERY_MS = 15 * 60_000;
@@ -46,6 +49,22 @@ final class ServerLimits {
     static int maxAi(String env, long heapBytes) {
         if (env != null && !env.isBlank()) return Integer.parseInt(env.trim());
         return (int) Math.round(heapBytes / (double) (1L << 30)) * 7;
+    }
+
+    /** How many there can be right now. When the helper goes, running games go on and only new computers are refused. */
+    static int maxAiNow() {
+        return MAX_AI > ALONE && helped() ? MAX_AI : ALONE;
+    }
+
+    /** RemoteThinking.helped(): the computer player is a plugin with a class loader of its own. */
+    private static boolean helped() {
+        try {
+            return (boolean) Class.forName("mage.player.ai.RemoteThinking", true, mage.server.util.PluginUtil.classLoader)
+                    .getMethod("helped").invoke(null);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            logger.warn("cannot tell whether a machine helps the computer players: " + e);
+            return false;
+        }
     }
 
     static int computers(Stream<PlayerType> seats) {
@@ -86,15 +105,18 @@ final class ServerLimits {
     /** Refuses `adding` more computer players when the tables that have not finished already hold the most. */
     static void checkComputers(ManagerFactory managers, int adding) {
         if (adding == 0) return;
-        makeRoom(managers, () -> computersNow(managers) + adding > MAX_AI);
+        int limit = maxAiNow();
+        // past the limit already: the helper just went, and no player who is away should lose a game for that
+        if (computersNow(managers) <= limit) makeRoom(managers, () -> computersNow(managers) + adding > limit);
         int now = computersNow(managers);
-        if (now + adding > MAX_AI) {
-            logger.info("computer player limit hit: " + now + " in use, " + adding + " asked, limit " + MAX_AI);
+        if (now + adding > limit) {
+            logger.info("computer player limit hit: " + now + " in use, " + adding + " asked, limit " + limit);
             Metrics.refused("computers");
             alert("computers", "Computer player limit hit", now + " computer players in use, a table asked for " + adding
-                    + " more. Limit " + MAX_AI + " (MAX_AI_PLAYERS, or 7 per GB of heap).");
+                    + " more. Limit " + limit + (limit < MAX_AI ? ", and " + MAX_AI + " once a machine in MAD_WORKERS answers again."
+                    : " (MAX_AI_PLAYERS, or 7 per GB of heap)."));
             throw new IllegalArgumentException("The server is running as many computer players as it can right now ("
-                    + MAX_AI + "). Try again in a few minutes, or play against people.");
+                    + limit + "). Try again in a few minutes, or play against people.");
         }
     }
 

@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/MadWorker.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/MadWorker.java
 new file mode 100644
-index 0000000..855347d
+index 0000000..400a605
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/MadWorker.java
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,107 @@
 +package mage.player.ai;
 +
 +import mage.cards.Card;
@@ -51,6 +51,7 @@ index 0000000..855347d
 +        ExecutorService pool = Executors.newCachedThreadPool(new mage.util.XmageThreadFactory(mage.util.ThreadUtils.THREAD_PREFIX_AI_SIMULATION_MAD));
 +        Semaphore free = new Semaphore(threads);
 +        try (ServerSocket server = new ServerSocket(number("MAD_WORKER_PORT", 17180))) {
++            RemoteThinking.build(); // reads the jars once, before the first hello
 +            logger.info("mad worker on port " + server.getLocalPort() + ", " + threads + " threads");
 +            while (true) {
 +                Socket socket = server.accept();
@@ -64,7 +65,12 @@ index 0000000..855347d
 +        try (Socket s = socket) {
 +            s.setTcpNoDelay(true);
 +            s.setSoTimeout(HEAR_MS);
-+            String key = new String(RemoteThinking.receive(s), StandardCharsets.US_ASCII);
++            byte[] first = RemoteThinking.receive(s);
++            if (java.util.Arrays.equals(first, RemoteThinking.HELLO)) {
++                RemoteThinking.send(s, RemoteThinking.build());
++                return;
++            }
++            String key = new String(first, StandardCharsets.US_ASCII);
 +            byte[] packed = RemoteThinking.receive(s);
 +            byte[] question = RemoteThinking.receive(s);
 +            // the server looks elsewhere at once, or thinks itself
@@ -83,7 +89,14 @@ index 0000000..855347d
 +                    CARDS.put(key, cards);
 +                }
 +                // a search may leave marks on a card, so each gets its own
-+                RemoteThinking.send(s, RemoteThinking.answer(question, CardUtil.deepCopyObject(cards)));
++                byte[] answer;
++                try {
++                    answer = RemoteThinking.answer(question, CardUtil.deepCopyObject(cards));
++                } catch (Throwable e) {
++                    logger.warn("a question went wrong: " + e, e);
++                    answer = RemoteThinking.FAILED;
++                }
++                RemoteThinking.send(s, answer);
 +            } finally {
 +                free.release();
 +            }

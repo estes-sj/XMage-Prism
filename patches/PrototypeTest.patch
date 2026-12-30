@@ -1,0 +1,18 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/cards/abilities/keywords/PrototypeTest.java b/Mage.Tests/src/test/java/org/mage/test/cards/abilities/keywords/PrototypeTest.java
+index b2d7b4c..64d449c 100644
+--- a/Mage.Tests/src/test/java/org/mage/test/cards/abilities/keywords/PrototypeTest.java
++++ b/Mage.Tests/src/test/java/org/mage/test/cards/abilities/keywords/PrototypeTest.java
+@@ -489,6 +489,13 @@ public class PrototypeTest extends CardTestPlayerBase {
+ 
+         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, automatonWithPrototype);
+         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Double Major", automaton);
++        // Fork: the server reads this for each spell on the stack when it shows the game
++        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN, 1);
++        runCode("the copy can be shown", 1, PhaseStep.PRECOMBAT_MAIN, playerA, (info, player, game) -> {
++            Assert.assertEquals(info, 2, game.getStack().size());
++            game.getStack().forEach(spell -> Assert.assertEquals(info, 3,
++                    ((mage.game.stack.Spell) spell).getSpellAbility().getCharacteristics(game).getPower().getValue()));
++        });
+ 
+         setStopAt(1, PhaseStep.END_TURN);
+         setStrictChooseMode(true);
