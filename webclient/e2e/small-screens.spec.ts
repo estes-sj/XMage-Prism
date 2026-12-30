@@ -54,3 +54,33 @@ test('a folded window follows your board into another layout', async ({ page }) 
     await expect.poll(offBoard).toBeLessThan(3)
   }
 })
+
+test('the list of tables on a phone keeps its buttons in view', async ({ page, browser }) => {
+  const host = await (await browser.newContext()).newPage()
+  const name = uniqueName('ho')
+  await login(host, name)
+  await host.getByRole('button', { name: /Load: Mono red/ }).click()
+  await host.getByRole('button', { name: 'Duel', exact: true }).click()
+  await host.getByLabel('Play against the computer').uncheck()
+  await host.getByTestId('create-table').click()
+  await login(page, uniqueName('sm'))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByTestId('nav-tables').click()
+  await page.getByRole('button', { name: 'List', exact: true }).click()
+  await expect(page.getByTestId('table-row').filter({ hasText: name }).getByRole('button')).toBeInViewport({ ratio: 1, timeout: 15_000 })
+  await host.getByRole('button', { name: 'Remove the table' }).click()
+})
+
+test('a hand left raised in the last game does not cover the question about the new one', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true })).newPage()
+  await page.goto('/#/demo/target?players=2')
+  await page.getByTestId('ph-fan').tap()
+  await expect(page.getByTestId('hand-window')).toBeVisible()
+  await page.evaluate(() => {
+    const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+    const game = store.getState().game
+    store.setState({ game: { ...game, prompt: { type: 'GAME_ASK', event: { message: 'Keep?', options: { 'UI.left.btn.text': 'Mulligan', 'UI.right.btn.text': 'Keep' } } } } })
+  })
+  await expect(page.getByTestId('opening-hand').getByRole('button').first()).toBeVisible()
+  await expect(page.getByTestId('hand-window')).toHaveCount(0)
+})

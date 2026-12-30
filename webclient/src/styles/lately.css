@@ -456,3 +456,12 @@
 .replay-dock.clipping {
   visibility: hidden;
 }
+
+/* the list of tables is wider than a phone: Join and Watch stay in view while the rest scrolls under them */
+@media (max-width: 700px) {
+  .tables tbody td:last-child {
+    position: sticky;
+    right: 0;
+    background: var(--panel, #14120e);
+  }
+}

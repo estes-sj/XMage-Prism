@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useStore } from '../../state/store'
+import { useUi } from '../../lib/useUi'
 import { useElementSize } from '../../lib/useElementSize'
 import { plain } from '../../lib/richText'
 import type { Prompt } from '../../protocol/messages'
@@ -25,6 +26,10 @@ export function Opening() {
   const ref = useRef<HTMLDivElement>(null)
   const { w, h } = useElementSize(ref)
   const kind = game?.watching || game?.replay || game?.over ? null : openingKind(game?.prompt)
+  // a window of the last game, raised over a phone's table, would cover the answers
+  useEffect(() => {
+    if (kind) useUi.setState({ handWindow: 0, zone: null })
+  }, [kind])
   const state = game?.state
   if (!kind || !state || !game?.prompt) return null
 

@@ -44,6 +44,8 @@ export const CHANGES: Version[] = [
       feature('If your settings are from before High detail, the lobby asks once whether you want it, where your device is fast enough. You can look at an example table first'),
       fix('On a phone, the target sign on a card is a round crosshair again, not a squeezed one, and the gold line under an opponent no longer runs through the name'),
       fix('On a phone held sideways the menu under your name scrolls, so “Sign out” can be reached'),
+      fix('After a rematch on a phone, a hand still raised from the last game no longer covers “Keep this hand?”'),
+      fix('The list of tables on a phone keeps Join and Watch in view'),
       fix('On a phone the raised hand uses the whole width and no longer covers the question'),
       fix('With large text, “Finish now” in the first-time setup stays on the screen, and on a phone the hand’s settings have room again'),
       fix('A choice such as an alternative cost no longer shows the engine’s short codes, and reads as one sentence'),
