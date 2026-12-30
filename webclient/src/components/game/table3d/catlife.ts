@@ -1,79 +1,9 @@
 /*
  * What a cat in a 3D room does: it walks its round, sits, looks about, washes, and curls up. Only joints come out of here;
- * cat.tsx draws one smooth body over them. Lengths are a real cat's, in meters: x ahead, y up, z to its right.
+ * pet.tsx draws one smooth body over them. How it walks and leaps: gait.ts; its skeleton: bones.ts.
  */
-type V = [number, number, number]
-/** the joints, in the order the shader has them */
-const NAMES = [
-  'hip', 'back', 'chest', 'neck', 'head', 'muzzle', 'earL', 'tipL', 'earR', 'tipR', 'tail0', 'tail1', 'tail2', 'tail3', 'tail4',
-  'shoulderL', 'elbowL', 'wristL', 'pawL', 'shoulderR', 'elbowR', 'wristR', 'pawR', 'thighL', 'kneeL', 'hockL', 'toeL', 'thighR', 'kneeR', 'hockR', 'toeR',
-] as const
-export type Joint = (typeof NAMES)[number]
-export type Body = Record<Joint, V>
-export const JOINTS = NAMES.length
-export const jointNo = (n: Joint) => NAMES.indexOf(n)
-/** how long it takes one foot to come round, how much of that it stands, and how far it reaches */
-const STEP = { time: 0.92, stands: 0.64, reach: 0.17 }
-/** how fast it walks, so that no foot slides */
-export const PACE = STEP.reach / (STEP.time * STEP.stands)
-const mix = (a: number, b: number, k: number) => a + (b - a) * k
-const ease = (k: number) => ((u) => u * u * (3 - 2 * u))(Math.max(0, Math.min(1, k)))
-const mixV = (a: V, b: V, k: number): V => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]
-
-/** The knee or elbow between `a` and `b` for bones of length `l` and `m`; it points ahead or back. */
-export function bend(a: V, b: V, l: number, m: number, ahead: 1 | -1): V {
-  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-  const far = Math.min(Math.hypot(...d), (l + m) * 0.999)
-  const along = (l * l - m * m + far * far) / (2 * far)
-  const out = Math.sqrt(Math.max(0, l * l - along * along))
-  const [ux, uy] = [d[0] / far, d[1] / far]
-  const k = Math.hypot(ux, uy) || 1
-  return [a[0] + ux * along - (uy / k) * out * ahead, a[1] + uy * along + (ux / k) * out * ahead, a[2] + (d[2] / far) * along]
-}
-
-/** The head with its face and ears; `yaw` to its right, `pitch` up, `twitch` of the left ear. */
-function face(at: V, yaw: number, pitch: number, twitch = 0): Pick<Body, 'head' | 'muzzle' | 'earL' | 'tipL' | 'earR' | 'tipR'> {
-  const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)]
-  const put = (f: number, u: number, s: number): V => [at[0] + cy * (f * cp - u * sp) - sy * s, at[1] + f * sp + u * cp, at[2] + sy * (f * cp - u * sp) + cy * s]
-  return { head: at, muzzle: put(0.036, -0.013, 0), earL: put(-0.004, 0.03, -0.028), tipL: put(-0.008 - 0.022 * twitch, 0.081 - 0.012 * twitch, -0.041 - 0.012 * twitch), earR: put(-0.004, 0.03, 0.028), tipR: put(-0.008, 0.081, 0.041) }
-}
-export interface Look { yaw: number; pitch: number; twitch: number }
-
-/** On its feet. `phase` counts steps, `stride` is 0 when it stands and 1 when it walks. */
-export function walking(t: number, phase: number, stride: number, look: Look): Body {
-  const bob = 0.004 * Math.sin(phase * 4 * Math.PI) * stride
-  const sway = 0.008 * Math.sin(phase * 2 * Math.PI) * stride
-  const foot = (x: number, z: number, at: number) => {
-    const f = (((phase + at) % 1) + 1) % 1
-    const [stand, reach] = [STEP.stands, STEP.reach * stride]
-    if (f < stand) return { x: x + reach * (0.5 - f / stand), y: 0.014, z, up: 0 }
-    const k = (f - stand) / (1 - stand)
-    return { x: x + reach * (ease(k) - 0.5), y: 0.014 + 0.036 * Math.sin(Math.PI * k) * stride, z, up: Math.sin(Math.PI * k) * stride }
-  }
-  const front = (side: 1 | -1, at: number) => {
-    const p = foot(0.15, 0.036 * side, at)
-    const roll = 0.012 * Math.cos((phase + at) * 2 * Math.PI) * stride
-    const shoulder: V = [0.125, 0.215 + bob + roll, 0.04 * side]
-    const wrist: V = [p.x - 0.014 - 0.03 * p.up, p.y + 0.046, p.z]
-    return [shoulder, bend(shoulder, wrist, 0.092, 0.094, -1), wrist, [p.x + 0.012 - 0.026 * p.up, p.y - 0.006 * p.up, p.z] as V]
-  }
-  const hind = (side: 1 | -1, at: number) => {
-    const p = foot(-0.17, 0.04 * side, at)
-    const thigh: V = [-0.17, 0.215 + bob, 0.042 * side]
-    const hock: V = [p.x - 0.055 - 0.012 * p.up, p.y + 0.07 + 0.012 * p.up, p.z]
-    return [thigh, bend(thigh, hock, 0.105, 0.105, 1), hock, [p.x + 0.012, p.y - 0.004 * p.up, p.z] as V]
-  }
-  // hind left, front left, hind right, front right
-  const [hl, fl, hr, fr] = [hind(-1, 0), front(-1, 0.75), hind(1, 0.5), front(1, 0.25)]
-  const wave = (i: number) => 0.016 * i * Math.sin(t * 1.7 - i * 0.7)
-  return {
-    hip: [-0.17, 0.238 + bob, sway], back: [-0.02, 0.24 - bob, -sway * 0.4], chest: [0.125, 0.232 + bob * 0.5, -sway * 0.6], neck: [0.2, 0.28, 0],
-    ...face([0.265, 0.315 + bob * 0.4, 0], look.yaw, look.pitch, look.twitch),
-    tail0: [-0.225, 0.25 + bob, sway], tail1: [-0.3, 0.225, wave(1)], tail2: [-0.375, 0.225, wave(2)], tail3: [-0.44, 0.265, wave(3)], tail4: [-0.475, 0.325, wave(4)],
-    shoulderL: fl[0], elbowL: fl[1], wristL: fl[2], pawL: fl[3], shoulderR: fr[0], elbowR: fr[1], wristR: fr[2], pawR: fr[3],
-    thighL: hl[0], kneeL: hl[1], hockL: hl[2], toeL: hl[3], thighR: hr[0], kneeR: hr[1], hockR: hr[2], toeR: hr[3],
-  }
-}
+import { type Body, ease, face, JOINTS, type Joint, type Look, mix, mixV, NAMES, type V, wayOf } from './bones'
+import { type Build, makeGait, PACE, UPRIGHT } from './gait'
 
 /** Upright on its haunches, the tail around its feet. `wash` 0 to 1: a paw goes to its mouth. */
 export function sitting(t: number, look: Look, wash = 0): Body {
@@ -124,101 +54,59 @@ export function curled(t: number, look: Look, stir = 0): Body {
   }
 }
 
-/** A lizard on its four splayed legs, winding as it goes. `push` 0 to 1: it does its push-ups. */
-export function sprawling(t: number, phase: number, stride: number, look: Look, push = 0): Body {
-  const wind = (x: number) => 0.022 * Math.sin(phase * 2 * Math.PI - x * 9) * stride + 0.012 * Math.sin(t * 0.8 - x * 6) * Math.max(0, -x - 0.12) * 5
-  const up = 0.004 * Math.sin(t * 2.6) + push * 0.04 * Math.max(0, Math.sin(t * 5.2))
-  const leg = (x: number, side: 1 | -1, at: number): [V, V, V, V] => {
-    const f = (((phase + at) % 1) + 1) % 1
-    const k = (f - STEP.stands) / (1 - STEP.stands)
-    const go = (f < STEP.stands ? 0.5 - f / STEP.stands : ease(k) - 0.5) * STEP.reach * stride
-    const lift = f < STEP.stands ? 0 : 0.025 * Math.sin(Math.PI * k) * stride
-    const rise = x > 0 ? up : up * 0.3
-    return [[x, 0.05 + rise, 0.028 * side + wind(x)], [x + go * 0.45 - 0.02, 0.066 + rise * 0.7 + lift, 0.082 * side], [x + go * 0.9, 0.03 + lift, 0.108 * side], [x + go + 0.028, 0.01 + lift, 0.124 * side]]
-  }
-  const [fl, fr, hl, hr] = [leg(0.1, -1, 0.5), leg(0.1, 1, 0), leg(-0.12, -1, 0), leg(-0.12, 1, 0.5)]
-  const spine = (x: number, y: number): V => [x, y, wind(x)]
-  return {
-    hip: spine(-0.12, 0.046), back: spine(0, 0.05 + up * 0.6), chest: spine(0.1, 0.052 + up), neck: spine(0.155, 0.062 + up),
-    ...face([0.205, 0.074 + up * 1.2, wind(0.2)], look.yaw * 0.7, look.pitch * 0.5 + 0.1),
-    tail0: spine(-0.18, 0.038), tail1: spine(-0.28, 0.024), tail2: spine(-0.38, 0.016), tail3: spine(-0.47, 0.012), tail4: spine(-0.56, 0.01),
-    shoulderL: fl[0], elbowL: fl[1], wristL: fl[2], pawL: fl[3], shoulderR: fr[0], elbowR: fr[1], wristR: fr[2], pawR: fr[3],
-    thighL: hl[0], kneeL: hl[1], hockL: hl[2], toeL: hl[3], thighR: hr[0], kneeR: hr[1], hockR: hr[2], toeR: hr[3],
-  }
-}
-
-/** A closed way through the points (x, z and, off the floor, y), rounded, in even steps. */
+type Deed = 'walk' | 'leap' | 'stand' | 'sit' | 'wash' | 'lie' | 'sleep' | 'hide'
+/** how fast it gets into each: what it was doing dies away at this rate */
+const INTO: Record<Deed, number> = { walk: 5.5, leap: 12, stand: 7, sit: 5.2, wash: 7, lie: 4.2, sleep: 2.8, hide: 30 }
 export type Spot = [number, number] | [number, number, number]
-export function wayOf(round: Spot[], steps = 600) {
-  const points = round.map(([x, z, y = 0]) => [x, z, y])
-  const n = points.length
-  const curve: V[] = []
-  for (let i = 0; i < n; i++)
-    for (let j = 0; j < 40; j++) {
-      const k = j / 40
-      const p = [-1, 0, 1, 2].map((o) => points[(i + o + n) % n])
-      curve.push([0, 1, 2].map((c) => 0.5 * (2 * p[1][c] + (p[2][c] - p[0][c]) * k + (2 * p[0][c] - 5 * p[1][c] + 4 * p[2][c] - p[3][c]) * k * k + (3 * p[1][c] - p[0][c] - 3 * p[2][c] + p[3][c]) * k ** 3)) as V)
-    }
-  const far = [0]
-  for (let i = 1; i <= curve.length; i++) far.push(far[i - 1] + Math.hypot(curve[i % curve.length][0] - curve[i - 1][0], curve[i % curve.length][1] - curve[i - 1][1]))
-  const long = far[curve.length]
-  const even: V[] = []
-  for (let s = 0, i = 0; s < steps; s++) {
-    const want = (s / steps) * long
-    while (far[i + 1] < want) i++
-    const k = (want - far[i]) / (far[i + 1] - far[i] || 1)
-    even.push(mixV(curve[i], curve[(i + 1) % curve.length], k))
-  }
-  const at = (s: number): V => {
-    const f = ((((s / long) % 1) + 1) % 1) * steps
-    const [i, k] = [Math.floor(f) % steps, f % 1]
-    return mixV(even[i], even[(i + 1) % steps], k)
-  }
-  /** how far along the point is, the first of those as near */
-  const nearest = ([x, z]: [number, number]) => (even.reduce((b, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(even[b][0] - x, even[b][1] - z) - 1e-6 ? i : b), 0) / steps) * long
-  return { long, at, nearest }
-}
-
-type Deed = 'walk' | 'stand' | 'sit' | 'wash' | 'lie' | 'sleep' | 'hide'
-/** how long it takes to get into each */
-const INTO: Record<Deed, number> = { walk: 0.9, stand: 1, sit: 1.1, wash: 0.8, lie: 1.3, sleep: 2.2, hide: 0.1 }
 export interface Haunt {
   /** its round, in the room's axes: x and z, and y where it leaves the floor */
   round: Spot[]
   /** what it does there, for how many seconds; from where it hides it may come out elsewhere */
   stops: { at: [number, number]; does: [Deed, number][]; out?: [number, number] }[]
+  /** where it leaps, in the order it comes to them, and how high it stands afterwards */
+  leaps?: { from: [number, number]; to: [number, number]; high: number }[]
 }
 /** What sets another animal apart from the cat. */
 export interface Ways {
-  /** its proportions, over a cat's poses */
-  shape?: (b: Body) => Body
-  /** it goes on splayed legs, like a lizard */
-  sprawls?: boolean
+  /** its proportions, over a cat's poses; `afoot`: its feet are where they have to be */
+  shape?: (b: Body, afoot: boolean) => Body
+  /** where its feet stand, and whether it goes on splayed legs like a lizard */
+  build?: Build
   /** a click makes it freeze and then run to where it hides */
   shy?: boolean
   /** how fast it walks, against a cat */
   haste?: number
 }
+/** the parts that hang behind and follow: how stiff each is */
+const TRAIL: [Joint, Joint, number][] = [['tail1', 'tail0', 15], ['tail2', 'tail1', 11], ['tail3', 'tail2', 8.5], ['tail4', 'tail3', 7]]
+/** sitting down, the front paws stay where they stood */
+const ahead = (b: Body, by: number) => Object.fromEntries(NAMES.map((n) => [n, [b[n][0] + by, b[n][1], b[n][2]]])) as Body
 
 /** A cat's life in one room. `size`: how large it is there; `tell` moves it on. */
-export function makeCat({ round, stops }: Haunt, size: number, random = Math.random, { shape = (b) => b, sprawls, shy, haste = 1 }: Ways = {}) {
-  const way = wayOf(round)
-  const plan = stops.map((s) => ({ ...s, along: way.nearest(s.at) }))
+export function makeCat({ round, stops, leaps = [] }: Haunt, size: number, random = Math.random, { shape = (b) => b, build = UPRIGHT, shy, haste = 1 }: Ways = {}) {
+  const small = ([x, z]: [number, number]): [number, number] => [x / size, z / size]
+  const way = wayOf(round.map(([x, z, y = 0]): Spot => [x / size, z / size, y / size]))
+  const plan = stops.map((s) => ({ ...s, along: way.nearest(small(s.at)) }))
+  const springs = leaps.map((l, i) => ({ from: way.nearest(small(l.from)), to: way.nearest(small(l.to)), low: leaps[(i + leaps.length - 1) % leaps.length].high / size, high: l.high / size }))
+  const gait = makeGait(way, build, springs)
+  gait.put(plan[0].along)
   let [stop, step, left] = [0, 0, plan[0].does[0][1]]
   let deed: Deed = plan[0].does[0][0]
-  let [along, stride, phase, clock] = [plan[0].along, 0, 0, 0]
-  let held: Body | null = null
-  let since = 99
+  let [clock, since] = [0, 99]
   const look: Look = { yaw: 0, pitch: 0, twitch: 0 }
+  const speed: Look = { yaw: 0, pitch: 0, twitch: 0 }
   let [glance, wants]: [number, [number, number]] = [0, [0, 0]]
   let touched = -99
-  /** walking, its body follows the bend of its way; at rest it lies as it lies */
-  let curve = 0
   /** running from a click */
   let flees = false
   let shown: Body
+  /** how far its body still is from the new pose, and how fast it was moving: that dies away and never breaks off */
+  const [off, pace, last, moves] = [0, 0, 0, 0].map(() => new Float64Array(JOINTS * 3))
+  let turned = false
+  const trail = TRAIL.map(() => ({ at: null as V | null, v: [0, 0, 0] as V }))
   const go = (to: Deed, seconds: number) => {
-    held = shown
+    if (to === 'walk' && deed !== 'leap') gait.rise()
+    turned = true
     since = 0
     deed = to
     left = seconds
@@ -227,7 +115,7 @@ export function makeCat({ round, stops }: Haunt, size: number, random = Math.ran
     if (deed !== 'walk') {
       if (flees) return go('walk', Infinity)
       const { out } = plan[stop]
-      if (deed === 'hide' && out) along = way.nearest(out)
+      if (deed === 'hide' && out) gait.put(way.nearest(small(out)))
       step++
       const on = plan[stop].does[step]
       if (on) return go(...on)
@@ -238,14 +126,48 @@ export function makeCat({ round, stops }: Haunt, size: number, random = Math.ran
     flees = false
     go(...plan[stop].does[step])
   }
-  const pose = (): Body => {
-    const now = shape(sprawls ? sprawling(clock, phase, stride, look, deed === 'wash' ? 1 : 0) : deed === 'sit' ? sitting(clock, look) : deed === 'wash' ? sitting(clock, look, 1) : deed === 'lie' ? lying(clock, look) : deed === 'sleep' ? curled(clock, look, stirred()) : walking(clock, phase, stride, look))
-    const k = ease(since / INTO[deed])
-    if (k >= 1 || !held) return now
-    // over an arc: a body that sits down does not shrink on the way
-    return Object.fromEntries(NAMES.map((n) => [n, mixV(held![n], now[n], k)])) as Body
-  }
   const stirred = () => ease((clock - touched) / 0.7) * ease((4.5 - (clock - touched)) / 1.4)
+  const afoot = () => build.sprawls || deed === 'walk' || deed === 'leap' || deed === 'stand' || deed === 'hide'
+  const pose = (): Body => shape(afoot() ? gait.body(look, deed === 'wash' ? 1 : 0) : ahead(deed === 'sit' ? sitting(clock, look) : deed === 'wash' ? sitting(clock, look, 1) : deed === 'lie' ? lying(clock, look) : curled(clock, look, stirred()), 0.055), afoot())
+  const settle = (dt: number): Body => {
+    const now = pose()
+    const w = INTO[deed]
+    NAMES.forEach((n, j) => {
+      for (let c = 0; c < 3; c++) {
+        const i = j * 3 + c
+        if (turned) [off[i], pace[i]] = [shown[n][c] - now[n][c], clampTo(moves[i], 1.2)]
+        // a spring without overshoot
+        const k = (pace[i] + w * off[i]) * dt
+        const e = Math.exp(-w * dt)
+        ;[off[i], pace[i]] = [(off[i] + k) * e, (pace[i] - w * k) * e]
+        now[n][c] += off[i]
+        if (dt) moves[i] = (now[n][c] - last[i]) / dt
+        last[i] = now[n][c]
+      }
+    })
+    turned = false
+    // the tail follows what it hangs on, each part a little later than the one before
+    const here = gait.frame()
+    const rest = Object.fromEntries(TRAIL.map(([n, on]) => [n, Math.hypot(...now[n].map((v, c) => v - now[on][c]))]))
+    TRAIL.forEach(([n, on, stiff], i) => {
+      const goal = gait.outside(here, now[n])
+      const t = trail[i]
+      if (!t.at || Math.hypot(...goal.map((v, c) => v - t.at![c])) > 0.6) Object.assign(t, { at: goal, v: [0, 0, 0] })
+      else
+        for (let c = 0; c < 3; c++) {
+          t.v[c] += (stiff * stiff * (goal[c] - t.at[c]) - 1.5 * stiff * t.v[c]) * dt
+          t.at[c] += t.v[c] * dt
+        }
+      const p = gait.inside(here, t.at!)
+      const base = now[on]
+      const far = Math.hypot(...p.map((v, c) => v - base[c])) || 1
+      now[n] = p.map((v, c) => base[c] + ((v - base[c]) / far) * rest[n]) as V
+      const floor = deed === 'leap' ? -1 : 0.01
+      if (now[n][1] < floor) now[n][1] = floor
+      t.at = gait.outside(here, now[n])
+    })
+    return now
+  }
   /** how open its eyes are */
   const eyes = () => {
     const blink = Math.sin(clock * 0.61) > 0.995 ? 0 : 1
@@ -254,66 +176,64 @@ export function makeCat({ round, stops }: Haunt, size: number, random = Math.ran
     return blink * (deed === 'lie' ? 0.6 : 1)
   }
   const tell = (dt: number) => {
-    const d = Math.min(dt, 0.1)
+    // small steps, or a slow computer would throw the springs about
+    let rest = Math.min(dt, 0.1)
+    while (rest > 1e-6) {
+      const d = Math.min(rest, 1 / 60)
+      rest -= d
+      moment(d)
+    }
+  }
+  const moment = (d: number) => {
     clock += d
     since += d
     left -= d
-    curve = Math.max(0, Math.min(1, curve + (deed === 'walk' ? d : -d)))
-    if (deed === 'walk') {
-      const ahead = (((plan[stop].along - along) % way.long) + way.long) % way.long
-      // it slows down before it stops, and comes to stand with all feet under it
-      const goal = since < INTO.walk * 0.6 ? 0 : Math.min(1, 0.25 + ahead / size / 0.35)
-      stride += Math.max(-2.2 * d, Math.min(1.6 * d, goal - stride))
-      const go = Math.min(PACE * stride * size * d * haste * (flees ? 3.2 : 1), ahead)
-      along += go
-      phase += go / size / Math.max(STEP.reach * stride, 1e-3) * STEP.stands
-      if (ahead - go < 1e-3 && since > 1) next()
-    } else {
-      stride = Math.max(0, stride - 2.5 * d)
-      if (left <= 0) next()
-    }
+    if (deed === 'leap') {
+      if (gait.fly(d)) go('walk', Infinity)
+    } else if (deed === 'walk') {
+      const far = gait.wrap(plan[stop].along - gait.along() + 1e-6) - 1e-6
+      const leap = springs.find((l) => gait.wrap(l.from - gait.along() + 1e-6) - 1e-6 < far)
+      const near = leap ? gait.wrap(leap.from - gait.along() + 1e-6) - 1e-6 : far
+      // it gets up first, then it goes
+      gait.step(d, since < 0.45 && !flees ? 0 : PACE * haste * (flees ? 3.2 : 1), Math.max(0, near))
+      if (near < 1e-3 && since > 0.5 && gait.settled()) {
+        if (leap) {
+          gait.leapNow(leap)
+          go('leap', Infinity)
+        } else next()
+      }
+    } else if (left <= 0) next()
     if (clock > glance) {
       glance = clock + 1.6 + 3.5 * random()
       wants = deed === 'walk' ? [(random() - 0.5) * 0.7, -0.12 * random()] : [(random() - 0.5) * 2, (random() - 0.4) * 0.5]
     }
-    const k = 1 - Math.exp(-d * 4)
-    look.yaw += (wants[0] - look.yaw) * k
-    look.pitch += (wants[1] - look.pitch) * k
+    // a head turns quickly and comes to rest gently
+    for (const [n, to] of [['yaw', wants[0]], ['pitch', wants[1]]] as const) {
+      speed[n] += (36 * (to - look[n]) - 11 * speed[n]) * d
+      look[n] += speed[n] * d
+    }
     const [ear, poked] = [Math.sin(clock * 0.83 + 1), clock - touched]
-    look.twitch = ear > 0.97 || poked < 0.9 ? Math.max(0, Math.sin(clock * 24)) : 0
-    shown = pose()
+    const twitch = ear > 0.97 || poked < 0.9 ? Math.max(0, Math.sin(clock * 24)) : 0
+    look.twitch += (twitch - look.twitch) * (1 - Math.exp(-d * 40))
+    shown = settle(d)
   }
   /** each joint in the room's axes, a meter of the cat a meter long, around `foot` */
   const joints = (out: Float32Array): { foot: V } => {
-    const [x, z, y] = way.at(along)
-    const far = 0.12 * size
-    const [ax, az] = way.at(along + far)
-    const [bx, bz] = way.at(along - far)
-    const m = Math.hypot(ax - bx, az - bz) || 1
-    const [fx, fz] = [(ax - bx) / m, (az - bz) / m]
-    const bent = ease(curve)
+    const here = gait.frame()
+    const [x, z] = here.ahead
     NAMES.forEach((n, i) => {
       const [jx, jy, jz] = shown[n]
-      let [px, pz] = [fx * jx - fz * jz, fz * jx + fx * jz]
-      const [cx, cz, cy] = way.at(along + jx * size)
-      if (bent > 0) {
-        const s = along + jx * size
-        const [ex, ez] = way.at(s + 0.05)
-        const q = Math.hypot(ex - cx, ez - cz) || 1
-        px = mix(px, (cx - x) / size - ((ez - cz) / q) * jz, bent)
-        pz = mix(pz, (cz - z) / size + ((ex - cx) / q) * jz, bent)
-      }
-      out.set([px, jy + (cy - y) / size, pz], i * 3)
+      out.set([x * jx - z * jz, jy, z * jx + x * jz], i * 3)
     })
-    return { foot: [x, y, z] }
+    return { foot: here.foot.map((v) => v * size) as V }
   }
-  shown = pose()
+  shown = settle(0)
   return {
     tell, joints, eyes,
     /** A click: asleep it lifts its head and blinks, awake it stops washing or looks up. */
     touch() {
       touched = clock
-      if (shy) {
+      if (shy && deed !== 'hide') {
         const hole = plan.findIndex((s, i) => i >= stop && s.does.some(([d]) => d === 'hide'))
         stop = hole < 0 ? plan.findIndex((s) => s.does.some(([d]) => d === 'hide')) : hole
         flees = true
@@ -326,8 +246,10 @@ export function makeCat({ round, stops }: Haunt, size: number, random = Math.ran
     doing: () => deed,
     away: () => deed === 'hide',
     flees: () => flees,
+    feet: gait.feet,
     /** for tests and pictures: straight to a deed of the plan */
     skip: next,
   }
 }
+const clampTo = (v: number, most: number) => Math.max(-most, Math.min(most, v))
 export type Cat = ReturnType<typeof makeCat>
