@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
 new file mode 100644
-index 0000000..e307e95
+index 0000000..bb4d6fd
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/RemoteThinking.java
-@@ -0,0 +1,462 @@
+@@ -0,0 +1,464 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
@@ -395,8 +395,10 @@ index 0000000..e307e95
 +        if (length < 0 || length > MAX_BYTES) {
 +            throw new IOException("frame of " + length + " bytes");
 +        }
-+        byte[] nonce = in.readNBytes(12);
-+        byte[] sealed = in.readNBytes(length);
++        byte[] nonce = new byte[12];
++        in.readFully(nonce);
++        byte[] sealed = new byte[length];
++        in.readFully(sealed);
 +        return inParts(cipher(Cipher.DECRYPT_MODE, nonce), sealed);
 +    }
 +
