@@ -22,7 +22,7 @@ interface Data {
   bots: { kind: string; skill: number; games: number; won: number; secondsPerTurn: number; slowestTurn: number }[]
   commanders: { name: string; games: number; won: number }[]
   /** people by finished games, in the time shown and ever: the first 100 of `recentCount` and `everCount` */
-  players: { registered: number; guests: number; recentCount: number; everCount: number; found: Played[] } & Record<'recent' | 'recentLongest' | 'ever' | 'everLongest', Played[]>
+  players: { registered: number; guests: number; recentCount: number; everCount: number; found: Played[]; onSite: { name: string; minutes: number; last: string }[] } & Record<'recent' | 'recentLongest' | 'ever' | 'everLongest', Played[]>
 }
 interface Played {
   name: string
@@ -35,6 +35,8 @@ interface Played {
   first?: string
   last?: string
   formats?: Record<string, number>
+  /** accounts only: the days of the first and last visit, and the minutes signed in */
+  visits?: { first?: string; last?: string; minutes?: number }
 }
 
 const RANGES = [
@@ -162,9 +164,9 @@ export default function Analytics() {
           {find && !data.players.found.length && <p className="muted">No account and no player of a finished match has “{find}” in the name.</p>}
           <Table
             title="Players found"
-            note="From the results of finished matches: at most 20 players, the most games first. Days are in UTC."
-            head={['Player', 'Account', 'Games', 'Won', 'Time in matches', 'First match', 'Last match', 'Game types']}
-            rows={data.players.found.map((p) => [p.name, p.registered ? 'Registered' : 'Guest', p.games, share(p.won, p.games), time(p.minutes), p.first ?? '–', p.last ?? '–', Object.entries(p.formats ?? {}).sort((a, b) => b[1] - a[1]).map(([f, n]) => `${f} ×${n}`).join(', ') || '–'])}
+            note="At most 20 players, the most games first. Days are in UTC. Visits are kept for accounts only: the day it was made since December 28, 2026, the time on the site since version 0.10.1."
+            head={['Player', 'Account', 'Games', 'Won', 'Time in matches', 'First match', 'Last match', 'Account made', 'Last visit', 'Time on site', 'Game types']}
+            rows={data.players.found.map((p) => [p.name, p.registered ? 'Registered' : 'Guest', p.games, share(p.won, p.games), time(p.minutes), p.first ?? '–', p.last ?? '–', p.visits?.first ?? '–', p.visits?.last ?? '–', p.visits?.minutes === undefined ? '–' : time(Math.floor(p.visits.minutes)), Object.entries(p.formats ?? {}).sort((a, b) => b[1] - a[1]).map(([f, n]) => `${f} ×${n}`).join(', ') || '–'])}
           />
           <label className="an-version">
             Rank players by
@@ -176,6 +178,7 @@ export default function Analytics() {
           <div className="an-tables">
             <Table title={`Top players, ${RANGES.find(([n]) => n === range)![1].toLowerCase()}`} {...ranking(data.players[`recent${order}`], data.players.recentCount)} />
             <Table title="Top players, all time" {...ranking(data.players[`ever${order}`], data.players.everCount)} />
+            <Table title="Most time on the site" note="Accounts only, counted since version 0.10.1 while signed in, also when the page only stands open." head={['Player', 'Time on site', 'Last visit']} rows={data.players.onSite.map((p, i) => [`${i + 1}. ${p.name}`, time(p.minutes), p.last || '–'])} />
           </div>
           <label className="an-version">
             Version for the tables below

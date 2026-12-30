@@ -85,7 +85,7 @@ const KEPT: [string, string, string][] = [
   ['Your name', 'To show who plays', 'A guest’s: while you are signed in, and in the lists below. An account’s: until you delete it'],
   ['Password, recovery code, “stay signed in”', 'To know it is you. Only hashes are kept, so nobody can read them back', 'Until you delete the account. A saved sign-in ends 30 days after its last use'],
   ['Decks, settings, saved setups, friends, your last 500 games, token pictures', 'So you find them in every browser', 'Until you delete them or the account. Token pictures a guest uploads stay until they are deleted'],
-  ['The day you made your account and the day of your last visit', 'To count how many players come back', 'Until you delete the account'],
+  ['The day you made your account, the day of your last visit and how long you were signed in, in all', 'To count how many players come back and see how the server is used. The people who run the server can see them for each account', 'Until you delete the account'],
   ['Finished games and their replays', 'Everyone signed in can see who played whom, and watch', 'About a week, longer while a player keeps the replay with a star'],
   ['Match results and counts per name', 'For player statistics. The people who run the server can see how many games each name played and won, of which type, how long and on which days', 'An account’s: until you delete it. A guest’s: until you ask us to delete them'],
   ['Saved boards of running games', 'To bring a game back after a restart', '30 days'],

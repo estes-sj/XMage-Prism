@@ -42,6 +42,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('Things in the 3D rooms answer a click, each with its own sound: fires flare up, candles nearly go out, ponds make rings, gears spin, the bard strums, and loose things such as vases and chests rock. Needs High detail and animations'),
       feature('If your settings are from before High detail, the lobby asks once whether you want it, where your device is fast enough. You can look at an example table first'),
+      feature('The Privacy page changed: the server now keeps how long an account was signed in, as one total, and counts without names which settings players change. The lobby tells you what is new'),
       fix('On a phone, the target sign on a card is a round crosshair again, not a squeezed one, and the gold line under an opponent no longer runs through the name'),
       fix('On a phone held sideways the menu under your name scrolls, so “Sign out” can be reached'),
       fix('After a rematch on a phone, a hand still raised from the last game no longer covers “Keep this hand?”'),

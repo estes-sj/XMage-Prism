@@ -211,6 +211,22 @@ class MetricsTest {
                 .contains("New version: 0.10.0, before it was 0.9.9", "random - tavern: 1", "tavern: 1", "1 song skipped", "Idea: 1");
     }
 
+    @Test
+    void theTimeSignedInAddsUpAndIsRankedForAccountsOnly() throws Exception {
+        Metrics.registered("ann");
+        Metrics.seen("ann");
+        Metrics.addTime("ann", 10);
+        Metrics.addTime("ann", 3);
+        Metrics.addTime("bob", 200);
+        com.fasterxml.jackson.databind.node.ObjectNode players = Json.MAPPER.createObjectNode();
+        players.putArray("found").addObject().put("name", "ann").put("registered", true);
+        players.withArray("found").addObject().put("name", "bob").put("registered", false);
+        Analytics.visits(players, List.of("ann", "bob", "never"));
+        assertThat(players.path("onSite").toString()).isEqualTo("[{\"name\":\"bob\",\"minutes\":100,\"last\":\"\"},{\"name\":\"ann\",\"minutes\":6,\"last\":\"2027-01-04\"}]");
+        assertThat(players.path("found").path(0).path("visits").toString()).isEqualTo("{\"first\":\"2027-01-04\",\"last\":\"2027-01-04\",\"minutes\":6.5}");
+        assertThat(players.path("found").path(1).has("visits")).isFalse();
+    }
+
     private static JsonNode game(String... seats) {
         com.fasterxml.jackson.databind.node.ObjectNode game = Json.MAPPER.createObjectNode().put("format", "Duel").put("minutes", seats.length);
         for (String s : seats) game.withArray("seats").addObject().put("kind", s.split(" ")[0]).put("result", s.split(" ")[1]);

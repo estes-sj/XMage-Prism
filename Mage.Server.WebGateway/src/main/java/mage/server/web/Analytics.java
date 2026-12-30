@@ -8,6 +8,7 @@ import mage.server.record.TableRecord;
 import mage.server.record.TableRecordRepository;
 import org.apache.log4j.Logger;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -65,8 +66,30 @@ final class Analytics {
         out.put("limit", ServerLimits.MAX_AI);
         out.set("days", Json.MAPPER.valueToTree(Metrics.days(from)));
         // shortcut: reads every match ever played, once a minute while the page is open; keep sums if that gets slow
-        out.set("players", players(TableRecordRepository.instance.getAfter(0), AccountData.names(), from.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), find));
+        List<String> accounts = AccountData.names();
+        ObjectNode players = players(TableRecordRepository.instance.getAfter(0), accounts, from.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), find);
+        visits(players, accounts);
+        out.set("players", players);
         return out;
+    }
+
+    /** Who was signed in the longest since that is counted, and the visits of the accounts found. Guests leave none. */
+    static void visits(ObjectNode players, Collection<String> accounts) {
+        Map<String, ObjectNode> seen = new HashMap<>();
+        for (String name : accounts) {
+            try {
+                seen.put(name, Metrics.seenOf(name));
+            } catch (IOException e) {
+                logger.warn("could not read the visits of an account", e);
+            }
+        }
+        ArrayNode list = players.putArray("onSite");
+        seen.entrySet().stream().filter(e -> e.getValue().path("minutes").asInt() > 0)
+                .sorted(Comparator.comparingDouble((Map.Entry<String, ObjectNode> e) -> e.getValue().path("minutes").asDouble()).reversed().thenComparing(Map.Entry.comparingByKey()))
+                .limit(MAX_PLAYERS).forEach(e -> list.addObject().put("name", e.getKey()).put("minutes", e.getValue().path("minutes").asInt()).put("last", e.getValue().path("last").asText()));
+        players.path("found").forEach(p -> {
+            if (p.path("registered").asBoolean() && seen.containsKey(p.path("name").asText())) ((ObjectNode) p).set("visits", seen.get(p.path("name").asText()));
+        });
     }
 
     /** What the match results say of one name. */

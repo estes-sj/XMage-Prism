@@ -73,6 +73,10 @@ final class Metrics {
     private static final Set<String> counted = new HashSet<>();
     /** how many games each person finished today, under the same shortcut */
     private static final Map<String, Integer> played = new HashMap<>();
+    /** how many looks each account was here for since its file was last written; a restart loses these few minutes */
+    private static final Map<String, Integer> here = new HashMap<>();
+    /** after so many looks, a half minute each, the time goes into the file */
+    private static final int LOOKS_KEPT = 10;
     /** how many people played this many games or more in a day */
     private static final List<Integer> MARKS = List.of(1, 2, 3, 5, 10);
     /** the page version of the newest sign-in: the server is not told its own */
@@ -456,6 +460,17 @@ final class Metrics {
                 if (!who.account()) add(1, "guests");
                 uses(who.page());
             }
+            Set<String> accounts = online.stream().filter(Visitor::account).map(Visitor::name).collect(Collectors.toSet());
+            accounts.forEach(name -> here.merge(name, 1, Integer::sum)); // two windows of one player are one
+            for (Iterator<Map.Entry<String, Integer>> it = here.entrySet().iterator(); it.hasNext(); ) {
+                Map.Entry<String, Integer> one = it.next();
+                if (one.getValue() < LOOKS_KEPT && accounts.contains(one.getKey())) continue;
+                it.remove();
+                // under the lock account deletion takes, like seenAccount
+                synchronized (AuthorizedUserRepository.getInstance()) {
+                    if (AuthorizedUserRepository.getInstance().getByName(one.getKey()) != null) addTime(one.getKey(), one.getValue());
+                }
+            }
             if (!version.isEmpty()) day.put("version", version); // the last one of the day
             if (changed) {
                 write(dir.resolve("today.json"), day);
@@ -491,7 +506,12 @@ final class Metrics {
         return true;
     }
 
-    /** The first and last day of an account, empty when it was not here since this is counted. */
+    static void addTime(String user, int looks) throws IOException {
+        ObjectNode saved = seenOf(user);
+        write(seenFile(user), saved.put("minutes", saved.path("minutes").asDouble() + looks / 2.0));
+    }
+
+    /** The first and last day of an account and how many minutes it was signed in, empty when it was not here since this is counted. */
     static ObjectNode seenOf(String user) throws IOException {
         return Json.load(seenFile(user), new TypeReference<ObjectNode>() {
         }, Json.MAPPER.createObjectNode());
@@ -677,6 +697,7 @@ final class Metrics {
         changed = false;
         counted.clear();
         played.clear();
+        here.clear();
         running.clear();
     }
 }
