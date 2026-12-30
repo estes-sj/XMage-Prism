@@ -225,7 +225,8 @@ final class WebSession {
             link.stop(true);
             return;
         }
-        if (!userName.isEmpty()) Drafts.closed(userName);
+        // not when they went on in another tab, or came back before the old connection was seen to end
+        if (!userName.isEmpty() && WebGateway.sessions.values().stream().noneMatch(s -> s != this && s.remote == null && userName.equals(s.userName))) Drafts.closed(userName);
         managers.sessionManager().disconnect(sessionId, mage.server.DisconnectReason.LostConnection, true);
     }
 

@@ -59,6 +59,9 @@ test('a gauntlet game starts with the life kept from the last one, and a loss en
   }).toPass({ timeout: 60_000 })
   await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().concedeMatch())
   await expect(page.getByTestId('end-run')).toContainText('Beaten in game 2 of 5', { timeout: 30_000 })
+  // the engine empties a loser's hand and library, so there is no number to show
+  await expect(page.locator('.stats tr.out td').nth(2)).toHaveText('–')
+  await expect(page.locator('.stats tr.out td').nth(3)).toHaveText('–')
 })
 
 test('a gauntlet game conceded from the lobby is lost too', async ({ page }) => {
@@ -123,4 +126,15 @@ test('a draft with a friend: both take cards, the friend leaves, computers fill 
   await expect(a.getByTestId('sealed-total')).toHaveText('40/40')
   await a.getByTestId('sealed-play').click()
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 60_000 })
+})
+
+test('a draft that waits stays yours when you go on in another browser', async ({ browser }) => {
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()))
+  const name = uniqueName('dt')
+  const rpc = (page: typeof a, type: string, payload = {}) => page.evaluate(([type, payload]) => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().rpc(type, payload), [type, payload] as const)
+  await login(a, name)
+  await rpc(a, 'draftOpen', { set: (await rpc(a, 'sealedSets')).sets[0].code })
+  await login(b, name)
+  await expect(a.getByRole('alert')).toContainText('went on in another tab')
+  expect((await rpc(b, 'drafts')).mine).toBeTruthy()
 })
