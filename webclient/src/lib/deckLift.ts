@@ -1,10 +1,10 @@
 import { motionOn } from './fx/useFx'
 
 /**
- * Play against computers only: the deck's art lifts off the Play page into a medallion while the server makes the
+ * Play against computers only: the page dims and the deck's art lifts off it into a medallion while the server makes the
  * table, then flies into your seal as the opening animation draws it. Returns the call that takes it away on an error.
  */
-export function liftDeckArt(): () => void {
+export function liftDeckArt(what: string): () => void {
   const deck = document.querySelector<HTMLElement>('.ps-deck')
   const art = deck && getComputedStyle(deck.querySelector('.ps-art') ?? deck).getPropertyValue('--deck-art').trim()
   if (!deck || !art || art === 'none' || !motionOn()) return () => {}
@@ -12,7 +12,15 @@ export function liftDeckArt(): () => void {
   const m = document.createElement('div')
   m.className = 'deck-lift'
   m.style.backgroundImage = art
-  document.body.append(m)
+  // the button says the same to a screen reader
+  const veil = Object.assign(document.createElement('div'), { className: 'deck-veil', ariaHidden: 'true' })
+  veil.append(Object.assign(document.createElement('b'), { textContent: 'Creating your game' }), Object.assign(document.createElement('span'), { textContent: what }))
+  document.body.append(veil, m)
+  const unveil = () => {
+    if (veil.dataset.off) return
+    veil.dataset.off = '1'
+    veil.animate({ opacity: 0 }, { duration: 350, fill: 'forwards' }).onfinish = () => veil.remove()
+  }
   const S = 168
   const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` })
   let mid = box(innerWidth / 2 - S / 2, innerHeight / 2 - S / 2 - 70, S, S)
@@ -22,6 +30,7 @@ export function liftDeckArt(): () => void {
   const fade = (to: Keyframe) => {
     if (done) return
     done = true
+    unveil()
     m.animate([{ ...mid, opacity: 1 }, { ...to, opacity: 0 }], { duration: 600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).onfinish = () => m.remove()
   }
   const until = performance.now() + 20000
@@ -33,6 +42,7 @@ export function liftDeckArt(): () => void {
     const cards = settled ? null : document.querySelector('.deal-shuffle')?.getBoundingClientRect()
     if (cards?.height) {
       settled = true
+      unveil()
       const from = mid
       mid = box(cards.left + (cards.width - cards.height) / 2, cards.top, cards.height, cards.height)
       m.animate([from, mid], { duration: 250, easing: 'ease-out', fill: 'forwards' })
@@ -42,7 +52,11 @@ export function liftDeckArt(): () => void {
     const t = seal && Number(seal.style.opacity) >= 0.99 ? seal.querySelector('.fr')?.getBoundingClientRect() : null
     if (t?.width) return fade(box(t.left, t.top, t.width, t.height))
     // no opening (turned off), or no game after all: it fades where it is; the opening draws the seals a moment in
-    if (document.querySelector('.game')) gameAt ||= performance.now()
+    if (document.querySelector('.game')) {
+      gameAt ||= performance.now()
+      m.classList.add('there')
+      unveil()
+    }
     const wait = document.querySelector('.game-intro') ? 6000 : 800
     if ((gameAt && performance.now() - gameAt > wait) || performance.now() > until) return fade({ ...mid, scale: '0.8' })
     requestAnimationFrame(watch)

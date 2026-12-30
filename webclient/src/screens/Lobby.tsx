@@ -636,7 +636,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         skill: Math.max(options.skill, minSkill),
         ...over,
       }, () => {
-        if (humans === 0) drop = liftDeckArt()
+        if (humans === 0) drop = liftDeckArt(summary)
       })
       if (!made) return
       // a quick start changes the game it makes, so it is not a setting to come back to
