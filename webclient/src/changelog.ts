@@ -49,6 +49,7 @@ export const CHANGES: Version[] = [
       feature('The table setup can play a round for you: “Play a round” shows an attack, a block, a board wipe and your commander on your own table, at the pace of a real game'),
       feature('A message about the server, such as a restart, now pops up wherever you are, in a game too. Close it and it does not come back; the lobby keeps it as a banner while it matters'),
       feature('The Privacy page changed: the people who run the server can see the finished matches of each name, with the commander, who else played and who won. The lobby tells you once'),
+      fix('The result of a game no longer says the loser had 0 cards in hand and library'),
       fix('Pictures can be attached to feedback again. Every one was refused as too large'),
       fix('On a phone, two or more folded windows in the top line stand side by side. They were stacked and pushed the opponents down'),
       fix('When you generate a deck at a table and then cancel, the deck you had loaded is back'),

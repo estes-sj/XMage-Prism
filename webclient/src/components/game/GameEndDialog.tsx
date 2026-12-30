@@ -346,7 +346,7 @@ export function GameEndDialog() {
                     <tr>
                       <th>Player</th>
                       <th>Life</th>
-                      {/* the engine empties the hands and libraries when it stops with several still in */}
+                      {/* the engine empties the hands and libraries when it stops with several still in, and those of a player who is out */}
                       {!early && <th>Hand</th>}
                       {!early && <th>Library</th>}
                       <th>Board</th>
@@ -365,8 +365,8 @@ export function GameEndDialog() {
                             {win ? <em>Winner</em> : out ? <em>{left ? 'Left' : 'Out'}</em> : null}
                           </td>
                           <td>{p.life}</td>
-                          {!early && <td>{p.handCount}</td>}
-                          {!early && <td>{p.libraryCount}</td>}
+                          {!early && <td>{p.left ? '–' : p.handCount}</td>}
+                          {!early && <td>{p.left ? '–' : p.libraryCount}</td>}
                           <td>{p.battlefield.length}</td>
                         </tr>
                       )

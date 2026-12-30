@@ -59,6 +59,9 @@ test('a gauntlet game starts with the life kept from the last one, and a loss en
   }).toPass({ timeout: 60_000 })
   await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().concedeMatch())
   await expect(page.getByTestId('end-run')).toContainText('Beaten in game 2 of 5', { timeout: 30_000 })
+  // the engine empties a loser's hand and library, so there is no number to show
+  await expect(page.locator('.stats tr.out td').nth(2)).toHaveText('–')
+  await expect(page.locator('.stats tr.out td').nth(3)).toHaveText('–')
 })
 
 test('a gauntlet game conceded from the lobby is lost too', async ({ page }) => {
