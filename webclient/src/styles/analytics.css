@@ -85,12 +85,12 @@
 }
 .an-version {
   margin-top: 28px;
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  white-space: nowrap;
   align-items: center;
   gap: 8px;
-}
-.an-version button {
-  white-space: nowrap;
 }
 .an-limit {
   position: absolute;
