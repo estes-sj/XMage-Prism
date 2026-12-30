@@ -192,3 +192,31 @@ test('a format button sets the game, its rules and seats, and a Brawl game start
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
 })
+
+test('Play stays locked until the game is there, so a second press makes no second game', async ({ page }) => {
+  // the server on the internet takes a moment to open the game it made
+  await page.routeWebSocket(/\/ws$/, (ws) => {
+    const server = ws.connectToServer()
+    server.onMessage((m) => void (String(m).includes('"START_GAME"') ? setTimeout(() => ws.send(m), 4000) : ws.send(m)))
+  })
+  const name = uniqueName('twice')
+  await login(page, name)
+  await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
+  await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
+  const play = page.getByTestId('create-table')
+  await play.click()
+  for (let i = 0; i < 6; i++) {
+    await expect(play).toBeDisabled({ timeout: 200 })
+    await expect(play).toHaveAttribute('aria-busy', 'true')
+    await expect(play).toContainText('Creating your game')
+    await page.waitForTimeout(450)
+  }
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/creating-${page.viewportSize()!.width}.png` })
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  const games = await page.evaluate(async (n) => {
+    const { getState } = (globalThis as unknown as { __xmageStore: { getState: () => { refreshLobby: () => Promise<void>; tables: { name: string }[] } } }).__xmageStore
+    await getState().refreshLobby()
+    return getState().tables.filter((t) => t.name.includes(n)).length
+  }, name)
+  expect(games).toBe(1)
+})

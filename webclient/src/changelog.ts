@@ -120,6 +120,7 @@ export const CHANGES: Version[] = [
       feature('Feedback also sends your browser, screen size and graphics settings, so problems are easier to find. The form shows what goes along'),
       fix('Stay signed in also works on a refresh when another tab was signed in before. The tick stays on where you used it, and the sign-in page says when another tab has your name'),
       fix('On a phone, your hand no longer slides off the screen when your box fills up with mana or commander damage'),
+      fix('Play stays locked, with a turning ring and a light across it, until your game is there. Pressing it twice made two games, and one was left standing with its computers'),
       fix('On a phone held upright, the button that moves your commander to the command zone is no longer cut off'),
       fix('Hand card size now works on the flat board: the hand gets higher and its cards larger'),
       fix('On a phone, a slow tap on your hand opens it too. Before, only a very quick one did'),

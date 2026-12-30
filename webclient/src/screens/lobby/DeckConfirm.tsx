@@ -14,9 +14,9 @@ import { useStore } from '../../state/store'
  */
 export function useDeckConfirm() {
   const rpc = useStore((s) => s.rpc)
-  const [pending, setPending] = useState<{ deckType: string; go: () => void } | null>(null)
+  const [pending, setPending] = useState<{ deckType: string; go: () => unknown } | null>(null)
 
-  const confirm = async (deckType: string, go: () => void) => {
+  const confirm = async (deckType: string, go: () => unknown) => {
     const valid = await rpc<{ deck: DeckPreview }>('deckPreview', { text: useStore.getState().deckText, deckType }).then(
       (r) => r.deck.valid,
       () => false,

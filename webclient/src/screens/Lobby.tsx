@@ -563,7 +563,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setProblem(null)
     // busy during the deck check too, so a second click cannot make a second table
     setCreating(true)
-    void confirmDeck(over.deckType ?? deckType, () => void make(over)).finally(() => setCreating(false))
+    void confirmDeck(over.deckType ?? deckType, () => make(over)).finally(() => setCreating(false))
   }
   /** each computer's seat: its own settings, or the shared ones; a plain kind keeps the server's older rules for a random deck */
   const computerSeats = () => {
@@ -1099,6 +1099,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         <button
           className="play"
           disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || deckless}
+          aria-busy={creating}
           title={missing}
           onClick={() => create()}
           data-testid="create-table"
@@ -1109,7 +1110,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </svg>
           </span>
           <span className="go-text">
-            <strong>{creating ? 'Creating…' : vsAi ? 'Play' : 'Open table'}</strong>
+            <strong>{creating ? (humans ? 'Opening the table…' : 'Creating your game…') : vsAi ? 'Play' : 'Open table'}</strong>
             <span>
               {missing ?? summary}
               {/* on a phone the deck may be out of sight below */}
