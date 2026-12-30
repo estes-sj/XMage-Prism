@@ -1855,6 +1855,18 @@ final class WebSession {
                 && match.getPlayers().stream().anyMatch(p -> !p.getPlayer().isHuman() || BotRegistry.isBotName(p.getName()));
     }
 
+    /** One table waiting for people per person: a second press on Open table must not make another. */
+    private void requireNoOpenTable() {
+        if (managers.tableManager().getTables().stream().anyMatch(t -> waitsFor(t, userName))) {
+            throw new IllegalArgumentException("You already have an open table. Start or remove it first.");
+        }
+    }
+
+    static boolean waitsFor(mage.game.Table table, String owner) {
+        return !table.isTournament() && owner.equals(table.getControllerName())
+                && (table.getState() == mage.constants.TableState.WAITING || table.getState() == mage.constants.TableState.READY_TO_START);
+    }
+
     /** One game with bots per person: each costs the server as much as several games between people. */
     private void requireNoBotGame() {
         if (botGame() != null) throw new IllegalArgumentException("You already have a game with computer players. Go back to it, or concede it first.");
@@ -1921,6 +1933,8 @@ final class WebSession {
         if (!BotRegistry.BOTS.free(botKinds)) throw new IllegalArgumentException(NO_BOT);
 
         if (remote == null) {
+            // the bots' seats are people's seats for the engine
+            if (others.stream().filter(t -> t == PlayerType.HUMAN).count() > botSeats.size()) requireNoOpenTable();
             // shortcut: a table still waiting for its bots does not count, so two made in the same moment both start
             if (!botSeats.isEmpty() || ServerLimits.computers(others.stream()) > 0) requireNoBotGame();
             // shortcut: two tables made in the same instant can both pass, a few over is fine

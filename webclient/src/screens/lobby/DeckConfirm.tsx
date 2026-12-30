@@ -4,9 +4,11 @@ import { Modal } from '../../components/game/Modal'
 import { count } from '../../lib/deckModel'
 import { deckNameOf, useDecks } from '../../lib/savedDecks'
 import { formatName } from '../../lib/plainWords'
+import { readyDeck, readyName } from '../../lib/readyDeck'
 import { useUi } from '../../lib/useUi'
 import { SAMPLE_DECKS } from '../../sampleDecks'
 import { useStore } from '../../state/store'
+import { GenerateDeck } from './GenerateDeck'
 
 /**
  * Checks the deck before a table is made or joined. A valid deck goes straight on; one that fails the table's rules is
@@ -14,20 +16,21 @@ import { useStore } from '../../state/store'
  */
 export function useDeckConfirm() {
   const rpc = useStore((s) => s.rpc)
-  const [pending, setPending] = useState<{ deckType: string; go: () => unknown } | null>(null)
+  const [pending, setPending] = useState<{ deckType: string; bracket?: number; go: () => unknown } | null>(null)
 
-  const confirm = async (deckType: string, go: () => unknown) => {
+  const confirm = async (deckType: string, go: () => unknown, bracket?: number) => {
     const valid = await rpc<{ deck: DeckPreview }>('deckPreview', { text: useStore.getState().deckText, deckType }).then(
       (r) => r.deck.valid,
       () => false,
     )
     if (valid) return go()
-    setPending({ deckType, go })
+    setPending({ deckType, bracket, go })
   }
 
   const dialog: ReactNode = pending && (
     <DeckConfirm
       deckType={pending.deckType}
+      bracket={pending.bracket}
       onClose={() => setPending(null)}
       onPlay={() => {
         setPending(null)
@@ -38,7 +41,7 @@ export function useDeckConfirm() {
   return { confirm, dialog }
 }
 
-function DeckConfirm({ deckType, onPlay, onClose }: { deckType: string; onPlay: () => void; onClose: () => void }) {
+function DeckConfirm({ deckType, bracket, onPlay, onClose }: { deckType: string; bracket?: number; onPlay: () => void; onClose: () => void }) {
   const rpc = useStore((s) => s.rpc)
   const deckText = useStore((s) => s.deckText)
   const setDeckText = useStore((s) => s.setDeckText)
@@ -47,7 +50,8 @@ function DeckConfirm({ deckType, onPlay, onClose }: { deckType: string; onPlay: 
   const [preview, setPreview] = useState<DeckPreview | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const choices = [...saved.map((d) => ({ name: d.name, text: d.text })), ...SAMPLE_DECKS]
-  const name = deckNameOf(deckText, choices)
+  const ready = readyDeck()
+  const name = ready?.text === deckText ? readyName(ready) : deckNameOf(deckText, choices)
 
   useEffect(() => {
     let alive = true
@@ -120,6 +124,7 @@ function DeckConfirm({ deckType, onPlay, onClose }: { deckType: string; onPlay: 
           See suggestions in deck editor
         </button>
       )}
+      <GenerateDeck deckType={deckType} bracket={bracket} />
       <label>
         Play another deck
         <select value="" onChange={(e) => e.target.value && setDeckText(e.target.value)} aria-label="Play another deck">

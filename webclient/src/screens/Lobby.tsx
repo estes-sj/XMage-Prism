@@ -23,7 +23,7 @@ import { deckFix } from '../lib/deckFit'
 import { liftDeckArt } from '../lib/deckLift'
 import { keepReady, readyDeck, readyName } from '../lib/readyDeck'
 import type { DeckEntry, DeckPreview, GeneratedDeck, SetInfo } from '../protocol/dto'
-import { TablesPanel } from './lobby/TablesPanel'
+import { isWaiting, TablesPanel } from './lobby/TablesPanel'
 import { WaitingCard } from './lobby/WaitingCard'
 import { FinishedMatches, Players, RoomChat, useRoomUsers } from './lobby/RoomPanels'
 import { CHANGES } from '../changelog'
@@ -42,7 +42,7 @@ import { Friends, InviteBar } from './lobby/Friends'
 import { LegalNotice } from './lobby/LegalNotice'
 import { AnswerDialog, InboxBar, InboxDialog, useNewAnswers } from './lobby/Inbox'
 import { keepSetup, readSetups, setupLabel } from '../lib/setups'
-import { ColorPips, aiLabel, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
+import { ColorPips, aiLabel, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, makeReady, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
 import { askText, confirmBox } from '../lib/ask'
 import { deckTypesFor } from '../lib/deckRules'
@@ -546,7 +546,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setProblem(null)
     // busy during the deck check too, so a second click cannot make a second table
     setCreating(true)
-    void confirmDeck(over.deckType ?? deckType, () => make(over)).finally(() => setCreating(false))
+    void confirmDeck(over.deckType ?? deckType, () => make(over), options.brackets[0]).finally(() => setCreating(false))
   }
   /** each computer's seat: its own settings, or the shared ones; a plain kind keeps the server's older rules for a random deck */
   const computerSeats = () => {
@@ -667,14 +667,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       const keep = !asked && !!now.trim() && (now !== readyDeck()?.text || rules === deckType)
       const fits = keep && (await rpc<{ deck: DeckPreview }>('deckPreview', { text: now, deckType: rules })).deck.valid
       if (fits || run !== readyRun.current) return
-      let made = await makeBotDeck(rules, 'precon', 0, colors)
-      // "another" is another one, as far as the format has more in these colors
-      for (let i = 0; i < 3 && asked && made.text === now; i++) made = await makeBotDeck(rules, 'precon', 0, colors)
-      const { name, text } = made
+      const made = await makeReady(rules, colors, asked ? now : '')
       // another format, or another deck picked meanwhile, wins
       if (run !== readyRun.current || useStore.getState().deckText !== now) return
-      keepReady({ name, text, rules })
-      setStarter(text)
+      keepReady(made)
+      setStarter(made.text)
     } catch (e) {
       if (run === readyRun.current) setProblem(e instanceof Error ? e.message : String(e))
     } finally {
@@ -729,8 +726,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     ? `${modeName} vs ${computers} computer${computers > 1 ? 's' : ''}${humans ? ` and ${humans} open seat${humans > 1 ? 's' : ''}` : ''}`
     : `${modeName}, ${humans} open seat${humans === 1 ? '' : 's'}`
   const deckless = vsAi && (each ? each.some((b) => b.deck === 'generated' && !b.text) : (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)
+  // one table waits for people at a time, the server refuses a second
+  const tableOpen = useStore((s) => humans > 0 && s.tables.some((t) => t.owned && isWaiting(t)))
   // what Play waits for, shown on it in place of the summary
-  const missing = gettingReady ? 'Making your deck…' : !deckText.trim() ? 'Load or paste a deck first' : deckless ? 'Pick the computer’s deck first' : undefined
+  const missing = tableOpen ? 'Your table is already open. Start or remove it first' : gettingReady ? 'Making your deck…' : !deckText.trim() ? 'Load or paste a deck first' : deckless ? 'Pick the computer’s deck first' : undefined
 
   return (
     <section className="play-strip" data-testid="new-game">
@@ -1174,7 +1173,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         )}
         <button
           className="play"
-          disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || deckless || gettingReady}
+          disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || deckless || gettingReady || tableOpen}
           aria-busy={creating}
           title={missing}
           onClick={() => create()}

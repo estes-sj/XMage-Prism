@@ -6,6 +6,7 @@ import { botName } from '../../lib/botSeats'
 import { thinkSeconds } from '../../lib/plainWords'
 import { BUILT_IN, presetData, usePresets, type BotSetup, type PresetData } from '../../lib/presets'
 import type { Deck } from '../../lib/deckModel'
+import type { ReadyDeck } from '../../lib/readyDeck'
 import { ExportDialog } from '../deck/DeckDialogs'
 
 /** the Commander brackets a computer's deck can be made at */
@@ -65,6 +66,13 @@ export function seatOptions(b: BotSetup): SeatOptions {
 export async function makeBotDeck(deckType: string, source: 'random' | 'precon', bracket: number, colors: string): Promise<BotDeck> {
   // "match my deck" is read from the deck I play
   return (await useStore.getState().rpc<{ deck: BotDeck }>('botDeck', { deckType, source, bracket, colors, deckText: useStore.getState().deckText })).deck
+}
+
+/** A ready-made deck for me. "Another" is another one than `now`, as far as the format has more in these colors. */
+export async function makeReady(rules: string, colors: string, now = '', bracket = 0): Promise<ReadyDeck> {
+  let made = await makeBotDeck(rules, 'precon', bracket, colors)
+  for (let i = 0; i < 3 && now && made.text === now; i++) made = await makeBotDeck(rules, 'precon', bracket, colors)
+  return { name: made.name, text: made.text, rules }
 }
 
 export const botSummary = (d: BotDeck, bracket = true) => (bracket ? `${d.name}, bracket ${bracketName(d.bracket.bracket)}` : d.name)

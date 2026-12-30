@@ -56,6 +56,8 @@ export const artFor = (id: string) => TABLE_ART[[...id].reduce((h, c) => (h * 31
 const STATES = ['Waiting', 'Active', 'Finished'] as const
 const SKILLS = ['BEGINNER', 'CASUAL', 'SERIOUS'] as const
 const WAITING = ['WAITING', 'READY_TO_START', 'STARTING']
+/** a table that fills or is about to start */
+export const isWaiting = (t: Table) => !t.tournament && WAITING.includes(t.state)
 
 function stateGroup(state: string): (typeof STATES)[number] {
   if (WAITING.includes(state)) return 'Waiting'
@@ -118,7 +120,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
 
   const join = async () => {
     const password = table.passworded ? await askText(`Join ${table.name}`, 'This table needs a password.', { label: 'Password', type: 'password', ok: 'Join' }) : ''
-    if (password !== null) void confirmDeck(table.deckType, () => void run(() => joinTable(table.id, useStore.getState().deckText, password)))
+    if (password !== null) void confirmDeck(table.deckType, () => void run(() => joinTable(table.id, useStore.getState().deckText, password)), table.brackets?.[0])
   }
 
   const actions = (
@@ -278,7 +280,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
   const tables = useStore((s) => s.tables)
   const username = useStore((s) => s.username)
   // the table you sit at while it fills is a card above the list, not a row in it
-  const mine = tables.find((t) => !t.tournament && WAITING.includes(t.state) && t.seats.some((s) => s.name === username))
+  const mine = tables.find((t) => isWaiting(t) && t.seats.some((s) => s.name === username))
   // an invite link: point the table out once, or say it is gone
   const invite = useInvite((s) => s.tableId)
   const [invited, setInvited] = useState<string | null>(null)

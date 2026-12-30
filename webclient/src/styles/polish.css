@@ -3043,3 +3043,7 @@ button .rune-mark.small {
   justify-content: flex-end;
   padding-top: 8px;
 }
+/* the deck check and the deck choice read as one block, not as lines far apart */
+:is([data-testid='deck-confirm'], [data-testid='choose-deck']) .modal-body > :is(p, ul) {
+  margin: 0;
+}

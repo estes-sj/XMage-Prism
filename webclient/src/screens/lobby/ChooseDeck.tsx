@@ -3,6 +3,7 @@ import { useDecks } from '../../lib/savedDecks'
 import { SAMPLE_DECKS } from '../../sampleDecks'
 import { useStore } from '../../state/store'
 import type { Table } from '../../protocol/messages'
+import { GenerateDeck } from './GenerateDeck'
 
 const commanderRules = (name: string) => /Commander|Brawl|Oathbreaker|Tiny Leaders/i.test(name)
 
@@ -20,6 +21,7 @@ export function ChooseDeck({ table, onClose }: { table: Table; onClose: (chosen:
       <p className="muted">
         {table.gameType} · {table.deckType}. The deck is checked again when you join.
       </p>
+      <GenerateDeck deckType={table.deckType} bracket={table.brackets?.[0]} onMade={() => onClose(true)} />
       {saved.length > 0 && (
         <>
           <h3 className="small-text">Your decks</h3>
