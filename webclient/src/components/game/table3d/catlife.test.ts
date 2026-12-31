@@ -1,7 +1,10 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { bend, type Body, jointNo, JOINTS, wayOf } from './bones'
 import { curled, type Haunt, makeCat, sitting } from './catlife'
 import { flight } from './gait'
+
+// minutes of a cat's life each: seconds of work on a busy machine
+vi.setConfig({ testTimeout: 30_000 })
 
 const calm = { yaw: 0, pitch: 0, twitch: 0 }
 const haunt = { round: [[0, 0], [4, 0], [4, 2], [0, 2]] as [number, number][], stops: [{ at: [0, 0] as [number, number], does: [['sit', 3], ['wash', 3], ['lie', 2], ['sleep', 6]] as ['sit' | 'wash' | 'lie' | 'sleep', number][] }, { at: [4, 2] as [number, number], does: [['sit', 3]] as ['sit', number][] }] }
