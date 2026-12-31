@@ -280,11 +280,11 @@
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
-/* the page's own color would cover what lies behind the board */
-html:has(.in-room) {
+/* the page's own color would cover what lies behind the board; a class (GameScreen.tsx), because :has() left it there in a player's Firefox */
+html.room-behind {
   background: #07090b;
 }
-html:has(.in-room) :is(body, #root) {
+html.room-behind :is(body, #root) {
   background: none;
 }
 /* cards on the flat board lie in the room's light: its color along their upper edge, and a shadow below */

@@ -37,6 +37,19 @@ for (const players of [2, 4])
     await expect(page.locator(`.hand [data-card-id="${id}"]`)).toHaveCount(0, { timeout: 15_000 })
   })
 
+test('nothing of the page itself covers the room, and its own color is back after the game', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'library', view: '2d' }, engine: {} })))
+  await page.goto('/#/demo/board?noprompt')
+  await expect(page.getByTestId('live-arena')).toBeAttached({ timeout: 30_000 })
+  const body = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  expect(await body()).toBe('rgba(0, 0, 0, 0)')
+  // by a class: a player's Firefox did not follow :has()
+  await expect(page.locator('html')).toHaveClass(/room-behind/)
+  await page.goto('/#/privacy')
+  await expect(page.locator('html')).not.toHaveClass(/room-behind/)
+  await expect.poll(body).not.toBe('rgba(0, 0, 0, 0)')
+})
+
 test('the settings show either the rooms or the flat backgrounds', async ({ page }) => {
   await page.goto('/#/demo/board?noprompt')
   await page.getByTestId('settings-button').click()

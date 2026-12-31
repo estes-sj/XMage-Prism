@@ -128,6 +128,10 @@ export function GameScreen() {
   useTellBackground(arena)
   // the room is behind the whole screen, and the panels are glass in it
   const inRoom = isRoom(arena)
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('room-behind', inRoom)
+    return () => document.documentElement.classList.remove('room-behind')
+  }, [inRoom])
   // the 3D table only where it can run well, the flat board otherwise
   const no3d = why3dUnavailable()
   const view = useSettings((s) => (s.ui.view === '3d' && !no3d ? '3d' : '2d'))

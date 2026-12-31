@@ -65,6 +65,7 @@ export const CHANGES: Version[] = [
       fix('In the 3D rooms, things hidden under the cards no longer make a sound when you click there'),
       fix('On a small phone with large text, the buttons to keep your opening hand or draw a new one are always in reach'),
       fix('On a narrow screen, the toys and the camera buttons of the 3D table have a row each. They lay on top of each other'),
+      fix('In some versions of Firefox, a room no longer stays black behind the board'),
     ],
   },
   {
