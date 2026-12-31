@@ -55,6 +55,14 @@ class ServerLimitsTest {
     }
 
     @Test
+    void aPlayerWhoIsAwayGivesWayAlsoOneOverTheLimitButNotBecauseTheHelperWent() {
+        assertThat(ServerLimits.mayMakeRoom(40, 40, 40)).as("full").isTrue();
+        assertThat(ServerLimits.mayMakeRoom(41, 40, 40)).as("two tables started at once").isTrue();
+        assertThat(ServerLimits.mayMakeRoom(49, 48, 48)).as("the same with a helper").isTrue();
+        assertThat(ServerLimits.mayMakeRoom(45, 40, 48)).as("the helper just went").isFalse();
+    }
+
+    @Test
     void onlyPlayingComputersCount() {
         assertThat(ServerLimits.computers(Stream.of(PlayerType.HUMAN, PlayerType.COMPUTER_MAD,
                 PlayerType.COMPUTER_MONTE_CARLO, PlayerType.COMPUTER_DRAFT_BOT, null))).isEqualTo(2);

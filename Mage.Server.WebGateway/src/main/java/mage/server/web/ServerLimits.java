@@ -159,12 +159,19 @@ final class ServerLimits {
                 .flatMap(t -> Arrays.stream(t.getSeats()).map(Seat::getPlayerType)));
     }
 
+    /**
+     * Past the limit because the helper just went, no player who is away should lose a game for that. Without that reason
+     * two tables that started at once took the last place together, and there would be no room for up to an hour.
+     */
+    static boolean mayMakeRoom(int now, int limit, int most) {
+        return now <= limit || limit == most;
+    }
+
     /** Refuses `adding` more computer players when the tables that have not finished already hold the most. */
     static void checkComputers(ManagerFactory managers, int adding) {
         if (adding == 0) return;
         int limit = maxAiNow();
-        // past the limit already: the helper just went, and no player who is away should lose a game for that
-        if (computersNow(managers) <= limit) makeRoom(managers, () -> computersNow(managers) + adding > limit);
+        if (mayMakeRoom(computersNow(managers), limit, maxAi())) makeRoom(managers, () -> computersNow(managers) + adding > limit);
         int now = computersNow(managers);
         if (now + adding > limit) {
             logger.info("computer player limit hit: " + now + " in use, " + adding + " asked, limit " + limit);

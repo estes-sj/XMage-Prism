@@ -55,6 +55,7 @@ export const CHANGES: Version[] = [
       fix('The window that asks which trigger happens first names the card, where it said {this}'),
       fix('After you make a table, the page goes to it, instead of stopping at other people’s tables'),
       fix('While the game settings are open, the page no longer slides over the bar at the top, and no empty space stays at the side after they close'),
+      fix('A full server makes room again by ending the games of people who left. When two games started at the same moment, it could turn new players away for up to an hour instead'),
       fix('On very small phones, the game settings and the deck’s stats fit the screen, and “Use this deck” stays in reach when the phone lies on its side'),
     ],
   },
