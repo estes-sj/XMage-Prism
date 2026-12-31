@@ -1345,3 +1345,15 @@
 .narrow-side .ph-log {
   top: 36px;
 }
+
+/* the tab of an opponent brings their board to the front; once it is there, its land count opens their lands */
+.phone .ph-opp.on .land-chip,
+.phone .ph-opp:only-child .land-chip {
+  position: relative;
+  z-index: 3;
+}
+.phone .ph-opp .land-chip::after {
+  content: '';
+  position: absolute;
+  inset: -8px -10px -14px -6px;
+}

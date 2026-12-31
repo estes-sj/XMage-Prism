@@ -2738,7 +2738,7 @@ kbd {
   color: #e8dcc0;
 }
 @media (max-width: 600px) {
-  .rd-pick:has(.rd-now) {
+  .rd-pick {
     flex-wrap: wrap;
   }
   /* under the button, in its column */
@@ -3046,4 +3046,28 @@ button .rune-mark.small {
 /* the deck check and the deck choice read as one block, not as lines far apart */
 :is([data-testid='deck-confirm'], [data-testid='choose-deck']) .modal-body > :is(p, ul) {
   margin: 0;
+}
+
+/* an opponent's lands: what they can make now, and the spent ones dimmed */
+.open-mana {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.open-mana .tracker-mana {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mana-grid .card-tile.tapped {
+  opacity: 0.45;
+}
+
+.waiting-card {
+  scroll-margin-top: 90px;
+}
+.an-times > :only-child {
+  margin-inline: auto;
 }

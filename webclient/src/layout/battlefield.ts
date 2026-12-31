@@ -46,6 +46,8 @@ export interface LayoutOptions {
   rows?: boolean
   /** artifacts that are not creatures go in the lands' row, to the right of them */
   artifactsWithLands?: boolean
+  /** a narrow seat: with `rows`, what is no creature may stand beside the lands when that saves a row */
+  tight?: boolean
   /** height over width of a card, default CARD_ASPECT; a compact landscape tile is turned only a little when tapped */
   aspect?: number
   /** creatures that attack: never in one pile with those that do not, so a click on either reaches it */
@@ -364,15 +366,28 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
     const frontLines = lines(front)
     const backLines = lines(back)
     rows = options.top ? [...backLines, ...frontLines] : [...frontLines, ...backLines]
-    return fits()
+    if (fits()) return true
+    if (options.tight && frontLines.length > 1 && back.length) {
+      const usual = rows
+      // the fewest that make it fit
+      for (let n = 1; n <= allOthers.length; n++) {
+        const [near, far] = [lines(front.slice(0, front.length - n)), lines([...back, ...front.slice(front.length - n)])]
+        rows = options.top ? [...far, ...near] : [...near, ...far]
+        if (fits()) return true
+      }
+      rows = usual
+    }
+    return false
   }
 
   let cardWidth = options.maxCardWidth
+  // a few pixels count where cards are small
+  const step = options.tight ? 2 : WIDTH_STEP
   for (;;) {
     dims = dimsFor(cardWidth)
     if (options.rows) {
       if (attemptRows() || cardWidth <= options.minCardWidth) break
-      cardWidth = Math.max(options.minCardWidth, cardWidth - WIDTH_STEP)
+      cardWidth = Math.max(options.minCardWidth, cardWidth - step)
       continue
     }
     if (options.shareRows !== false && attemptShared()) break
@@ -406,7 +421,7 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
     if (creatures.length === 0 && lands.length === 0 && others.length === 0) break
 
     if (cardWidth <= options.minCardWidth) break // the rows scroll, wrap() has accepted the overflow
-    cardWidth = Math.max(options.minCardWidth, cardWidth - WIDTH_STEP)
+    cardWidth = Math.max(options.minCardWidth, cardWidth - step)
   }
 
   // ---- positions ----

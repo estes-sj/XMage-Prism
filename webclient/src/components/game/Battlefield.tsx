@@ -128,7 +128,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const { layout, tiles } = useMemo((): { layout: Layout | null; tiles: boolean } => {
     if (size.w <= 0 || size.h <= 0) return { layout: null, tiles: chosenTiles }
     const cards = placedAs(player.battlefield, held)
-    const fit = (asTiles: boolean, max: number) => fitBattlefield(cards, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: max, shareRows, rows, artifactsWithLands, attackers, aspect: asTiles ? COMPACT_ASPECT : undefined }, tiny)
+    const fit = (asTiles: boolean, max: number) => fitBattlefield(cards, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: max, shareRows, rows, tight: !!compact, artifactsWithLands, attackers, aspect: asTiles ? COMPACT_ASPECT : undefined }, tiny)
     // below 100% the cards are that much smaller than what fits
     const lay = (asTiles: boolean) => {
       const full = fit(asTiles, maxWidth)
@@ -137,7 +137,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
     const full = lay(chosenTiles)
     if (autoTiles && full.cardWidth < tilesUnder) return { layout: lay(true), tiles: true }
     return { layout: full, tiles: chosenTiles }
-  }, [player.battlefield, attackers, held, size.w, size.h, top, tiny, minWidth, maxWidth, scale, shareRows, rows, artifactsWithLands, chosenTiles, autoTiles, tilesUnder])
+  }, [player.battlefield, attackers, held, size.w, size.h, top, tiny, minWidth, maxWidth, scale, shareRows, rows, compact, artifactsWithLands, chosenTiles, autoTiles, tilesUnder])
 
   const stackSize = useMemo(() => {
     const map = new Map<string, number>()

@@ -413,6 +413,8 @@ function CardListDialog({ event }: { event: GameEvent }) {
 }
 
 const sourceName = (c: Card) => c.source?.name ?? c.name
+/** an ability's text, with the name of its card where the engine writes {this} */
+const ruleText = (c: Card) => c.rules.join(' ').replace(/\{this\}/g, sourceName(c))
 
 /** Two to four different triggers of yours: press them in the order they should happen, the last one places itself. */
 function OrderDialog({ groups, onOrder, onSteps }: { groups: { card: Card }[]; onOrder: (ids: string[]) => void; onSteps: () => void }) {
@@ -460,7 +462,7 @@ function OrderDialog({ groups, onOrder, onSteps }: { groups: { card: Card }[]; o
               <span>
                 <b>{sourceName(g.card)}</b>
                 <small>
-                  <Rich html={g.card.rules.join(' ')} />
+                  <Rich html={ruleText(g.card)} />
                 </small>
               </span>
             </button>

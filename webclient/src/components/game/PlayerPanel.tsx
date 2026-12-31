@@ -7,7 +7,9 @@ import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { knownHand } from '../../lib/knownHand'
+import { availableMana } from '../../lib/openMana'
 import { ManaSymbol } from '../../lib/richText'
+import { OpenMana } from './OpenMana'
 import { CardTile } from '../CardTile'
 import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon } from '../icons'
 import { incoming } from '../../lib/fx/combat'
@@ -53,40 +55,6 @@ function typeCounts(cards: Card[]): string {
   return [...counts.entries()].map(([t, n]) => `${t} ${n}`).join(', ') || 'none'
 }
 
-/**
- * What the player's untapped permanents could produce right now, read from their mana abilities. It is a guide, not a
- * promise: it counts each permanent once per colour it offers and does not know about costs.
- */
-export function availableMana(battlefield: Card[]): { lands: number; untappedLands: number; colors: Record<string, number>; any: number } {
-  const colors: Record<string, number> = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 }
-  let any = 0
-  let lands = 0
-  let untappedLands = 0
-  for (const c of battlefield) {
-    const land = c.types.includes('Land')
-    if (land) {
-      lands++
-      if (!c.permanent?.tapped) untappedLands++
-    }
-    if (c.permanent?.tapped || !c.permanent?.phasedIn) continue
-    if (c.types.includes('Creature') && c.permanent?.summoningSick) continue // cannot use {T} abilities yet
-    for (const rule of c.rules) {
-      const text = rule.replace(/<[^>]*>/g, '')
-      if (!/\{T\}[^:]*:\s*Add/i.test(text) && !/^\s*Add /i.test(text)) continue
-      const add = /Add\s+([^.]*)/i.exec(text)?.[1] ?? ''
-      if (/any color|any type/i.test(add)) {
-        any++
-        continue
-      }
-      const offered = new Set<string>()
-      for (const m of add.matchAll(/\{([WUBRGC])\}/g)) offered.add(m[1])
-      offered.forEach((sym) => {
-        colors[sym] += 1
-      })
-    }
-  }
-  return { lands, untappedLands, colors, any }
-}
 
 interface Props {
   player: Player
@@ -297,9 +265,9 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         )}
         {/* your own are in the mana line below */}
         {!player.you && mana.lands > 0 && (
-          <span className="chip land-chip" title={`Lands: ${mana.untappedLands} of ${mana.lands} untapped`} data-testid="land-chip">
+          <button className="chip action land-chip" title={`Lands: ${mana.untappedLands} of ${mana.lands} untapped. Click to see them, and the mana they can make`} onClick={(e) => { e.stopPropagation(); openZone({ playerId: player.id, zone: 'mana' }) }} data-testid="land-chip">
             <LandIcon size={13} /> {mana.untappedLands}/{mana.lands}
-          </span>
+          </button>
         )}
       </div>
 
@@ -353,17 +321,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         <span className="tracker-label">
           <LandIcon size={13} /> {mana.untappedLands}/{mana.lands}
         </span>
-        <span className="tracker-mana">
-          {(['W', 'U', 'B', 'R', 'G', 'C'] as const)
-            .filter((s) => mana.colors[s] > 0)
-            .map((s) => (
-              <span key={s} className="tracker-sym">
-                <ManaSymbol symbol={s} size={13} />
-                {mana.colors[s]}
-              </span>
-            ))}
-          {mana.any > 0 && <span className="tracker-sym any">any {mana.any}</span>}
-        </span>
+        <OpenMana mana={mana} />
       </div>
       )}
 

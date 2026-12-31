@@ -5,6 +5,8 @@ import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { isRevealedHand, knownHand } from '../../lib/knownHand'
+import { availableMana, manaOf } from '../../lib/openMana'
+import { OpenMana } from './OpenMana'
 import { CardTile, VERB } from '../CardTile'
 import { cardInteraction } from './interaction'
 import { CloseIcon } from '../icons'
@@ -246,7 +248,7 @@ const CardsIcon = () => (
   </svg>
 )
 
-const TITLES = { deck: 'Deck list', library: 'Top of the library', hand: 'Hand', graveyard: 'Graveyard', sideboard: 'Sideboard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile' }
+const TITLES = { deck: 'Deck list', library: 'Top of the library', hand: 'Hand', graveyard: 'Graveyard', sideboard: 'Sideboard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile', mana: 'Lands and mana' }
 
 /** A zone's cards laid out large enough to read. Opened from the counts on a player's panel or with a key. */
 export function ZoneViewer() {
@@ -278,6 +280,10 @@ export function ZoneViewer() {
     case 'command':
       cards = player?.command ?? []
       break
+    case 'mana':
+      // the ones that can still pay first
+      cards = (player?.battlefield ?? []).filter((c) => c.types.includes('Land') || manaOf(c)).sort((a, b) => +!!a.permanent?.tapped - +!!b.permanent?.tapped || +b.types.includes('Land') - +a.types.includes('Land'))
+      break
     case 'hand':
       cards = (player && knownHand({ revealed: shown?.revealed ?? state.revealed, otherHands: state.otherHands }, player)) ?? []
       break
@@ -304,12 +310,18 @@ export function ZoneViewer() {
       {cards.length === 0 ? (
         <p className="muted">Nothing here.</p>
       ) : (
-        <div className="card-grid">
+        <>
+        {zone.zone === 'mana' && (
+          <p className="open-mana">
+            Can make now: <OpenMana mana={availableMana(player?.battlefield ?? [])} />
+          </p>
+        )}
+        <div className={`card-grid ${zone.zone === 'mana' ? 'mana-grid' : ''}`}>
           {cards.map((card) => (
             <div key={card.id} className="grid-card">
               <CardTile
                 card={card}
-                width={150}
+                width={zone.zone === 'mana' ? 100 : 150}
                 highlight={pick(card)?.highlight}
                 onClick={
                   pick(card)
@@ -324,6 +336,7 @@ export function ZoneViewer() {
             </div>
           ))}
         </div>
+        </>
       )}
     </FloatingWindow>
   )

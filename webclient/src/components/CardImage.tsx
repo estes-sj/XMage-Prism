@@ -185,6 +185,8 @@ interface Props {
   card: Card;
   size?: ImageSize;
   large?: boolean;
+  /** the card's name, unless another picture of it lies on top */
+  alt?: string;
 }
 
 /** pictures that have loaded once: a new tile (or a flying copy) shows them at once instead of a frame of its text face */
@@ -203,11 +205,19 @@ export function imageReady(card: Card): boolean {
   return false;
 }
 
+/** Settles when the picture can be painted: loaded is not decoded yet, and until then its tile is blank. One out of sight is not decoded for it. */
+const paintable = async (img: HTMLImageElement) => {
+  const box = img.getBoundingClientRect();
+  if (box.bottom > 0 && box.top < innerHeight) await img.decode().catch(() => {});
+  else if (!img.complete) await new Promise((done) => img.addEventListener('load', done, { once: true }));
+};
+
 /** A card's picture with fallbacks: the next address if one fails, then the text face. */
 export const CardImage = memo(function CardImage({
   card,
   size = "normal",
   large,
+  alt = card.name,
 }: Props) {
   const ready = useTablesReady();
   useSettings((s) => s.ui.copyArt); // redraw when the setting changes
@@ -226,12 +236,28 @@ export const CardImage = memo(function CardImage({
   const current = tried.key === key ? tried : { key, index: 0, loaded: false, fresh: false };
   const src = candidates[current.index];
 
-  const loaded = current.loaded || (!!src && has(src));
+  // a picture seen before may have left the browser's memory: when it is not there in a moment, the text face stands in
+  const img = useRef<HTMLImageElement>(null);
+  const [gone, setGone] = useState<string | null>(null);
+  useEffect(() => {
+    if (!src || !has(src)) return;
+    let here = true;
+    const timer = setTimeout(() => setGone(src), 120);
+    void (img.current && paintable(img.current))?.then(() => {
+      clearTimeout(timer);
+      if (here) setGone(null);
+    });
+    return () => {
+      here = false;
+      clearTimeout(timer);
+    };
+  }, [src]);
+  const loaded = current.loaded || (!!src && gone !== src && has(src));
   // a large picture loads over the normal one already on screen, rather than over the text face
   const under =
     size === "large" && (!loaded || current.fresh)
-      ? imageCandidates(card, "normal").find(has)
-      : undefined;
+      ? imageCandidates(card, "normal").some(has)
+      : false;
   if (card.faceDown && !src) return <div className="card-back" />;
   if (isAbilityCard(card)) return <AbilityFace card={card} large={large} />;
   if (!src) return <CardFace card={card} large={large} />;
@@ -240,28 +266,25 @@ export const CardImage = memo(function CardImage({
     <>
       {(!loaded || current.fresh) &&
         (under ? (
-          <img
-            className="card-img loaded"
-            src={under}
-            alt=""
-            draggable={false}
-            referrerPolicy="no-referrer"
-          />
+          <CardImage card={card} size="normal" alt="" />
         ) : (
           <CardFace card={card} large={large} />
         ))}
       <img
         key={src}
+        ref={img}
         className={loaded ? (current.fresh ? "card-img loaded fresh" : "card-img loaded") : "card-img"}
         src={src}
-        alt={card.name}
+        alt={alt}
         draggable={false}
         decoding="async"
         referrerPolicy="no-referrer"
-        onLoad={() => {
-          LOADED.add(src);
-          if (!loaded) setTried({ ...current, loaded: true, fresh: true });
-        }}
+        onLoad={(e) =>
+          void paintable(e.currentTarget).then(() => {
+            LOADED.add(src);
+            if (!loaded) setTried({ ...current, loaded: true, fresh: true });
+          })
+        }
         onError={() =>
           setTried({ key, index: current.index + 1, loaded: false, fresh: false })
         }

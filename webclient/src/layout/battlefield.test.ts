@@ -368,6 +368,23 @@ describe('fitBattlefield', () => {
   })
 })
 
+describe('a narrow seat', () => {
+  const six = [...['A', 'B', 'C'].map((name) => creature(name)), card({ name: 'Liliana', types: ['Planeswalker'] }), ...Array.from({ length: 6 }, () => land('Plains'))]
+  const seat: LayoutOptions = { width: 300, height: 350, top: true, minCardWidth: 32, maxCardWidth: 200, rows: true }
+  it('stands a planeswalker beside the lands when that makes the cards larger, never a creature', () => {
+    const tight = layoutBattlefield(six, { ...seat, tight: true })
+    expect(tight.cardWidth).toBeGreaterThan(layoutBattlefield(six, seat).cardWidth + 10)
+    expect(tight.contentHeight).toBeLessThanOrEqual(350)
+    const y = (name: string) => tight.placed.get(six.find((c) => c.name === name)!.id)!.y
+    expect(y('A')).toBe(y('C'))
+    expect(y('Liliana')).toBeLessThan(y('A'))
+  })
+  it('keeps the usual rows where they fit as large', () => {
+    const roomy = { ...seat, width: 900, height: 300 }
+    expect(layoutBattlefield(six, { ...roomy, tight: true }).placed.get(six[3].id)!.y).toBe(layoutBattlefield(six, { ...roomy, tight: true }).placed.get(six[0].id)!.y)
+  })
+})
+
 describe('the order in a row', () => {
   const box: LayoutOptions = { width: 1400, height: 500, top: false, minCardWidth: 40, maxCardWidth: 120, rows: true, artifactsWithLands: true, shareRows: false }
   it('keeps a lone card inside a narrow board, also a tapped one', () => {
