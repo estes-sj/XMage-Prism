@@ -554,7 +554,11 @@ let reactionKey = 0
     },
   )
 
-  const fail = (e: unknown) => set({ error: e instanceof Error ? e.message : String(e), opening: null })
+  const fail = (e: unknown) => {
+    const error = e instanceof Error ? e.message : String(e)
+    // signed out by another browser: that message says why the open requests ended
+    set(signedOut && error === 'Connection closed' ? { opening: null } : { error, opening: null })
+  }
   /** shows a wait over the lobby; the game opening clears it, a server that never answers lets it go after a while */
   let openingTimer: ReturnType<typeof setTimeout> | undefined
   const opening = (label: string) => {
