@@ -1331,7 +1331,7 @@ final class WebSession {
                 }
                 if (remote == null) {
                     mage.game.Table starting = managers.tableManager().getTable(table);
-                    if (starting != null && java.util.Arrays.stream(starting.getSeats()).anyMatch(s -> s.getPlayerType().isAI())) requireNoBotGame();
+                    if (starting != null && java.util.Arrays.stream(starting.getSeats()).anyMatch(s -> s.getPlayerType().isAI())) requireNoBotGame(table);
                     ServerLimits.checkGames(managers, starting);
                 }
                 boolean ok = server.matchStart(sessionId, mainRoom(), table);
@@ -1871,8 +1871,10 @@ final class WebSession {
     }
 
     /** One game with bots per person: each costs the server as much as several games between people. */
-    private void requireNoBotGame() {
-        if (botGame() != null) throw new IllegalArgumentException("You already have a game with computer players. Go back to it, or concede it first.");
+    private void requireNoBotGame(UUID starting) {
+        mage.game.Table running = botGame();
+        // the engine starts a full table by itself, maybe just before its owner's press on Start comes in
+        if (running != null && !running.getId().equals(starting)) throw new IllegalArgumentException("You already have a game with computer players. Go back to it, or concede it first.");
     }
 
     /**
@@ -1955,7 +1957,7 @@ final class WebSession {
             // the bots' seats are people's seats for the engine
             if (others.stream().filter(t -> t == PlayerType.HUMAN).count() > botSeats.size()) requireNoOpenTable();
             // shortcut: a table still waiting for its bots does not count, so two made in the same moment both start
-            if (!botSeats.isEmpty() || ServerLimits.computers(others.stream()) > 0) requireNoBotGame();
+            if (!botSeats.isEmpty() || ServerLimits.computers(others.stream()) > 0) requireNoBotGame(null);
             // shortcut: two tables made in the same instant can both pass, a few over is fine
             ServerLimits.checkComputers(managers, ServerLimits.computers(others.stream()) + botSeats.size());
             ServerLimits.checkGames(managers, null);
