@@ -38,7 +38,7 @@ function AskDialog() {
         >
           <label>
             {open.input.label}
-            <input type={open.input.type ?? 'text'} value={text} onChange={(e) => setText(e.target.value)} autoFocus data-testid="confirm-input" />
+            <input type={open.input.type ?? 'text'} value={text} maxLength={open.input.maxLength} onChange={(e) => setText(e.target.value)} autoFocus data-testid="confirm-input" />
           </label>
         </form>
       )}

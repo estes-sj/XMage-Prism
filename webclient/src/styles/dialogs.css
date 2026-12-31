@@ -173,6 +173,9 @@
   gap: 6px;
   margin-top: 12px;
 }
+.ask-field input {
+  color: var(--text);
+}
 /* a yes that cannot be undone (concede, delete) reads red, not as a plain button */
 .modal-foot button.danger {
   background: #7a2020;

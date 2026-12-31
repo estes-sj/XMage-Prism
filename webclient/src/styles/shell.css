@@ -1408,7 +1408,14 @@
   justify-content: flex-start;
   align-items: center;
 }
+/* takes no room in the line, the heading's padding has it: so the pencil never wraps away from the last word */
+.waiting-card .wait-head h2 .icon-btn {
+  margin: 0 -36px 0 8px;
+  vertical-align: middle;
+}
 .waiting-card .wait-head h2 {
+  padding-right: 36px;
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 28px;
   text-transform: none;
@@ -1840,9 +1847,13 @@
 }
 /* the page column is its own stacking context (its view transition name): raise it over the chat while the drawer is open */
 @media (min-width: 1101px) {
-  .lobby-main:has(.game-drawer:not([hidden])) {
+  .lobby-main:has(> .lp:not([hidden]) > :not([hidden]) .game-drawer:not([hidden])) {
     position: relative;
     z-index: 41;
+  }
+  /* and the top bar over both, or the page scrolls over it */
+  .lobby:has(.game-drawer:not([hidden])) > .topnav {
+    z-index: 42;
   }
 }
 .gd-row {
@@ -2181,7 +2192,8 @@
 }
 .gd-body .seats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* side by side, or below each other when large text leaves no room */
+  grid-template-columns: repeat(auto-fit, minmax(9.4em, 1fr));
   gap: 10px;
 }
 .gd-body .seats label.inline {

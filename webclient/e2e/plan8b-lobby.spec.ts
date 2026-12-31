@@ -12,6 +12,8 @@ test('an invite link points at an open table signed out, signed in and on a phon
   await host.getByTestId('create-table').click()
   const card = host.getByTestId('waiting-card')
   await expect(card).toBeVisible({ timeout: 15_000 })
+  // the settings it was made from close: the page goes to the table
+  await expect(card.getByTestId('rename-table')).toBeInViewport()
   const id = await host.evaluate(() => {
     const s = (globalThis as any).__xmageStore.getState()
     return s.tables.find((t: any) => t.seats.some((x: any) => x.name === s.username)).id as string

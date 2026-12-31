@@ -371,6 +371,8 @@ const MULLIGANS: [string, string][] = [
 ]
 
 const DEFAULT_OPTIONS = {
+  /** the table's name in the list; none is "Ann's game" */
+  name: '',
   password: '',
   winsNeeded: 1,
   skillLevel: 'CASUAL',
@@ -601,13 +603,13 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         summary: aiSummary,
       })),
     )
+  const usualName = `${username}'s game`
   const make = async (over: Partial<Parameters<typeof createTable>[0]>) => {
     setCreating(true)
     // with no open seats the game starts at once: the deck's art carries over to the table
     let drop = () => {}
     try {
       const made = await createTable({
-        name: `${username}'s game`,
         gameType,
         deckType,
         // read now: the deck may have been swapped in the question
@@ -616,6 +618,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         aiDeckText: vsAi && (aiDeck === 'generated' || aiDeck === 'saved' || (aiDeck === 'random' && aiText)) ? aiText : undefined,
         aiRandom: vsAi && (aiDeck === 'random' || aiDeck === 'precon') && !aiText,
         ...options,
+        // the others see it in the list of tables
+        name: options.name.trim() || usualName,
         skill: Math.max(options.skill, minSkill),
         ...over,
       }, () => {
@@ -807,7 +811,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <dt>Against</dt>
             <dd>{against_text}</dd>
             <dt>Table</dt>
-            <dd>{[options.skillLevel.toLowerCase(), `${options.winsNeeded} game${options.winsNeeded > 1 ? 's' : ''}`, `${label(timeLimit)} each`, isCommander(deckType) && options.brackets.length > 0 && options.brackets.length < 3 && `bracket ${options.brackets.map(bracketName).join(', ')} only`, options.password && 'password'].filter(Boolean).join(' · ')}</dd>
+            <dd>{[options.name.trim(), options.skillLevel.toLowerCase(), `${options.winsNeeded} game${options.winsNeeded > 1 ? 's' : ''}`, `${label(timeLimit)} each`, isCommander(deckType) && options.brackets.length > 0 && options.brackets.length < 3 && `bracket ${options.brackets.map(bracketName).join(', ')} only`, options.password && 'password'].filter(Boolean).join(' · ')}</dd>
             {!remote && (
               <>
                 <dt>Room</dt>
@@ -996,6 +1000,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <section>
             <details className="table-options" data-testid="table-options">
               <summary>Table</summary>
+              <label className="row-field" title="What everyone sees in the list of tables">
+                <span>Name</span>
+                <input value={options.name} maxLength={40} placeholder={usualName} onChange={(e) => setOpt('name', e.target.value)} autoComplete="off" data-testid="table-name" />
+              </label>
               {isCommander(deckType) && (
                 <div className="gd-row" title="Every deck at the table must be of a chosen bracket, yours and the computers’ too.">
                   <span>Allowed brackets</span>

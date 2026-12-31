@@ -272,6 +272,17 @@ final class GameSnapshots {
         return null;
     }
 
+    /** Sets a private field of the engine's own class. */
+    static void setField(Object o, String name, Object value) {
+        try {
+            java.lang.reflect.Field f = o.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            f.set(o, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static SecretKeySpec key() {
         String secret = System.getenv("SNAPSHOT_KEY");
         if (secret == null || secret.isEmpty()) {

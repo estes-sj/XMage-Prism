@@ -77,7 +77,7 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 
 | `type` | Payload | Server call |
 |---|---|---|
-| `connect` | `username`, `protocol`, optional `password`, `restoreSessionId`, `remote` (another XMage server, `host:port`), `turnstile` or `pass`, `botKey`, `page` (what the server counts without the name: `version`, `touch`, `table3d`, `highDetail`, `songs`, and `changed`, the settings that are not at their default) | `connectUser`, then `connectSetUserData`. The reply says `connected` and `registered` (logged in with a registered name's password). With Turnstile on, a sign-in from outside needs a `turnstile` token or the signed `pass` an earlier reply gave, valid 12 hours for that address. `botKey` signs in an outside bot, see Bots below |
+| `connect` | `username`, `protocol`, optional `password`, `restoreSessionId`, `remote` (another XMage server, `host:port`), `turnstile` or `pass`, `botKey`, `page` (what the server counts without the name: `version`, `device` (`Computer`, `Phone` or `Tablet`), `system`, `browser` and `app` (opened from the home screen), which also go into the line of each game played, `touch`, `table3d`, `highDetail`, `songs`, and `changed`, the settings that are not at their default) | `connectUser`, then `connectSetUserData`. The reply says `connected` and `registered` (logged in with a registered name's password). With Turnstile on, a sign-in from outside needs a `turnstile` token or the signed `pass` an earlier reply gave, valid 12 hours for that address. `botKey` signs in an outside bot, see Bots below |
 | `register` | `username`, `password` (8+ characters) | adds a row to `AuthorizedUserRepository`. A registered name then needs its password in `connect`, an unregistered one stays open to anyone |
 | `serverState` | none | `getServerState` |
 | `ping` | optional `info` | `ping` |
@@ -95,6 +95,7 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 | `joinTable` | `tableId`, `deckText`, optional `password` | `roomJoinTable`. A table with `brackets` refuses a deck outside them |
 | `addAi` | `tableId`, `deckText`, optional `aiType`, `skill` | `roomJoinTable` with that computer player type |
 | `startMatch` | `tableId` | `matchStart` |
+| `renameTable` | `tableId`, `name` | A new name for a table of yours that still waits. The reply has the `name` as it was kept: one line, 60 characters at most |
 | `leaveTable`, `removeTable` | `tableId` | `roomLeaveTableOrTournament`, `tableRemove` |
 | `gameJoin` | `gameId` | `gameJoin` |
 | `playerUUID` | `gameId`, `value` | `sendPlayerUUID` |

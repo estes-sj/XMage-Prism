@@ -15,6 +15,7 @@ import { motionOn, useFx } from '../lib/fx/useFx'
 import { holdTab, keepSignIn, releaseTab, tokenFor } from '../lib/signIn'
 import { askNewAccount, closeAccount, openAccount, type Saved } from '../lib/accountSettings'
 import { useSettings } from '../lib/useSettings'
+import { cleanText } from '../lib/cleanText'
 import { pageFacts } from '../lib/pageFacts'
 import { useUi } from '../lib/useUi'
 import { noteTarget } from '../lib/chain'
@@ -916,7 +917,8 @@ let reactionKey = 0
       case 'friendInvite':
         if (!useMuted.getState().names.includes((env.payload as FriendInvite).name)) {
           signal('doorbell')
-          set({ friendInvite: env.payload as FriendInvite })
+          const invite = env.payload as FriendInvite
+          set({ friendInvite: useSettings.getState().ui.cleanChat ? { ...invite, table: cleanText(invite.table) } : invite })
         }
         return
       case 'botMissing':
@@ -1349,7 +1351,8 @@ let reactionKey = 0
     async refreshLobby() {
       try {
         const { tables, bots, computers } = await client.call<{ tables: Table[]; bots?: string[]; computers?: ServerState['computers'] }>('lobby')
-        set({ tables })
+        // a name is free text from another player, like a chat line
+        set({ tables: useSettings.getState().ui.cleanChat ? tables.map((t) => ({ ...t, name: cleanText(t.name) })) : tables })
         // the outside bots come and go with the games they play
         const state = get().serverState
         if (state && bots && (String(bots) !== String(state.bots) || computers?.used !== state.computers?.used)) set({ serverState: { ...state, bots, computers } })

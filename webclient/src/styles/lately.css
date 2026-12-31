@@ -74,10 +74,10 @@
     grid-template-columns: minmax(0, 1fr) 62px;
   }
   /* the open game settings lie where the open chat would be, not on Play */
-  .lobby-body:has(> .social-edge):has(.lp:not([hidden]) .game-drawer:not([hidden])) {
+  .lobby-body:has(> .social-edge):has(.lp:not([hidden]) > :not([hidden]) .game-drawer:not([hidden])) {
     grid-template-columns: minmax(0, 1fr) 400px;
   }
-  .lobby-body:has(.lp:not([hidden]) .game-drawer:not([hidden])) > .social-edge {
+  .lobby-body:has(.lp:not([hidden]) > :not([hidden]) .game-drawer:not([hidden])) > .social-edge {
     visibility: hidden;
   }
 }

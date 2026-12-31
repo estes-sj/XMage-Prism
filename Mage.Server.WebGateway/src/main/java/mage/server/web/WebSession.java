@@ -1094,7 +1094,9 @@ final class WebSession {
                 UUID room = mainRoom();
                 List<Dto.Table> tables = new ArrayList<>();
                 for (TableView t : server.roomGetAllTables(room)) {
-                    tables.add(ViewMapper.table(t, server.tableIsOwner(sessionId, room, t.getTableId()), turnOf(t.getTableId())));
+                    mage.game.Table now = remote == null ? managers.tableManager().getTable(t.getTableId()) : null;
+                    // the engine's list is up to two seconds old, a new name shows at once
+                    tables.add(ViewMapper.table(t, now == null ? t.getTableName() : now.getName(), server.tableIsOwner(sessionId, room, t.getTableId()), turnOf(t.getTableId())));
                 }
                 reply(id, p -> {
                     p.put("roomId", room.toString());
@@ -1343,6 +1345,15 @@ final class WebSession {
                 boolean ok = server.roomLeaveTableOrTournament(sessionId, mainRoom(), uuid(payload, "tableId"));
                 if (ok && remote == null) Rematches.left(uuid(payload, "tableId"), userName);
                 reply(id, p -> p.put("left", ok));
+                break;
+            }
+            case "renameTable": {
+                UUID tableId = uuid(payload, "tableId");
+                mage.game.Table table = remote == null ? managers.tableManager().getTable(tableId) : null;
+                if (table == null) throw new IllegalArgumentException("That table is gone, or on another server.");
+                if (!server.tableIsOwner(sessionId, mainRoom(), tableId)) throw new IllegalArgumentException("Only the table's owner can rename it.");
+                rename(table, tableName(payload.path("name").asText(), userName));
+                reply(id, p -> p.put("name", table.getName()));
                 break;
             }
             case "removeTable":
@@ -1905,6 +1916,24 @@ final class WebSession {
         return still;
     }
 
+    /** A table's name as its creator wrote it, for everyone's list: one line of plain text, 60 characters at most. */
+    static String tableName(String asked, String userName) {
+        String name = asked.replaceAll("\\s+", " ").replaceAll("[\\p{C}<>]", "").strip();
+        if (name.isEmpty()) return userName + "'s table";
+        return name.codePointCount(0, name.length()) <= 60 ? name : name.substring(0, name.offsetByCodePoints(0, 60)).strip();
+    }
+
+    /** Before its game only: after it, the records tell the match by its name. */
+    static void rename(mage.game.Table table, String name) {
+        if (table.getState() != mage.constants.TableState.WAITING && table.getState() != mage.constants.TableState.READY_TO_START) {
+            throw new IllegalArgumentException("The game has started, the table keeps its name.");
+        }
+        // shortcut: the engine has no setters for these two, use them if upstream adds any
+        GameSnapshots.setField(table, "name", name);
+        if (table.getMatch() != null) GameSnapshots.setField(table.getMatch().getOptions(), "name", name);
+        Rematches.renamed(table.getId(), name);
+    }
+
     private UUID createTable(String id, JsonNode payload) throws Exception {
         String gameType = payload.path("gameType").asText("Two Player Duel");
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
@@ -1964,7 +1993,7 @@ final class WebSession {
             ServerLimits.checkGames(managers, null);
         }
 
-        MatchOptions options = new MatchOptions(payload.path("name").asText(userName + "'s table"), gameType, false);
+        MatchOptions options = new MatchOptions(tableName(payload.path("name").asText(), userName), gameType, false);
         options.getPlayerTypes().add(PlayerType.HUMAN);
         options.getPlayerTypes().addAll(others);
         options.setDeckType(deckType);
@@ -2062,7 +2091,7 @@ final class WebSession {
         TableView fresh = server.roomGetTableById(room, table.getTableId());
         reply(id, p -> {
             p.put("joined", ok);
-            p.set("table", Json.MAPPER.valueToTree(ViewMapper.table(fresh == null ? table : fresh, true, 0)));
+            p.set("table", Json.MAPPER.valueToTree(ViewMapper.table(fresh == null ? table : fresh, options.getName(), true, 0)));
         });
         return table.getTableId();
     }
@@ -2106,6 +2135,8 @@ final class WebSession {
         }
         inGame = gameId;
         toyPlayer = player;
+        // a game that is gone has been counted
+        if (player && !bot && remote == null && tableOf(gameId) != null) Metrics.device(gameId, userName, page);
         sendToys(TableToys.of(gameId));
         broadcastLooks(gameId);
         String arena = TableArenas.of(tableOf(gameId));
@@ -2135,8 +2166,6 @@ final class WebSession {
         if (table != null) {
             TableArenas.set(table, arena);
             Metrics.moved(gameId, arena);
-        // a game that is gone has been counted
-        if (player && !bot && remote == null && tableOf(gameId) != null) Metrics.device(gameId, userName, page);
         }
         TableArenas.over(gameId);
         WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.send("arena", p -> p.put("gameId", gameId.toString()).put("arena", arena)));

@@ -664,7 +664,7 @@ final class ViewMapper {
                 m.getEndTime() == null ? 0 : m.getEndTime().getTime(), games, m.isReplayAvailable(), m.isTournament(), m.isRated(), 0, java.util.Map.of());
     }
 
-    static Dto.Table table(TableView t, boolean owned, int turn) {
+    static Dto.Table table(TableView t, String name, boolean owned, int turn) {
         List<Dto.Seat> seats = new ArrayList<>();
         for (SeatView s : t.getSeats()) {
             seats.add(new Dto.Seat(str(s.getPlayerId()), s.getPlayerName(),
@@ -672,7 +672,7 @@ final class ViewMapper {
         }
         return new Dto.Table(
                 str(t.getTableId()),
-                t.getTableName(),
+                name,
                 t.getControllerName(),
                 owned,
                 t.getGameType(),

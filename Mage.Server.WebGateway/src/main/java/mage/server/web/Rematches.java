@@ -47,6 +47,13 @@ final class Rematches {
         TABLES.put(table, made);
     }
 
+    static synchronized void renamed(UUID table, String name) {
+        Made made = TABLES.get(table);
+        if (made != null) {
+            made.options.put("name", name);
+        }
+    }
+
     static synchronized void playing(UUID table, String commander) {
         Made made = TABLES.get(table);
         if (made != null) {

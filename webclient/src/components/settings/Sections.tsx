@@ -713,7 +713,7 @@ export function ComfortSection() {
     <div className="settings-col">
       <TextSizePick />
       {row('contrast', 'Stronger contrast', 'Brighter text and lines on darker panels, in the lobby and at the table.')}
-      {row('cleanChat', 'Hide swear words in the chat', 'They show as asterisks, in the lobby and in games. English only.')}
+      {row('cleanChat', 'Hide swear words in the chat', 'They show as asterisks, in the lobby and in games, and in the names of tables. English only.')}
       {row('choiceMarks', 'Mark choices with a shape', 'A small sign in the corner of a card you can use, pay with or target, beside its color.')}
       {row('tips', 'Tips while a game loads', 'Each game starts with a tip and up to five seconds to read it. Off opens the table at once.')}
       <MotionPick />

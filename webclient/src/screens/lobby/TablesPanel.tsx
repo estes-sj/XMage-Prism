@@ -192,7 +192,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
           {table.rated ? ', rated' : ''}
         </div>
         <div className="muted small-text">
-          {[table.commander, table.created > 0 && `since ${new Date(table.created).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`, !!table.turn && `turn ${table.turn}`].filter(Boolean).join(' · ')}
+          {[!table.name.includes(table.owner) && `by ${table.owner}`, table.commander, table.created > 0 && `since ${new Date(table.created).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`, !!table.turn && `turn ${table.turn}`].filter(Boolean).join(' · ')}
         </div>
         <div className="tc-foot">
           <span className="tc-seats" title={seated.map((s) => s.name).join(', ')}>

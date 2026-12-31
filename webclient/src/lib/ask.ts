@@ -11,7 +11,7 @@ export interface AskRequest {
   text?: string
   buttons: AskButton[]
   /** one text field; its value comes back with the button */
-  input?: { label: string; type?: 'text' | 'password'; value?: string }
+  input?: { label: string; type?: 'text' | 'password'; value?: string; maxLength?: number }
   /** the button Enter presses, by value; the first primary one if left out */
   enter?: string
 }
@@ -55,7 +55,7 @@ export async function confirmBox(title: string, text: string, yes: string, opts:
 }
 
 /** One text field. The text (maybe empty), or null when cancelled. */
-export async function askText(title: string, text: string, field: { label: string; type?: 'text' | 'password'; value?: string; ok?: string }): Promise<string | null> {
+export async function askText(title: string, text: string, field: { label: string; type?: 'text' | 'password'; value?: string; maxLength?: number; ok?: string }): Promise<string | null> {
   const answer = await push({ title, text, input: field, buttons: [{ label: 'Cancel', value: 'no' }, { label: field.ok ?? 'OK', value: 'ok', kind: 'primary' }], enter: 'ok' })
   return answer?.value === 'ok' ? answer.text : null
 }
