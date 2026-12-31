@@ -28,6 +28,37 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.10.3',
+    date: '2026-12-31',
+    highlights: [
+      { title: 'Name your table', text: 'Tell others what you want to play, such as “Bracket 3, no combos”.', image: 'tablename.webp' },
+      { title: 'What can they still cast?', text: 'Click an opponent’s land count to see their lands and the colors they can make.', image: 'landcount.webp' },
+      { title: 'Find the right card', text: 'Search by mana value and by the colors of your commander.', image: 'manasearch.webp' },
+    ],
+    summary: [
+      { title: 'Easier to find a game', text: 'A table can have a name, and you can change it while it waits.' },
+      { title: 'A calmer deck editor', text: 'Search by mana value and commander colors, see your chance of enough lands, and look at your deck without buttons on it.' },
+      { title: 'Clearer cards', text: 'Cards never turn blank, are larger with several opponents, and damage marks cover no names.' },
+    ],
+    items: [
+      feature('Give your table a name, such as “Bracket 3, no combos”. It is under Table in the game settings, and the pencil on your waiting table changes it. Everyone sees it in the list of tables'),
+      feature('Click an opponent’s land count to see their lands and mana rocks, the open ones first, and the colors they can still make. On a phone, bring their board to the front and tap the count; in 3D, click their portrait first'),
+      feature('The card search finds cards by mana value, one or a range, and can keep to the colors of your commander'),
+      feature('The deck shows its cards without a Prints button on each. Point at a card, or tap it, and the button is there'),
+      feature('The deck editor’s stats tell how likely you are to have enough lands on turns 2 to 5'),
+      feature('Seven more puzzles, twelve in all: poison, a borrowed Dreadmaw, a creature that comes back and more'),
+      feature('The Privacy page changed: the counts without names now include the kind of device, its system and the browser each game was played on, and how many people sign in on another XMage server from here'),
+      fix('With several opponents their cards are a little larger: a planeswalker or enchantment may stand beside the lands instead of in a row of its own'),
+      fix('The mark for damage on its way no longer covers your name, and it is whole with several opponents and on phones'),
+      fix('Cards no longer turn blank for a while when the browser has to fetch a picture again: the card’s text stands in until it is there'),
+      fix('After a reload in the middle of a spell, the stack no longer names the wrong player as its caster'),
+      fix('The window that asks which trigger happens first names the card, where it said {this}'),
+      fix('After you make a table, the page goes to it, instead of stopping at other people’s tables'),
+      fix('While the game settings are open, the page no longer slides over the bar at the top, and no empty space stays at the side after they close'),
+      fix('On very small phones, the game settings and the deck’s stats fit the screen, and “Use this deck” stays in reach when the phone lies on its side'),
+    ],
+  },
+  {
     version: '0.10.2',
     date: '2026-12-30',
     highlights: [
