@@ -185,7 +185,9 @@ public final class Dto {
             /** hands other players let this person see: watched hands for a spectator, opponents' hands for a player, named by owner */
             List<CardGroup> otherHands,
             /** companions still outside the game, by owner */
-            List<CardGroup> companions) {
+            List<CardGroup> companions,
+            /** ids of everything this player can use now; a looked-at card (Realmwalker) comes without the question that lets it be played */
+            List<String> playable) {
     }
 
     public record AbilityOption(String id, String text) {

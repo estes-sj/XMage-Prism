@@ -21,7 +21,7 @@ import { toysOf } from '../../../lib/toys'
 import { useReducedMotion } from '../../../lib/useReducedMotion'
 import { ptShift, useRest, type Highlight } from '../../CardTile'
 import { placedAs, usePaying } from '../../../lib/autoTap'
-import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
+import { cardInteraction, combatSets, playerIsTargetable, type Interaction } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
 import type { Layout } from '../../../layout/battlefield'
@@ -809,7 +809,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       <group name={`zone:${player.id}:hand`} position={[(handLeft + handRight) / 2, 0.05, strip]} />
       <group name={`seat:${player.id}`} position={[0, 0.05, 0]} />
       {player.libraryCount > 0 && <LibraryPile x={pileX(2)} z={pileZ(2)} count={player.libraryCount} sleeve={look.sleeve} />}
-      {player.topCard && <PileTop card={player.topCard} count={0} x={pileX(2)} y={libraryHeight(player.libraryCount) + 0.01} z={pileZ(2)} onClick={openLibrary} />}
+      {player.topCard && <PileTop card={player.topCard} count={0} x={pileX(2)} y={libraryHeight(player.libraryCount) + 0.01} z={pileZ(2)} onClick={openLibrary} play={cardInteraction(prompt, player.topCard, mine, step)} />}
       <Sign name="Library" count={player.libraryCount} x={pileX(2)} z={fine ? signZ(2) : strip + 0.85} turn={turn} onClick={player.topCard ? openLibrary : undefined} />
 
       {(['graveyard', 'exile'] as const).map((zone, n) => {
@@ -989,7 +989,7 @@ const LibraryPile = memo(function LibraryPile({ x, z, count, sleeve }: { x: numb
 })
 
 /** The top card of a graveyard or exile. A click opens the whole zone, where its cards can be targeted. */
-function PileTop({ card, count, x, y = 0.03, z, onClick }: { card: Card; count: number; x: number; y?: number; z: number; onClick: () => void }) {
+function PileTop({ card, count, x, y = 0.03, z, onClick, play }: { card: Card; count: number; x: number; y?: number; z: number; onClick: () => void; play?: Interaction | null }) {
   const cursor = useCursor()
   const fine = useFine()
   // as high as it has cards, like the library
@@ -1002,7 +1002,7 @@ function PileTop({ card, count, x, y = 0.03, z, onClick }: { card: Card; count: 
           <meshStandardMaterial color="#b9b1a0" roughness={0.9} />
         </mesh>
       )}
-      <CardMesh card={card} x={x} y={y + height} z={z} w={PILE_W} h={PILE_W * 1.4} badges={false} />
+      <CardMesh card={card} x={x} y={y + height} z={z} w={PILE_W} h={PILE_W * 1.4} badges={false} highlight={play?.highlight} uuid={play?.uuid} />
     </group>
   )
 }

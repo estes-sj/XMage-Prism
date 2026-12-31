@@ -49,6 +49,8 @@ export const CHANGES: Version[] = [
       feature('The table setup can play a round for you: “Play a round” shows an attack, a block, a board wipe and your commander on your own table, at the pace of a real game'),
       feature('A message about the server, such as a restart, now pops up wherever you are, in a game too. Close it and it does not come back; the lobby keeps it as a banner while it matters'),
       feature('The Privacy page changed: the people who run the server can see the finished matches of each name, with the commander, who else played and who won. The lobby tells you once'),
+      fix('A revealed top card of your library (Oracle of Mul Daya) lights up when you can play it, and one click on it does. It could also stop reacting while your hand still did'),
+      fix('A top card only you may look at (Realmwalker, Vizier of the Menagerie, Bolas’s Citadel) lies on your library while you can play it, and is played from there or from its window'),
       fix('On a phone, a long question wraps onto a second line. Its first words ran off the screen'),
       fix('The result of a game no longer says the loser had 0 cards in hand and library'),
       fix('Pictures can be attached to feedback again. Every one was refused as too large'),

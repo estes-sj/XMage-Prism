@@ -211,7 +211,8 @@ final class ViewMapper {
                 lookedAtGroups(g.getLookedAt()),
                 exileGroups(g.getExile(), m),
                 otherHands(g),
-                groups(g.getCompanion(), m));
+                groups(g.getCompanion(), m),
+                m.playable() == null ? List.of() : m.playable().getObjects().keySet().stream().map(UUID::toString).toList());
     }
 
     /** Hands arrive as set codes and numbers only, the cards are built from the card database like the Swing client does. */

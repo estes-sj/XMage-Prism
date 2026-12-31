@@ -291,6 +291,8 @@ export interface Game {
     lookedAt: CardGroup[];
     /** companions still outside the game, by owner */
     companions?: CardGroup[];
+    /** ids of everything this player can use now; a looked-at card (Realmwalker) comes without the question that lets it be played */
+    playable?: string[];
     exileZones: CardGroup[];
     otherHands: CardGroup[];
     /** set by the gateway once a card has made it day or night */

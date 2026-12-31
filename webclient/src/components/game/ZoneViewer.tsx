@@ -419,8 +419,9 @@ export function AutoWindows() {
     .map(({ kind, g }) => ({ kind, g, key: `${kind}|${g.name}`, signature: g.cards.map((c) => c.id).join(',') }))
     .filter(({ g, key, signature }) => g.cards.length > 0 && closed[key] !== signature)
   const kinds = [...new Set(groups.map((p) => p.kind))]
-  // a card the open prompt can pick is clickable here, as it is in the original's windows
-  const targets = new Set(prompt?.type === 'GAME_TARGET' ? (prompt.event.targets ?? []) : [])
+  // a card the open prompt can pick or play is clickable here, as it is in the original's windows. A looked-at card stays
+  // from an earlier update, so the game's own list says whether it can be played now (Realmwalker, Bolas's Citadel)
+  const pick = (card: Card) => cardInteraction(prompt, { ...card, playable: !!state.playable?.includes(card.id) }, false, state.step)
   return (
     <>
       {kinds.map((kind, i) => {
@@ -434,7 +435,7 @@ export function AutoWindows() {
                 <div className="card-grid">
                   {g.cards.map((card) => (
                     <div key={card.id} className="grid-card">
-                      <CardTile card={card} width={150} highlight={targets.has(card.id) ? 'target' : null} onClick={targets.has(card.id) ? () => void answerUuid(card.id) : undefined} />
+                      <CardTile card={card} width={150} highlight={pick(card)?.highlight} onClick={pick(card) ? () => void answerUuid(card.id) : undefined} />
                     </div>
                   ))}
                 </div>

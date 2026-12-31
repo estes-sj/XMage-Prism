@@ -638,6 +638,12 @@ battlefield:Computer:Sphinx of the Steel Wind:1
 battlefield:Human:Oracle of Mul Daya:1
 library:Human:Forest:1
 
+// Only its owner sees the top card, and plays it from the window it opens in
+[top-look]
+battlefield:Human:Vizier of the Menagerie:1
+battlefield:Human:Forest:4
+library:Human:Grizzly Bears:1
+
 // Twenty fights at once, the forecast against the engine (webclient/e2e/cheat-plan8b-combat.spec.ts)
 [t8b-fights]
 battlefield:Human:Fervor:1

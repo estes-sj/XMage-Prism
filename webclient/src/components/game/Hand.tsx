@@ -15,6 +15,7 @@ import { DRAG_TYPE } from './table3d/seats'
 import { startHandDrag } from './handDrop'
 import { FloatingWindow } from './ZoneViewer'
 import { ZoneExile, ZoneGrave, ZoneLibrary } from './forge'
+import { cardInteraction } from './interaction'
 
 type Interaction = (card: Card) => { highlight: Highlight; uuid: string } | null
 
@@ -172,8 +173,11 @@ function SortButton({ count, showAll }: { count: number; showAll: boolean }) {
 function Piles({ player, count, showAll, tools }: { player: Player; count: number; showAll: boolean; tools: boolean }) {
   const openZone = useUi((s) => s.openZone)
   const look = useSeatLook()
-  // a revealed top card (Oracle of Mul Daya) opens large, where it can be played
+  // a revealed top card (Oracle of Mul Daya) is played with a click, like a card in hand; one that cannot be played opens large
   const Library = player.topCard ? 'button' : 'div'
+  const prompt = useStore((s) => s.game?.prompt ?? null)
+  const step = useStore((s) => s.game?.state?.step ?? null)
+  const top = player.topCard && !!player.you && cardInteraction(prompt, player.topCard, true, step)
   const zone = (z: 'graveyard' | 'exile', name: string) => {
     const cards = player[z]
     return (
@@ -192,14 +196,14 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
       {tools && <SortButton count={count} showAll={showAll} />}
       <Library
         className="pile"
-        title={`${player.libraryCount} cards in your library${player.topCard ? `, on top: ${player.topCard.name}` : ''}`}
-        onClick={player.topCard ? () => openZone({ playerId: player.id, zone: 'library' }) : undefined}
+        title={`${player.libraryCount} cards in your library${player.topCard ? `, on top: ${player.topCard.name}` : ''}${top ? ', click to play it' : ''}`}
+        onClick={top ? () => void useStore.getState().answerUuid(top.uuid) : player.topCard ? () => openZone({ playerId: player.id, zone: 'library' }) : undefined}
         data-testid="pile-library"
       >
         <span className="pile-name">
           Library <b>{player.libraryCount}</b>
         </span>
-        <span className={`pile-cards ${player.libraryCount ? '' : 'empty'}`} data-zone="library">
+        <span className={`pile-cards ${player.libraryCount ? '' : 'empty'} ${top ? 'lit' : ''}`} data-zone="library">
           {player.topCard ? <CardImage card={player.topCard} /> : player.libraryCount > 0 ? <span className="card-back" /> : <ZoneLibrary />}
         </span>
       </Library>

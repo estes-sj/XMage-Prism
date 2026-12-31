@@ -1095,6 +1095,9 @@
     4px 4px 0 #1c180f,
     0 8px 16px #000a;
 }
+.pile-cards.lit {
+  box-shadow: 0 0 0 2px var(--green), 0 0 14px 1px #4fc07f88;
+}
 .pile-cards > * {
   position: absolute;
   inset: 0;

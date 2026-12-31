@@ -437,7 +437,7 @@ function internPlayer(prev: Player | undefined, next: Player): Player {
 /** every card a player could use, wherever it lies */
 const usable = (game: Game): Card[] => [
   ...game.hand,
-  ...game.players.flatMap((p) => [...p.battlefield, ...p.graveyard, ...p.exile, ...p.command]),
+  ...game.players.flatMap((p) => [...p.battlefield, ...p.graveyard, ...p.exile, ...p.command, ...(p.topCard ? [p.topCard] : [])]),
   ...[...game.exileZones, ...game.revealed, ...game.lookedAt, ...(game.companions ?? [])].flatMap((z) => z.cards),
 ]
 
@@ -448,9 +448,9 @@ const usable = (game: Game): Card[] => [
 export function keepMarks(prev: Game | null, next: Game): Game {
   if (!prev || prev.turn !== next.turn || prev.step !== next.step) return next
   const marked = (c: Card) => c.playable || c.canAttack || c.canBlock
-  if (usable(next).some(marked)) return next
+  if (next.playable?.length || usable(next).some(marked)) return next
   const marks = new Map(usable(prev).filter(marked).map((c) => [c.id, c]))
-  if (!marks.size) return next
+  if (!marks.size && !prev.playable?.length) return next
   const cards = (list: Card[]) => list.map((c) => {
     const m = marks.get(c.id)
     return m ? { ...c, playable: m.playable, canAttack: m.canAttack, canBlock: m.canBlock } : c
@@ -459,12 +459,23 @@ export function keepMarks(prev: Game | null, next: Game): Game {
   return {
     ...next,
     hand: cards(next.hand),
-    players: next.players.map((p) => ({ ...p, battlefield: cards(p.battlefield), graveyard: cards(p.graveyard), exile: cards(p.exile), command: cards(p.command) })),
+    players: next.players.map((p) => ({ ...p, battlefield: cards(p.battlefield), graveyard: cards(p.graveyard), exile: cards(p.exile), command: cards(p.command), ...(p.topCard ? { topCard: cards([p.topCard])[0] } : {}) })),
     exileZones: zones(next.exileZones),
     revealed: zones(next.revealed),
     lookedAt: zones(next.lookedAt),
+    playable: prev.playable,
     ...(next.companions ? { companions: zones(next.companions) } : {}),
   }
+}
+
+/**
+ * A top card only its owner may look at (Realmwalker) is shown in a window that may be closed. While the engine lets it be
+ * played it lies on the library as well, like a revealed one.
+ */
+export function withTopCard(game: Game, looked: CardGroup[]): Game {
+  const card = looked.filter((g) => /^top card of (your )?library/i.test(g.name)).flatMap((g) => g.cards).find((c) => game.playable?.includes(c.id))
+  if (!card) return game
+  return { ...game, players: game.players.map((p) => (p.you && !p.topCard ? { ...p, topCard: { ...card, playable: true } } : p)) }
 }
 
 export function internGame(prev: Game | null, next: Game): Game {
@@ -960,7 +971,8 @@ let reactionKey = 0
     if (!env.type.startsWith('GAME_')) return
     const event = env.payload as GameEvent
     ;(PACED.has(env.type) ? pace : updateGame)((g) => {
-      const state = event.game ? internGame(g.state, isPromptType(env.type) ? event.game : keepMarks(g.prompt?.event.game ?? null, event.game)) : g.state
+      const marked = event.game && (isPromptType(env.type) ? event.game : keepMarks(g.prompt?.event.game ?? null, event.game))
+      const state = marked ? internGame(g.state, withTopCard(marked, [...marked.lookedAt, ...(g.shown?.lookedAt ?? [])])) : g.state
       // the engine logs some changes after making them ("Ann sacrificed Bear"): this update's own line counts too
       const told = env.type === 'GAME_UPDATE_AND_INFORM' && event.message ? [...g.log, event.message] : g.log
       const events = g.replay ? [] : diffGame(g.state, state, told)
