@@ -1405,7 +1405,7 @@ final class WebSession {
             case "background": {
                 UUID game = toyGameOf(payload);
                 // a game that is gone has been counted
-                if (tableOf(game) != null) Metrics.background(game, userName, payload.path("arena").asText(""));
+                if (tableOf(game) != null) Metrics.background(game, userName, payload.path("arena").asText(""), payload.path("view").asText(""));
                 reply(id, p -> p.put("counted", true));
                 break;
             }

@@ -83,7 +83,8 @@ final class Analytics {
         visits(players, seen);
         players.set("oldAccounts", oldAccounts(records, seen, from.toString(), old));
         out.set("formatDays", oldGames(formatDays(all), records, from.toString(), old));
-        out.set("deviceDays", deviceDays(all));
+        out.set("deviceDays", seatDays(all, "device"));
+        out.set("viewDays", seatDays(all, "view"));
         out.set("players", players);
         if (!player.isBlank()) out.set("player", player(records, accounts, player.trim()));
         return out;
@@ -100,14 +101,14 @@ final class Analytics {
         return out;
     }
 
-    /** The people in the games of each day by what they played on. */
-    static ObjectNode deviceDays(List<JsonNode> games) {
+    /** The people in the games of each day by what they played on ("device") or saw ("view"). */
+    static ObjectNode seatDays(List<JsonNode> games, String field) {
         ObjectNode out = Json.MAPPER.createObjectNode();
         for (JsonNode g : games) {
             for (JsonNode s : g.path("seats")) {
-                if (!s.has("device")) continue;
+                if (!s.has(field)) continue;
                 ObjectNode day = out.withObject("/" + g.path("day").asText());
-                day.put(s.path("device").asText(), day.path(s.path("device").asText()).asInt() + 1);
+                day.put(s.path(field).asText(), day.path(s.path(field).asText()).asInt() + 1);
             }
         }
         return out;
@@ -419,6 +420,11 @@ final class Analytics {
         ArrayNode browsers = out.putArray("browsers");
         most(told.stream().collect(Collectors.groupingBy(s -> String.join("\n", s.path("browser").asText(), s.path("system").asText(), s.path("device").asText()))))
                 .forEach((key, list) -> browsers.addObject().put("browser", key.split("\n")[0]).put("system", key.split("\n")[1]).put("device", key.split("\n")[2]).put("players", list.size()));
+        List<JsonNode> saw = seats.stream().filter(s -> s.has("view")).toList();
+        out.put("viewsUnknown", seats.stream().filter(Analytics::human).count() - saw.size());
+        ArrayNode views = out.putArray("views");
+        most(saw.stream().collect(Collectors.groupingBy(s -> s.path("view").asText()))).forEach((view, list) -> views.addObject().put("view", view).put("players", list.size())
+                .put("computers", list.stream().filter(s -> "Computer".equals(s.path("device").asText())).count()));
         // only games in which every person's page told
         ArrayNode together = out.putArray("together");
         most(games.stream().filter(g -> g.path("people").asInt() > 1 && played(g).size() == g.path("people").asInt())

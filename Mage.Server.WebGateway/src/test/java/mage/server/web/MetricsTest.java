@@ -349,7 +349,28 @@ class MetricsTest {
         assertThat(sums.path("browsers").path(0).toString()).isEqualTo("{\"browser\":\"Firefox\",\"system\":\"Linux\",\"device\":\"Computer\",\"players\":3}");
         assertThat(sums.path("together").toString()).isEqualTo("[{\"mix\":\"Computer ×2, Phone\",\"games\":1}]");
         assertThat(sums.path("devicesUnknown").asInt()).isEqualTo(1);
-        assertThat(Analytics.deviceDays(games).toString()).isEqualTo("{\"2027-01-04\":{\"Phone\":2,\"Computer\":3}}");
+        assertThat(Analytics.seatDays(games, "device").toString()).isEqualTo("{\"2027-01-04\":{\"Phone\":2,\"Computer\":3}}");
+    }
+
+    @Test
+    void aGameKnowsWhoSawItFlatAndWhoIn3D() throws Exception {
+        Metrics.Shown shown = new Metrics.Shown();
+        shown.view("ann", "2D");
+        shown.view("ann", "2D");
+        shown.view("bob", "2D");
+        shown.view("bob", "3D");
+        shown.view("bob", "3D");
+        shown.view("cat", "3D");
+        shown.view("old", "");
+        shown.view("eve", "Eve was here");
+        assertThat(shown.views).isEqualTo(java.util.Map.of("ann", "2D", "bob", "Both", "cat", "3D"));
+
+        List<JsonNode> games = List.of(Json.parse("{\"day\":\"2027-01-04\",\"people\":3,\"seats\":[{\"kind\":\"human\",\"device\":\"Computer\",\"view\":\"2D\"},"
+                + "{\"kind\":\"human\",\"device\":\"Phone\",\"view\":\"2D\"},{\"kind\":\"human\",\"device\":\"Computer\",\"view\":\"Both\"},{\"kind\":\"mad\"},{\"kind\":\"human\"}]}"));
+        JsonNode sums = Analytics.games(games);
+        assertThat(sums.path("views").toString()).isEqualTo("[{\"view\":\"2D\",\"players\":2,\"computers\":1},{\"view\":\"Both\",\"players\":1,\"computers\":1}]");
+        assertThat(sums.path("viewsUnknown").asInt()).isEqualTo(1);
+        assertThat(Analytics.seatDays(games, "view").toString()).isEqualTo("{\"2027-01-04\":{\"2D\":2,\"Both\":1}}");
     }
 
     @Test

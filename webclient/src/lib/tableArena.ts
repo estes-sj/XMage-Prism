@@ -35,13 +35,13 @@ export function tableArenaNow(): string {
 /** how long a background stands before it counts: who looks through the list has not chosen each one */
 const STAYS_MS = 3000
 
-/** Tells the server what this player has behind the table, for its counts without names: a room nobody sees does not count. */
-export function useTellBackground(arena: string) {
+/** Tells the server what this player has behind the table and whether the board is flat or 3D, for its counts without names: a room nobody sees does not count. */
+export function useTellBackground(arena: string, view: '2D' | '3D') {
   // the server names the table's room right after the start; before that the page may show another one
   const gameId = useStore((s) => (s.game?.arena && !s.demo && !s.game.watching && !s.game.replay && !s.game.over ? s.game.gameId : null))
   useEffect(() => {
     if (!gameId) return
-    const timer = setTimeout(() => void useStore.getState().rpc('background', { gameId, arena }).catch(() => undefined), STAYS_MS)
+    const timer = setTimeout(() => void useStore.getState().rpc('background', { gameId, arena, view }).catch(() => undefined), STAYS_MS)
     return () => clearTimeout(timer)
-  }, [gameId, arena])
+  }, [gameId, arena, view])
 }

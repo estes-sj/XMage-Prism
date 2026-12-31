@@ -125,7 +125,6 @@ export function GameScreen() {
   const focusLast = useUi((s) => s.focusLast)
   const setFocusPick = useUi((s) => s.setFocusPick)
   const arena = useTableArena()
-  useTellBackground(arena)
   // the room is behind the whole screen, and the panels are glass in it
   const inRoom = isRoom(arena)
   useLayoutEffect(() => {
@@ -135,6 +134,7 @@ export function GameScreen() {
   // the 3D table only where it can run well, the flat board otherwise
   const no3d = why3dUnavailable()
   const view = useSettings((s) => (s.ui.view === '3d' && !no3d ? '3d' : '2d'))
+  useTellBackground(arena, view === '3d' ? '3D' : '2D')
   const setUi = useSettings((s) => s.setUi)
   const fine = useFine() && view === '3d'
   const panel3d = useUi((s) => s.panel3d)

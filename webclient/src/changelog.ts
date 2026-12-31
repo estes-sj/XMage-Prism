@@ -47,7 +47,7 @@ export const CHANGES: Version[] = [
       feature('The deck shows its cards without a Prints button on each. Point at a card, or tap it, and the button is there'),
       feature('The deck editor’s stats tell how likely you are to have enough lands on turns 2 to 5'),
       feature('Seven more puzzles, twelve in all: poison, a borrowed Dreadmaw, a creature that comes back and more'),
-      feature('The Privacy page changed: the counts without names now include the kind of device, its system and the browser each game was played on, and how many people sign in on another XMage server from here'),
+      feature('The Privacy page changed: the counts without names now include the kind of device, its system and the browser each game was played on, whether the board was 2D or 3D, and how many people sign in on another XMage server from here'),
       fix('With several opponents their cards are a little larger: a planeswalker or enchantment may stand beside the lands instead of in a row of its own'),
       fix('The mark for damage on its way no longer covers your name, and it is whole with several opponents and on phones'),
       fix('Cards no longer turn blank for a while when the browser has to fetch a picture again: the card’s text stands in until it is there'),

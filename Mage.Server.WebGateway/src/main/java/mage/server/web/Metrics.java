@@ -136,6 +136,7 @@ final class Metrics {
         final Map<String, List<String>> seen = new HashMap<>();
         final List<String> moves = new ArrayList<>();
         final Map<String, ObjectNode> devices = new HashMap<>();
+        final Map<String, String> views = new HashMap<>();
 
         /** What somebody came into the game with. Coming back on another device changes nothing. */
         void on(String name, JsonNode page) {
@@ -148,6 +149,11 @@ final class Metrics {
 
         void see(String name, String arena) {
             add(seen.computeIfAbsent(name, n -> new ArrayList<>()), arena);
+        }
+
+        /** The flat board or the 3D table, as it was on the screen; who used both in one game counts as that. */
+        void view(String name, String view) {
+            if (view.equals("2D") || view.equals("3D")) views.merge(name, view, (a, b) -> a.equals(b) ? a : "Both");
         }
 
         void move(String arena) {
@@ -230,9 +236,11 @@ final class Metrics {
         }
     }
 
-    /** A player's page shows this room or flat background behind the table. */
-    static synchronized void background(UUID game, String name, String arena) {
-        shown.computeIfAbsent(game, g -> new Shown()).see(name, arena);
+    /** A player's page shows this room or flat background behind the table, and the board flat (2D) or as the 3D table. */
+    static synchronized void background(UUID game, String name, String arena, String view) {
+        Shown on = shown.computeIfAbsent(game, g -> new Shown());
+        on.see(name, arena);
+        on.view(name, view);
     }
 
     /** A player's page came into this game. */
@@ -356,6 +364,7 @@ final class Metrics {
             List<String> background = behind.seen.get(p.getName());
             if (background != null && !background.isEmpty() && "human".equals(seat.path("kind").asText())) seat.set("background", Json.MAPPER.valueToTree(background));
             if ("human".equals(seat.path("kind").asText()) && behind.devices.containsKey(p.getName())) seat.setAll(behind.devices.get(p.getName()));
+            if ("human".equals(seat.path("kind").asText()) && behind.views.containsKey(p.getName())) seat.put("view", behind.views.get(p.getName()));
             Turns turns = run.bots.get(id);
             if (turns != null) {
                 turns.close();

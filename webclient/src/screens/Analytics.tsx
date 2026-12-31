@@ -38,6 +38,10 @@ interface Data {
   devicesUnknown: number
   /** people in games by day and device */
   deviceDays: Record<string, Record<string, number>>
+  views: { view: string; players: number; computers: number }[]
+  viewsUnknown: number
+  /** the same by the board they saw */
+  viewDays: Record<string, Record<string, number>>
   /** the other XMage servers the sign-in page offers */
   servers: string[]
   /** people by finished games, in the time shown and ever: the first 100 of `recentCount` and `everCount` */
@@ -83,6 +87,7 @@ const RANGES = [
   [90, '90 days'],
 ] as const
 const DEVICES = ['Computer', 'Phone', 'Tablet']
+const VIEWS = ['2D', '3D', 'Both']
 const share = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : '–')
 const sum = (days: Day[], of: (d: Day) => number | undefined) => days.reduce((n, d) => n + (of(d) ?? 0), 0)
 const refused = (d: Day) => (d.refused?.computers ?? 0) + (d.refused?.games ?? 0)
@@ -157,6 +162,8 @@ export default function Analytics() {
   const completed = sum(days, (d) => data?.completed[d.day])
   const changes = settings(days, version)
   const onDevices = data?.devices.reduce((n, d) => n + d.players, 0) ?? 0
+  const inViews = data?.views.reduce((n, v) => n + v.players, 0) ?? 0
+  const viewsOnComputers = data?.views.reduce((n, v) => n + v.computers, 0) ?? 0
   const feedback = counts(days, 'feedback', version)
   const peak = (field: Peak): Point[] => (byHour ? hourly(days, field) : days.map((d) => ({ at: new Date(d.day), value: d[field] ?? 0, release: begun[d.day] })))
   const most = (field: Peak) => Math.max(0, ...days.map((d) => d[field] ?? 0))
@@ -235,8 +242,9 @@ export default function Analytics() {
               ))}
             </Chart>
             {Object.keys(data.deviceDays).length > 0 && <Chart title="Players in games by device" series={DEVICES} points={stacked(dates.map((day) => DEVICES.map((d) => data.deviceDays[day]?.[d] ?? 0)))} byHour={false} />}
+            {Object.keys(data.viewDays).length > 0 && <Chart title="Players in games, 2D or 3D" series={VIEWS} points={stacked(dates.map((day) => VIEWS.map((v) => data.viewDays[day]?.[v] ?? 0)))} byHour={false} />}
           </div>
-          <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC. Games at once are counted since version 0.10.3; open tables also count those that wait for players. Players in games by device count every person in every finished game, so a game of three people counts three times. A gold line marks the first day of a new version. A unique visitor is a name that signed in, once a day however often it came back; the same person on three days is in three columns and three times in the sum, and a guest under another name is another visitor. By server, this server’s visitors stand beside the people who signed in on another XMage server from this page; those are in no other number here and are counted since version 0.10.3. Unique visitors, new players and games by type are always by day: a new guest is a name without an account that finished its first match that day. What is older than these counts comes from the match results since November 23, 2026: they do not tell how a game ended or when an account was made. The numbers beside the colors are for the whole time shown, or for the day under the pointer.</p>
+          <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC. Games at once are counted since version 0.10.3; open tables also count those that wait for players. Players in games, by device and by 2D or 3D, count every person in every finished game, so a game of three people counts three times. A gold line marks the first day of a new version. A unique visitor is a name that signed in, once a day however often it came back; the same person on three days is in three columns and three times in the sum, and a guest under another name is another visitor. By server, this server’s visitors stand beside the people who signed in on another XMage server from this page; those are in no other number here and are counted since version 0.10.3. Unique visitors, new players and games by type are always by day: a new guest is a name without an account that finished its first match that day. What is older than these counts comes from the match results since November 23, 2026: they do not tell how a game ended or when an account was made. The numbers beside the colors are for the whole time shown, or for the day under the pointer.</p>
           <h2>Players</h2>
           <div className="an-tiles">
             <Tile label="Registered players" value={data.players.registered} />
@@ -291,6 +299,12 @@ export default function Analytics() {
               note={`Every person in every finished game counts, with what they joined it on.${data.devicesUnknown ? ` Left out: ${data.devicesUnknown} from before version 0.10.3 or with an old page.` : ''}`}
               head={['Device', 'Players', 'Share', 'Games with one', 'As an app']}
               rows={data.devices.map((d) => [d.device, d.players, share(d.players, onDevices), d.games, share(d.app, d.players)])}
+            />
+            <Table
+              title="2D or 3D"
+              note={`Counted the same way, by the board on the screen for 3 seconds or more. Both: switched during the game. Phones have no 3D table, so computers have a share of their own.${data.viewsUnknown ? ` Left out: ${data.viewsUnknown} from before version 0.10.3, with an old page, or gone too soon.` : ''}`}
+              head={['Board', 'Players', 'Share', 'On computers', 'Share there']}
+              rows={data.views.map((v) => [v.view, v.players, share(v.players, inViews), v.computers, share(v.computers, viewsOnComputers)])}
             />
             <Table title="Browsers" note="Counted the same way." head={['Browser', 'System', 'Device', 'Players', 'Share']} rows={data.browsers.map((b) => [b.browser, b.system, b.device, b.players, share(b.players, onDevices)])} />
             <Table title="Devices at one table" note="Games with more than one person, where everybody’s device is known." head={['Together', 'Games']} rows={data.together.map((t) => [t.mix, t.games])} />
