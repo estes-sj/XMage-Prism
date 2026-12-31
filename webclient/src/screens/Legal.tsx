@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { FAN_NOTICE, useContact, useDiscordUrl } from '../lib/useDocs'
 
 /** the day the words below last changed; a change players should hear of also goes into lib/legal.ts */
-const DATE = 'December 30, 2026'
+const DATE = 'December 31, 2026'
 
 /** Who to write to: the server's SERVER_CONTACT, or the Feedback dialog, which a guest can use too. */
 function Contact() {
@@ -95,7 +95,7 @@ const KEPT: [string, string, string][] = [
   ['Your IP address', 'To limit wrong passwords and spam, and to check that you are a person', 'In memory while the server runs; saved only with feedback'],
   ['Errors of the page: what broke, the browser and version', 'To fix bugs. No name and no IP address', 'Until newer ones take their place'],
   [
-    'Counts without a name. For each finished game: the day, format, the room or flat background and changes of it, length, and for each seat a person or a computer, commander, colors, bracket and result. For each day: how many players, new accounts, tables, games and errors, how many were here at each hour, and how many play on a touch screen, in 3D, in High detail or with songs, how many changed each setting and to what, how questions of the page were answered (such as whether to switch to High detail), and how often each song was skipped',
+    'Counts without a name. For each finished game: the day, format, the room or flat background and changes of it, length, and for each seat a person or a computer, commander, colors, bracket and result, and for a person the kind of device, its system, the browser and whether the page was opened as an app. For each day: how many players, how many signed in on another XMage server from here, new accounts, tables, games and errors, how many were here at each hour, and how many play on a touch screen, in 3D, in High detail or with songs, how many changed each setting and to what, how questions of the page were answered (such as whether to switch to High detail), and how often each song was skipped',
     'To see what people play and what needs fixing',
     'For good. No name or IP address is in them, and a game has its day only, so they stay when you delete the account',
   ],

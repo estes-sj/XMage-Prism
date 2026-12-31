@@ -68,7 +68,9 @@ final class Analytics {
         all.forEach(g -> versions.put(version(g), versions.path(version(g)).asInt() + 1));
         ObjectNode completed = out.putObject("completed");
         all.stream().filter(g -> "completed".equals(end(g))).forEach(g -> completed.put(g.path("day").asText(), completed.path(g.path("day").asText()).asInt() + 1));
-        out.put("limit", ServerLimits.maxAi());
+        out.put("limit", ServerLimits.maxAi()).put("gamesNow", Metrics.gamesNow);
+        ArrayNode servers = out.putArray("servers");
+        RemoteServers.listed().forEach(s -> servers.add(s.name()));
         out.set("days", Json.MAPPER.valueToTree(upTo(until, Metrics.days(from))));
         // shortcut: reads every match ever played, once a minute while the page is open; keep sums if that gets slow
         List<String> accounts = AccountData.names();
@@ -81,6 +83,7 @@ final class Analytics {
         visits(players, seen);
         players.set("oldAccounts", oldAccounts(records, seen, from.toString(), old));
         out.set("formatDays", oldGames(formatDays(all), records, from.toString(), old));
+        out.set("deviceDays", deviceDays(all));
         out.set("players", players);
         if (!player.isBlank()) out.set("player", player(records, accounts, player.trim()));
         return out;
@@ -93,6 +96,19 @@ final class Analytics {
             ObjectNode line = line(out, g.path("day").asText(), g.path("format").asText());
             String field = "completed".equals(end(g)) ? "completed" : "cutShort";
             line.put(field, line.path(field).asInt() + 1);
+        }
+        return out;
+    }
+
+    /** The people in the games of each day by what they played on. */
+    static ObjectNode deviceDays(List<JsonNode> games) {
+        ObjectNode out = Json.MAPPER.createObjectNode();
+        for (JsonNode g : games) {
+            for (JsonNode s : g.path("seats")) {
+                if (!s.has("device")) continue;
+                ObjectNode day = out.withObject("/" + g.path("day").asText());
+                day.put(s.path("device").asText(), day.path(s.path("device").asText()).asInt() + 1);
+            }
         }
         return out;
     }
@@ -170,6 +186,11 @@ final class Analytics {
         });
     }
 
+    /** A puzzle is a match against one computer under the name the page gives it (playPuzzle.ts), and no game anyone counts. */
+    private static boolean puzzle(ResultProtos.MatchProto match) {
+        return match.getName().startsWith("Puzzle: ") && match.getPlayersList().stream().filter(ResultProtos.MatchPlayerProto::getHuman).count() == 1;
+    }
+
     /** What the match results say of one name. */
     private static final class Played {
         int games;
@@ -204,6 +225,7 @@ final class Analytics {
             if (table == null) continue;
             Set<String> seated = new HashSet<>();
             Stream.concat(Stream.of(table.getMatch()), table.getTourney().getRoundsList().stream().flatMap(r -> r.getMatchesList().stream())).forEach(match -> {
+                if (puzzle(match)) return;
                 for (ResultProtos.MatchPlayerProto p : match.getPlayersList()) {
                     // Sam and sam are one player
                     String key = p.getName().toLowerCase(Locale.ROOT);
@@ -262,7 +284,7 @@ final class Analytics {
         for (TableRecord record : records) {
             ResultProtos.TableProto table = record.getProto();
             if (table == null) continue;
-            matches(List.of(record)).filter(m -> m.getGames() > 0).forEach(m -> {
+            matches(List.of(record)).filter(m -> m.getGames() > 0 && !puzzle(m)).forEach(m -> {
                 ResultProtos.MatchPlayerProto me = m.getPlayersList().stream().filter(p -> p.getHuman() && name.equalsIgnoreCase(p.getName())).findFirst().orElse(null);
                 if (me == null) return;
                 ObjectNode match = Json.MAPPER.createObjectNode().put("end", m.getEndTimeMs()).put("format", m.getGameType()).put("deckType", m.getDeckType())
@@ -387,6 +409,22 @@ final class Analytics {
                             .put("secondsPerTurn", turns == 0 ? 0 : Math.round(seconds / turns * 10) / 10.0)
                             .put("slowestTurn", list.stream().mapToDouble(s -> s.path("slowestTurn").asDouble()).max().orElse(0));
                 });
+        // every person in every game, so a game of three people counts three times
+        List<JsonNode> told = seats.stream().filter(s -> s.has("device")).toList();
+        out.put("devicesUnknown", seats.stream().filter(Analytics::human).count() - told.size());
+        ArrayNode devices = out.putArray("devices");
+        most(told.stream().collect(Collectors.groupingBy(s -> s.path("device").asText()))).forEach((device, list) -> devices.addObject()
+                .put("device", device).put("players", list.size()).put("app", list.stream().filter(s -> s.path("app").asBoolean()).count())
+                .put("games", games.stream().filter(g -> played(g).contains(device)).count()));
+        ArrayNode browsers = out.putArray("browsers");
+        most(told.stream().collect(Collectors.groupingBy(s -> String.join("\n", s.path("browser").asText(), s.path("system").asText(), s.path("device").asText()))))
+                .forEach((key, list) -> browsers.addObject().put("browser", key.split("\n")[0]).put("system", key.split("\n")[1]).put("device", key.split("\n")[2]).put("players", list.size()));
+        // only games in which every person's page told
+        ArrayNode together = out.putArray("together");
+        most(games.stream().filter(g -> g.path("people").asInt() > 1 && played(g).size() == g.path("people").asInt())
+                .collect(Collectors.groupingBy(g -> played(g).stream().collect(Collectors.groupingBy(d -> d, TreeMap::new, Collectors.counting()))
+                        .entrySet().stream().map(e -> e.getKey() + (e.getValue() > 1 ? " ×" + e.getValue() : "")).collect(Collectors.joining(", ")))))
+                .forEach((mix, list) -> together.addObject().put("mix", mix).put("games", list.size()));
         ArrayNode commanders = out.putArray("commanders");
         most(seats.stream().filter(s -> human(s) && s.has("commanders")).collect(Collectors.groupingBy(Analytics::commanders)))
                 .entrySet().stream().limit(15).forEach(e -> commanders.addObject().put("name", e.getKey())
@@ -396,6 +434,15 @@ final class Analytics {
 
     private static boolean human(JsonNode seat) {
         return "human".equals(seat.path("kind").asText());
+    }
+
+    /** What each person in this game played on, as far as their pages told. */
+    private static List<String> played(JsonNode game) {
+        List<String> on = new ArrayList<>();
+        game.path("seats").forEach(s -> {
+            if (s.has("device")) on.add(s.path("device").asText());
+        });
+        return on;
     }
 
     private static String commanders(JsonNode seat) {
@@ -463,6 +510,7 @@ final class Analytics {
         List<String> players = new ArrayList<>();
         players.add("**" + n(day, "mostOnline") + "** online at the peak" + change(day, before, "mostOnline") + peakTime(day, date));
         players.add(count(n(day, "accounts"), "account", "accounts") + ", " + count(n(day, "guests"), "guest", "guests"));
+        day.path("elsewhere").fields().forEachRemaining(e -> players.add(e.getValue().asInt() + " on " + e.getKey()));
         players.add(count(n(day, "newAccounts"), "new account", "new accounts"));
         field(fields, "👥 Players", players);
 

@@ -16,6 +16,13 @@ class RemoteServersTest {
     }
 
     @Test
+    void anAddressSomebodyTypedHasNoName() {
+        assertThat(RemoteServers.nameOf(" Beta.xmage.today", 17171)).isEqualTo("XMage beta");
+        assertThat(RemoteServers.nameOf("beta.xmage.today", 4444)).isEqualTo("Another server");
+        assertThat(RemoteServers.nameOf("home.example.org", 17171)).isEqualTo("Another server");
+    }
+
+    @Test
     void anotherVersionIsNamedInPlainWords() {
         String why = "Remote task error: " + new mage.remote.MageVersionException(mage.server.Main.getVersion(), mage.server.Main.getVersion());
         assertThat(RemoteLink.wrongVersion("beta.example", why, "1")).isEqualTo("beta.example runs another version of XMage (" + mage.server.Main.getVersion().toString(false) + ", here it is 1). Signing in there works again once both run the same version. Until then you can play on this server.");

@@ -94,6 +94,16 @@ class AnalyticsPlayersTest {
     }
 
     @Test
+    void puzzlesAreNoGames() {
+        ResultProtos.MatchProto puzzle = match(60, 1, "sam", "Computer*").toBuilder().setName("Puzzle: Use it twice").build();
+        // two people may call their table what they like
+        ResultProtos.MatchProto named = match(70, 2, "sam", "bob").toBuilder().setName("Puzzle: us").build();
+        List<TableRecord> records = List.of(table(puzzle), table(named));
+        assertThat(lines(Analytics.players(records, List.of(), 0, 100, "").path("ever"))).containsExactly("bob 2 guest", "sam 2 guest");
+        assertThat(Analytics.player(records, List.of(), "sam").path("matchCount").asInt()).isEqualTo(1);
+    }
+
+    @Test
     void whatWasBeforeTheCountComesOutOfTheMatchResults() {
         long day = 24 * 3_600_000;
         List<TableRecord> records = List.of(table(match(day, 3, "Sam", "bob")), table(match(2 * day, 5, "sam", "ann")), table(match(3 * day, 2, "late", "new")));

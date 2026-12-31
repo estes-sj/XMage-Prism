@@ -65,6 +65,7 @@ test('an answer to feedback reaches the inbox of its player only', async ({ page
   await boss.goto('/#/analytics')
   await expect(boss.getByTestId('analytics')).toContainText('Online at the peak')
   await expect(boss.getByTestId('analytics')).toContainText('Registered players')
+  await expect(boss.getByRole('img', { name: /^Unique visitors by day.*Registered: \d+, Guests: [1-9]/ })).toBeVisible()
 })
 
 test('a guest finds the answer in the same browser under any name, and an account made there keeps it', async ({ page, browser }) => {

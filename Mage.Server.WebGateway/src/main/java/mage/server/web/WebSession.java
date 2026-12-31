@@ -256,6 +256,7 @@ final class WebSession {
         sessionId = link.sessionId();
         userName = user;
         registered = false;
+        Metrics.elsewhere(RemoteServers.nameOf(host, port), user);
         reply(id, p -> {
             p.put("connected", true);
             p.put("registered", false);
@@ -2134,6 +2135,8 @@ final class WebSession {
         if (table != null) {
             TableArenas.set(table, arena);
             Metrics.moved(gameId, arena);
+        // a game that is gone has been counted
+        if (player && !bot && remote == null && tableOf(gameId) != null) Metrics.device(gameId, userName, page);
         }
         TableArenas.over(gameId);
         WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.send("arena", p -> p.put("gameId", gameId.toString()).put("arena", arena)));

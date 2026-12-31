@@ -50,6 +50,12 @@ final class RemoteServers {
         return !version.equals(OTHER.put(host, version));
     }
 
+    /** What the list calls this server. An address a player typed is not kept anywhere. */
+    static String nameOf(String host, int port) {
+        String h = host.trim().toLowerCase(Locale.ROOT);
+        return listed().stream().filter(s -> s.host().equals(h) && s.port() == port).map(Server::name).findFirst().orElse("Another server");
+    }
+
     static boolean customAllowed() {
         return "true".equalsIgnoreCase(System.getenv("REMOTE_CUSTOM"));
     }

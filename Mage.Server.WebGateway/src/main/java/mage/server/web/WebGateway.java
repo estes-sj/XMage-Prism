@@ -232,7 +232,7 @@ public final class WebGateway {
                 managers.gamesRoomManager().getRoom(managers.gamesRoomManager().getMainRoomId())
                         .ifPresent(room -> room.getFinished().forEach(m -> live.add(ViewMapper.finishedMatch(m))));
                 FinishedStore.merge(live);
-                Metrics.load(ServerLimits.computersNow(managers),
+                Metrics.load(ServerLimits.computersNow(managers), managers.gameManager().getNumberActiveGames(),
                         (int) (BotSim.oldAfterGcMb() * 100 / (Runtime.getRuntime().maxMemory() >> 20)),
                         (int) Math.round(system.getProcessCpuLoad() * 100));
                 Metrics.tick(sessions.values().stream().map(WebSession::visitor).filter(java.util.Objects::nonNull).toList(),

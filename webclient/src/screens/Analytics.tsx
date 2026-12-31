@@ -12,6 +12,8 @@ interface Data {
   player?: Player
   /** the most computer players the server seats */
   limit: number
+  /** at the server's last look, at most half a minute ago */
+  gamesNow: number
   /** the oldest day there is anything of, and the first one the server counted itself */
   first: string
   counted: string
@@ -27,6 +29,17 @@ interface Data {
   formatDays: FormatDays
   bots: { kind: string; skill: number; games: number; won: number; secondsPerTurn: number; slowestTurn: number }[]
   commanders: { name: string; games: number; won: number }[]
+  /** every person in every game counts once; `games`: those with at least one of them, `app`: from the home screen */
+  devices: { device: string; players: number; app: number; games: number }[]
+  browsers: { browser: string; system: string; device: string; players: number }[]
+  /** games of several people, as "Computer ×2, Phone" */
+  together: { mix: string; games: number }[]
+  /** people in games whose page did not tell */
+  devicesUnknown: number
+  /** people in games by day and device */
+  deviceDays: Record<string, Record<string, number>>
+  /** the other XMage servers the sign-in page offers */
+  servers: string[]
   /** people by finished games, in the time shown and ever: the first 100 of `recentCount` and `everCount` */
   players: { registered: number; guests: number; /** by the day of their first finished match */ newGuests: Record<string, number>; /** made before new ones were counted: by their first match */ oldAccounts: Record<string, number>; recentCount: number; everCount: number; found: Played[]; onSite: { name: string; minutes: number; last: string }[] } & Record<'recent' | 'recentLongest' | 'ever' | 'everLongest', Played[]>
 }
@@ -69,6 +82,7 @@ const RANGES = [
   [30, '30 days'],
   [90, '90 days'],
 ] as const
+const DEVICES = ['Computer', 'Phone', 'Tablet']
 const share = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : '–')
 const sum = (days: Day[], of: (d: Day) => number | undefined) => days.reduce((n, d) => n + (of(d) ?? 0), 0)
 const refused = (d: Day) => (d.refused?.computers ?? 0) + (d.refused?.games ?? 0)
@@ -142,10 +156,13 @@ export default function Analytics() {
   const unnamed = data?.rooms.find((r) => r.room === 'random')?.games ?? 0
   const completed = sum(days, (d) => data?.completed[d.day])
   const changes = settings(days, version)
+  const onDevices = data?.devices.reduce((n, d) => n + d.players, 0) ?? 0
   const feedback = counts(days, 'feedback', version)
   const peak = (field: Peak): Point[] => (byHour ? hourly(days, field) : days.map((d) => ({ at: new Date(d.day), value: d[field] ?? 0, release: begun[d.day] })))
   const most = (field: Peak) => Math.max(0, ...days.map((d) => d[field] ?? 0))
   const chart = { byHour }
+  // counted since version 0.10.3
+  const gamesKnown = days.some((d) => d.mostGames !== undefined)
   // match results are older than the count of days, so these two charts begin earlier than the others
   const open = (name: string) => (
     <button className="link" onClick={() => setPlayer(name)}>
@@ -158,6 +175,9 @@ export default function Analytics() {
   const types = gameTypes(dates, formatDays, ended)
   const older = Object.values(formatDays).some((of) => Object.values(of).some((n) => n.unknown))
   const hasOld = Object.keys(oldAccounts).length > 0
+  // the ones on offer now, and any that people used before
+  const servers = ['This server', ...new Set([...(data?.servers ?? []), ...days.flatMap((d) => Object.keys(d.elsewhere ?? {}))])]
+  const onServers = (d?: Day) => servers.map((name, i) => (i ? (d?.elsewhere?.[name] ?? 0) : (d?.accounts ?? 0) + (d?.guests ?? 0)))
   const stacked = (parts: number[][]): Point[] => dates.map((day, i) => ({ at: new Date(day), value: parts[i].reduce((a, b) => a + b, 0), parts: parts[i], release: begun[day] }))
   return (
     <div className="gallery analytics" data-testid="analytics">
@@ -185,6 +205,8 @@ export default function Analytics() {
         <>
           {days.length > 0 && <div className="an-tiles">
             <Tile label="Online at the peak" value={most('mostOnline')} />
+            <Tile label="Games running now" value={data.gamesNow} />
+            <Tile label="Most games at once" value={gamesKnown ? most('mostGames') : '–'} />
             <Tile label="Games completed" value={`${completed} of ${sum(days, (d) => d.finished)}`} />
             <Tile label="New accounts" value={sum(days, (d) => d.newAccounts)} />
             <Tile label="Feedback sent" value={counts(days, 'feedback').reduce((n, [, k]) => n + k, 0)} />
@@ -195,11 +217,14 @@ export default function Analytics() {
           <div className="an-charts">
             {days.length > 0 && <>
             <Chart title="People online" points={peak('mostOnline')} {...chart} />
+            {gamesKnown && <Chart title="Games at once" points={peak('mostGames')} {...chart} />}
             <Chart title="Open tables" points={peak('mostTables')} {...chart} />
             <Chart title="Computer players" points={peak('mostComputers')} limit={data.limit} {...chart} />
             <Chart title="Memory in use after a clean-up" points={peak('mostMemory')} unit="%" {...chart} />
             <Chart title="Processor" points={peak('mostProcessor')} unit="%" {...chart} />
             </>}
+            {days.length > 0 && <Chart title="Unique visitors by day" series={['Registered', 'Guests']} points={days.map((d) => ({ at: new Date(d.day), value: (d.accounts ?? 0) + (d.guests ?? 0), parts: [d.accounts ?? 0, d.guests ?? 0], release: begun[d.day] }))} byHour={false} />}
+            {days.length > 0 && servers.length > 1 && <Chart title="Unique visitors by server" series={servers} points={stacked(dates.map((day) => onServers(days.find((d) => d.day === day))))} byHour={false} />}
             <Chart title="New players" series={['Accounts', 'Guests', ...(hasOld ? ['Older accounts, by first match'] : [])]} points={stacked(dates.map((day) => [days.find((d) => d.day === day)?.newAccounts ?? 0, newGuests[day] ?? 0, ...(hasOld ? [oldAccounts[day] ?? 0] : [])]))} byHour={false} />
             <Chart title="Games by type" series={types.series} points={stacked(types.parts)} byHour={false}>
               {([['completed', 'Completed'], ['cutShort', 'Not completed'], ...(older ? [['unknown', 'Older, ending not known']] : [])] as [Ending, string][]).map(([key, label]) => (
@@ -209,8 +234,9 @@ export default function Analytics() {
                 </label>
               ))}
             </Chart>
+            {Object.keys(data.deviceDays).length > 0 && <Chart title="Players in games by device" series={DEVICES} points={stacked(dates.map((day) => DEVICES.map((d) => data.deviceDays[day]?.[d] ?? 0)))} byHour={false} />}
           </div>
-          <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC. A gold line marks the first day of a new version. New players and games by type are always by day: a new guest is a name without an account that finished its first match that day. What is older than these counts comes from the match results since November 23, 2026: they do not tell how a game ended or when an account was made. The numbers beside the colors are for the whole time shown, or for the day under the pointer.</p>
+          <p className="muted">Each column is the most seen in that {byHour ? 'hour' : 'day'}. Days run from midnight to midnight UTC. Games at once are counted since version 0.10.3; open tables also count those that wait for players. Players in games by device count every person in every finished game, so a game of three people counts three times. A gold line marks the first day of a new version. A unique visitor is a name that signed in, once a day however often it came back; the same person on three days is in three columns and three times in the sum, and a guest under another name is another visitor. By server, this server’s visitors stand beside the people who signed in on another XMage server from this page; those are in no other number here and are counted since version 0.10.3. Unique visitors, new players and games by type are always by day: a new guest is a name without an account that finished its first match that day. What is older than these counts comes from the match results since November 23, 2026: they do not tell how a game ended or when an account was made. The numbers beside the colors are for the whole time shown, or for the day under the pointer.</p>
           <h2>Players</h2>
           <div className="an-tiles">
             <Tile label="Registered players" value={data.players.registered} />
@@ -260,6 +286,14 @@ export default function Analytics() {
               head={['Game type', 'Games', 'Completed', 'Typical length', 'Not completed', 'Typical length of those', 'How those ended']}
               rows={data.formats.map((f) => [f.format, f.games, `${f.completed} (${share(f.completed, f.games)})`, f.completed ? `${f.minutes} min` : '–', f.games - f.completed, f.games > f.completed ? `${f.minutesCutShort} min` : '–', Object.entries(f.cutShort).map(([end, n]) => `${n} ${ENDS[end] ?? end}`).join(', ') || '–'])}
             />
+            <Table
+              title="What people play on"
+              note={`Every person in every finished game counts, with what they joined it on.${data.devicesUnknown ? ` Left out: ${data.devicesUnknown} from before version 0.10.3 or with an old page.` : ''}`}
+              head={['Device', 'Players', 'Share', 'Games with one', 'As an app']}
+              rows={data.devices.map((d) => [d.device, d.players, share(d.players, onDevices), d.games, share(d.app, d.players)])}
+            />
+            <Table title="Browsers" note="Counted the same way." head={['Browser', 'System', 'Device', 'Players', 'Share']} rows={data.browsers.map((b) => [b.browser, b.system, b.device, b.players, share(b.players, onDevices)])} />
+            <Table title="Devices at one table" note="Games with more than one person, where everybody’s device is known." head={['Together', 'Games']} rows={data.together.map((t) => [t.mix, t.games])} />
             <Table title="Computer players" head={['Bot', 'Skill', 'Games', 'Won', 'Seconds a turn', 'Slowest turn']} rows={data.bots.map((b) => [b.kind, b.skill, b.games, share(b.won, b.games), b.secondsPerTurn, `${b.slowestTurn} s`])} note="A turn's time leaves out the wait for a person's answer. Version 0.10.0 still counted that wait, and showed mad's skill as a third of the real one." />
             <Table
               title="Rooms"
@@ -285,9 +319,9 @@ export default function Analytics() {
           </div>
           <Table
             title="Day by day"
-            head={['Day', 'Version', 'Peak online', 'Accounts', 'Guests', 'New accounts', 'New guests', 'Games', 'Completed', 'Peak tables', 'Peak computers', 'Memory', 'Processor', 'Refused', 'Mad: time', 'Mad: memory', 'Page errors', 'Songs skipped', 'Feedback']}
+            head={['Day', 'Version', 'Peak online', 'Accounts', 'Guests', 'Other servers', 'New accounts', 'New guests', 'Games', 'Completed', 'Peak tables', 'Peak games', 'Peak computers', 'Memory', 'Processor', 'Refused', 'Mad: time', 'Mad: memory', 'Page errors', 'Songs skipped', 'Feedback']}
             rows={[...days].reverse().map((d) => [
-              d.day, d.version ?? '–', d.mostOnline ?? 0, d.accounts ?? 0, d.guests ?? 0, d.newAccounts ?? 0, newGuests[d.day] ?? 0, d.finished ?? 0, data.completed[d.day] ?? 0, d.mostTables ?? 0, d.mostComputers ?? '–',
+              d.day, d.version ?? '–', d.mostOnline ?? 0, d.accounts ?? 0, d.guests ?? 0, onServers(d).slice(1).reduce((n, k) => n + k, 0), d.newAccounts ?? 0, newGuests[d.day] ?? 0, d.finished ?? 0, data.completed[d.day] ?? 0, d.mostTables ?? 0, d.mostGames ?? '–', d.mostComputers ?? '–',
               d.mostMemory === undefined ? '–' : `${d.mostMemory}%`, d.mostProcessor === undefined ? '–' : `${d.mostProcessor}%`, refused(d), d.mad?.late ?? 0, d.mad?.memory ?? 0,
               Object.values(d.health ?? {}).reduce((n, v) => n + (v.pageErrors ?? 0), 0), ...(['skipped', 'feedback'] as const).map((f) => counts([d], f).reduce((n, [, k]) => n + k, 0)),
             ])}
@@ -417,7 +451,7 @@ function Chart({ title, points, byHour, unit = '', limit, series, children }: { 
         ))}
       </div>
       <div className="an-times muted" aria-hidden="true">
-        {points.length > 1 && [points[0], points[points.length >> 1], points[points.length - 1]].map((p) => <span key={p.at.getTime()}>{when(p)}</span>)}
+        {points.length > 0 && [...new Set([0, points.length >> 1, points.length - 1])].map((i) => <span key={i}>{when(points[i])}</span>)}
       </div>
       {legend && (
         <div className="an-legend">

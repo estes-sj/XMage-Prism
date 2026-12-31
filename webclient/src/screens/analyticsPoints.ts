@@ -3,6 +3,8 @@ export type Day = { day: string } & Partial<Record<Peak, number>> &
   Partial<Record<`${Peak}ByHour`, Record<string, number>>> & {
     accounts?: number
     guests?: number
+    /** people who signed in on another XMage server through this one, by its name */
+    elsewhere?: Record<string, number>
     newAccounts?: number
     started?: number
     finished?: number
@@ -20,7 +22,7 @@ export type Day = { day: string } & Partial<Record<Peak, number>> &
     settingsTold?: Record<string, number>
     settings?: Record<string, Record<string, Record<string, number>>>
   }
-export type Peak = 'mostOnline' | 'mostTables' | 'mostComputers' | 'mostMemory' | 'mostProcessor'
+export type Peak = 'mostOnline' | 'mostTables' | 'mostGames' | 'mostComputers' | 'mostMemory' | 'mostProcessor'
 export interface Point {
   at: Date
   value: number

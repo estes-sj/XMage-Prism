@@ -1,5 +1,6 @@
 import { CHANGES } from '../changelog'
 import type { Settings } from '../protocol/messages'
+import { asApp, deviceOf } from './device'
 import { TOUCH } from './touch'
 import { DEFAULT_ENGINE, DEFAULT_UI, useSettings, type UiSettings } from './useSettings'
 
@@ -24,9 +25,9 @@ export function changed(ui: UiSettings, engine: Settings): Record<string, string
   return Object.fromEntries(Object.entries(flat({ ...ui, ...engine })).filter(([key, value]) => key in usual && value !== usual[key] && key !== 'detailAsked'))
 }
 
-/** What the server counts of a page, in totals for the day and without the name: which version, on what and how it is shown, and which settings were changed. */
+/** What the server counts of a page, in totals for the day and without the name: which version, on what and how it is shown, and which settings were changed. The device also counts in each game played. */
 export function pageFacts() {
   const { ui, engine } = useSettings.getState()
   const { view, highDetail, sound, roomSongs } = ui
-  return { version: CHANGES[0]?.version ?? '', touch: TOUCH, table3d: view === '3d', highDetail, songs: sound && roomSongs, changed: changed(ui, engine) }
+  return { version: CHANGES[0]?.version ?? '', ...deviceOf(navigator.userAgent, navigator.maxTouchPoints, 'brave' in navigator), app: asApp() || 'ReactNativeWebView' in globalThis, touch: TOUCH, table3d: view === '3d', highDetail, songs: sound && roomSongs, changed: changed(ui, engine) }
 }

@@ -63,6 +63,37 @@ class MetricsTest {
     }
 
     @Test
+    void aVisitorCountsOnceADayAlsoAfterARestartAndAsAnAccountMadeThatDay() throws Exception {
+        Metrics.tick(List.of(guest("ann"), guest("bob")), 0);
+        Metrics.forget(); // a restart
+        Metrics.tick(List.of(guest("ann"), guest("cid")), 0);
+        assertThat(today().path("guests").asInt()).isEqualTo(3);
+        assertThat(Files.readString(Metrics.dir.resolve("guests.json"))).doesNotContain("ann").doesNotContain("bob");
+
+        Metrics.visitor(new Metrics.Visitor("ann", true, null)); // ann made an account
+        Metrics.visitor(new Metrics.Visitor("dan", true, null));
+        Metrics.tick(List.of(), 0);
+        assertThat(today().path("guests").asInt()).isEqualTo(2);
+
+        Metrics.clock = MONDAY.plusDays(1);
+        Metrics.tick(List.of(guest("bob")), 0);
+        assertThat(today().path("guests").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void aPersonOnAnotherServerCountsOnceADayThereAndNotHere() throws Exception {
+        for (int i = 0; i < 2; i++) {
+            Metrics.elsewhere("XMage beta", "ann");
+            Metrics.elsewhere("XMage beta", "bob");
+            Metrics.elsewhere("Another server", "ann");
+            Metrics.tick(List.of(guest("ann")), 0);
+            Metrics.forget(); // a restart
+        }
+        assertThat(today().path("elsewhere").toString()).isEqualTo("{\"XMage beta\":2,\"Another server\":1}");
+        assertThat(today().path("guests").asInt()).isEqualTo(1);
+    }
+
+    @Test
     void theDayKnowsPeaksAndAverages() throws Exception {
         Metrics.tick(List.of(guest("ann"), guest("bob")), 3);
         Metrics.tick(List.of(guest("ann")), 1);
@@ -83,13 +114,16 @@ class MetricsTest {
         mad.warn(" - player: Ann");
         mad.warn("AI player thinks too long (report it to github):");
         mad.warn("AI look-ahead stopped by memory: old generation 3000 of 4096 MB, 12 nodes");
-        Metrics.load(12, 61, 80);
-        Metrics.load(9, -1, 95);
+        Metrics.load(12, 5, 61, 80);
+        Metrics.load(9, 7, -1, 95);
+        Metrics.load(9, 3, -1, 95);
         Metrics.refused("computers");
         Metrics.refused("computers");
         Metrics.tick(List.of(), 0);
         JsonNode day = today();
         assertThat(day.path("mostComputers").asInt()).isEqualTo(12);
+        assertThat(day.path("mostGames").asInt()).isEqualTo(7);
+        assertThat(Metrics.gamesNow).isEqualTo(3);
         assertThat(day.path("mostMemory").asInt()).isEqualTo(61);
         assertThat(day.path("mostProcessor").asInt()).isEqualTo(95);
         assertThat(day.path("refused").path("computers").asInt()).isEqualTo(2);
@@ -105,7 +139,7 @@ class MetricsTest {
                 {"day":"2027-01-02","format":"Old"}
                 {"day":"2027-01-04","format":"Duel","minutes":10.4,"seats":[{"kind":"mad","skill":4,"result":"won","ownTurns":4,"secondsPerTurn":2.5,"slowestTurn":6},{"kind":"human","commanders":["Krenko, Mob Boss"],"result":"lost"}]}
                 """);
-        Metrics.load(31, 61, 80);
+        Metrics.load(31, 6, 61, 80);
         Metrics.tick(List.of(guest("ann"), guest("bob")), 1);
         Metrics.refused("computers");
         List<JsonNode> days = Metrics.days(MONDAY.minusDays(1));
@@ -291,6 +325,31 @@ class MetricsTest {
         assertThat(skipped.path("bard-jig").asInt()).isEqualTo(2);
         assertThat(skipped.has("Ann was here")).isFalse();
         assertThat(skipped.size()).isEqualTo(1500);
+    }
+
+    @Test
+    void everyPersonInAGameCountsWithWhatTheyPlayOn() throws Exception {
+        Metrics.Shown shown = new Metrics.Shown();
+        shown.on("ann", Json.parse("{\"device\":\"Phone\",\"system\":\"iOS\",\"browser\":\"Safari\",\"app\":true,\"touch\":true}"));
+        shown.on("ann", Json.parse("{\"device\":\"Computer\",\"system\":\"Linux\",\"browser\":\"Firefox\"}")); // came back at the desk
+        shown.on("bob", Json.parse("{\"device\":\"Phone\",\"system\":\"iOS\",\"browser\":\"Bob was here\"}"));
+        shown.on("old", null);
+        assertThat(shown.devices.toString()).isEqualTo("{ann={\"device\":\"Phone\",\"system\":\"iOS\",\"browser\":\"Safari\",\"app\":true}}");
+
+        String phone = "{\"kind\":\"human\",\"device\":\"Phone\",\"system\":\"iOS\",\"browser\":\"Safari\",\"app\":true}";
+        String desk = "{\"kind\":\"human\",\"device\":\"Computer\",\"system\":\"Linux\",\"browser\":\"Firefox\",\"app\":false}";
+        List<JsonNode> games = new java.util.ArrayList<>();
+        for (String s : List.of(phone + "," + desk + "," + desk, desk + ",{\"kind\":\"mad\"}", phone + ",{\"kind\":\"human\"}")) {
+            JsonNode seats = Json.parse("[" + s + "]");
+            int people = (int) java.util.stream.StreamSupport.stream(seats.spliterator(), false).filter(x -> "human".equals(x.path("kind").asText())).count();
+            games.add(Json.MAPPER.createObjectNode().put("day", "2027-01-04").put("people", people).set("seats", seats));
+        }
+        JsonNode sums = Analytics.games(games);
+        assertThat(sums.path("devices").toString()).isEqualTo("[{\"device\":\"Computer\",\"players\":3,\"app\":0,\"games\":2},{\"device\":\"Phone\",\"players\":2,\"app\":2,\"games\":2}]");
+        assertThat(sums.path("browsers").path(0).toString()).isEqualTo("{\"browser\":\"Firefox\",\"system\":\"Linux\",\"device\":\"Computer\",\"players\":3}");
+        assertThat(sums.path("together").toString()).isEqualTo("[{\"mix\":\"Computer ×2, Phone\",\"games\":1}]");
+        assertThat(sums.path("devicesUnknown").asInt()).isEqualTo(1);
+        assertThat(Analytics.deviceDays(games).toString()).isEqualTo("{\"2027-01-04\":{\"Phone\":2,\"Computer\":3}}");
     }
 
     @Test

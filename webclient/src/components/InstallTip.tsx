@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { asApp } from '../lib/device'
 
 const OFF_KEY = 'xmage.installTip'
 
@@ -46,10 +47,9 @@ export function InstallTip() {
     window.addEventListener('beforeinstallprompt', again)
     return () => window.removeEventListener('beforeinstallprompt', again)
   }, [])
-  const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true
   // the phone app's window around the site is full screen already
   const inApp = 'ReactNativeWebView' in window
-  const kind = inApp ? null : installKind(navigator.userAgent, navigator.maxTouchPoints, standalone, matchMedia('(pointer: coarse) and (max-width: 1024px), (pointer: coarse) and (max-height: 500px)').matches)
+  const kind = inApp ? null : installKind(navigator.userAgent, navigator.maxTouchPoints, asApp(), matchMedia('(pointer: coarse) and (max-width: 1024px), (pointer: coarse) and (max-height: 500px)').matches)
   if (off || !kind) return null
   const close = () => {
     setOff(true)

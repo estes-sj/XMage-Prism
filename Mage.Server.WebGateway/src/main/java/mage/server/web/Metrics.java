@@ -65,14 +65,20 @@ final class Metrics {
     private static final int MAX_VALUES = 40;
     /** more than the questions the page asks have answers; a stranger can make them up */
     private static final int MAX_ANSWERS = 100;
+    /** what a page can say it runs on, see deviceOf in device.ts */
+    private static final Map<String, Set<String>> DEVICE = Map.of("device", Set.of("Computer", "Phone", "Tablet"),
+            "system", Set.of("Windows", "macOS", "Linux", "ChromeOS", "Android", "iOS", "iPadOS", "Other"),
+            "browser", Set.of("Chrome", "Edge", "Firefox", "Safari", "Samsung Internet", "Opera", "Brave", "Vivaldi", "DuckDuckGo", "Other"));
     static Path dir = Paths.get("saved", "metrics"); // tests point both elsewhere
     static Path seenDir = Paths.get("saved", "seen");
 
     /** the day being counted, kept in today.json so a restart goes on with it; null until first used */
     private static ObjectNode today;
     private static boolean changed;
-    /** who was counted today. shortcut: in memory, so a guest who comes back after a restart counts twice that day */
+    /** who was counted today, so each tick looks at a player only once */
     private static final Set<String> counted = new HashSet<>();
+    /** the guests of the day as salted hashes in guests.json, so none counts twice after a restart; the next day's replace them */
+    private static ObjectNode guests;
     /** how many games each person finished today, under the same shortcut */
     private static final Map<String, Integer> played = new HashMap<>();
     /** how many looks each account was here for since its file was last written; a restart loses these few minutes */
@@ -124,11 +130,21 @@ final class Metrics {
         }
     }
 
-    /** What people had behind the table in one game, and the rooms the table moved to. */
+    /** What people had behind the table in one game, what they played on, and the rooms the table moved to. */
     static final class Shown {
         private static final int MOST = 20; // a game with more changes than that is somebody playing with the setting
         final Map<String, List<String>> seen = new HashMap<>();
         final List<String> moves = new ArrayList<>();
+        final Map<String, ObjectNode> devices = new HashMap<>();
+
+        /** What somebody came into the game with. Coming back on another device changes nothing. */
+        void on(String name, JsonNode page) {
+            // a page of an older version does not tell
+            if (page == null || !DEVICE.entrySet().stream().allMatch(e -> e.getValue().contains(page.path(e.getKey()).asText()))) return;
+            ObjectNode device = Json.MAPPER.createObjectNode();
+            for (String field : List.of("device", "system", "browser")) device.put(field, page.path(field).asText());
+            devices.putIfAbsent(name, device.put("app", page.path("app").asBoolean()));
+        }
 
         void see(String name, String arena) {
             add(seen.computeIfAbsent(name, n -> new ArrayList<>()), arena);
@@ -217,6 +233,11 @@ final class Metrics {
     /** A player's page shows this room or flat background behind the table. */
     static synchronized void background(UUID game, String name, String arena) {
         shown.computeIfAbsent(game, g -> new Shown()).see(name, arena);
+    }
+
+    /** A player's page came into this game. */
+    static synchronized void device(UUID game, String name, JsonNode page) {
+        shown.computeIfAbsent(game, g -> new Shown()).on(name, page);
     }
 
     /** The whole table went to another room. */
@@ -334,6 +355,7 @@ final class Metrics {
                     : run.conceded.contains(id) ? "conceded" : p.hasLost() ? "lost" : game.hasEnded() ? "draw" : "stopped");
             List<String> background = behind.seen.get(p.getName());
             if (background != null && !background.isEmpty() && "human".equals(seat.path("kind").asText())) seat.set("background", Json.MAPPER.valueToTree(background));
+            if ("human".equals(seat.path("kind").asText()) && behind.devices.containsKey(p.getName())) seat.setAll(behind.devices.get(p.getName()));
             Turns turns = run.bots.get(id);
             if (turns != null) {
                 turns.close();
@@ -441,14 +463,19 @@ final class Metrics {
         });
     }
 
+    /** the games running at the last look */
+    static volatile int gamesNow;
+
     /**
-     * Before each tick: the computers seated now, the share of the heap the last collection left in use, and the share of
+     * Before each tick: the computers seated and the games running now, the share of the heap the last collection left in use, and the share of
      * the processor used since the last look, both in percent and below zero when unknown.
      */
-    static synchronized void load(int computers, int memory, int processor) {
+    static synchronized void load(int computers, int games, int memory, int processor) {
+        gamesNow = games;
         try {
             ObjectNode day = current();
             peak(day, "mostComputers", computers);
+            peak(day, "mostGames", games);
             peak(day, "mostMemory", memory);
             peak(day, "mostProcessor", processor);
             mad.forEach((field, n) -> {
@@ -482,8 +509,7 @@ final class Metrics {
                 String said = who.page() == null ? "" : version(who.page().path("version").asText(""));
                 if (!said.isEmpty()) version = said;
                 if (who.account() && !seenAccount(who.name())) continue;
-                if (!who.account()) add(1, "guests");
-                uses(who.page());
+                visitor(who);
             }
             Set<String> accounts = online.stream().filter(Visitor::account).map(Visitor::name).collect(Collectors.toSet());
             accounts.forEach(name -> here.merge(name, 1, Integer::sum)); // two windows of one player are one
@@ -504,6 +530,43 @@ final class Metrics {
         } catch (IOException | RuntimeException e) {
             logger.warn("could not count the day", e);
         }
+    }
+
+    /** One person is one visitor of the day: not again after a restart, and a guest who made an account moves over to those. */
+    static synchronized void visitor(Visitor who) throws IOException {
+        boolean known = guest(who.name(), !who.account());
+        if (known && who.account()) add(-1, "guests");
+        if (known) return;
+        if (!who.account()) add(1, "guests");
+        uses(who.page());
+    }
+
+    /** Somebody signed in on another XMage server through this one: one person a day for each server. The names there are not ours, so they are no visitors here. */
+    static synchronized void elsewhere(String server, String name) {
+        try {
+            if (!guest(server + "\n" + name, true)) add(1, "elsewhere", server);
+        } catch (IOException | RuntimeException e) {
+            logger.warn("could not count a sign-in elsewhere", e); // counting must never stop a sign-in
+        }
+    }
+
+    /** Whether this name was here as a guest today; `add` keeps it as one. */
+    private static boolean guest(String name, boolean add) throws IOException {
+        Path file = dir.resolve("guests.json");
+        String now = day().toString();
+        if (guests == null) guests = Json.loadShared(file, new TypeReference<ObjectNode>() {
+        }, Json.MAPPER.createObjectNode());
+        if (!now.equals(guests.path("day").asText(""))) {
+            guests = Json.MAPPER.createObjectNode().put("day", now).put("salt", UUID.randomUUID().toString());
+        }
+        String key = UUID.nameUUIDFromBytes((guests.path("salt").asText() + name).getBytes(StandardCharsets.UTF_8)).toString();
+        ObjectNode here = guests.withObject("/here");
+        if (here.has(key)) return true;
+        if (add) {
+            here.put(key, true);
+            write(file, guests);
+        }
+        return false;
     }
 
     /** Under the lock account deletion takes, so a file that went does not come back. */
@@ -719,6 +782,7 @@ final class Metrics {
     /** As after a restart: only the files know. */
     static synchronized void forget() {
         today = null;
+        guests = null;
         changed = false;
         counted.clear();
         played.clear();
