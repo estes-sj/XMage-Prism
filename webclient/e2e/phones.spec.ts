@@ -66,6 +66,8 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
 
   // a phone shows one of Add cards / Deck / Sideboard at a time
   if (await page.getByTestId('pane-main').isVisible()) await page.getByTestId('pane-main').tap()
+  // a tap on the card brings its Prints button
+  await page.locator('[data-testid=deck-deck] [data-name="Mogg War Marshal"]').first().tap()
   await page.locator('[data-testid=deck-deck] .prints-chip').first().tap()
   await expect(page.getByTestId('print-picker').locator('.print').first()).toBeVisible()
   await fits('the print picker', 'print-picker')

@@ -414,4 +414,10 @@
   :root .deck-editor > .topbar.topnav > * {
     flex: none;
   }
+  /* never slid out of reach */
+  :root .deck-editor > .topbar.topnav > .primary {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+  }
 }

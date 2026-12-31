@@ -629,7 +629,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           <button className="unfold" onClick={() => setLook({ folded: false })} aria-label="Show the card search">
             Add cards
           </button>
-          <CardBrowser onAdd={(c, second, anyPrint) => addTo(second ? secondFor(c).zone : 'main')(c, anyPrint)} second={secondFor} onFold={() => setLook({ folded: true })} onPreview={setPreview} sets={sets} countOf={countOf} />
+          <CardBrowser onAdd={(c, second, anyPrint) => addTo(second ? secondFor(c).zone : 'main')(c, anyPrint)} second={secondFor} onFold={() => setLook({ folded: true })} onPreview={setPreview} sets={sets} countOf={countOf} commanders={commanders.map((e) => e.name)} />
         </aside>
         <main className={`right ${opening ? 'opening' : ''}`}>
           {opening && <Loading label="Opening the deck" delay />}

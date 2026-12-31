@@ -197,12 +197,17 @@
   opacity: 0;
   pointer-events: none;
 }
+/* a mouse always hovers before it presses, so the chip needs no more than this */
+.dentry:not(:hover, :focus-within) > .prints-chip {
+  opacity: 0;
+}
 .dentry:is(:hover, :focus-within) > .deck-card-buttons {
   opacity: 1;
   pointer-events: auto;
 }
 /* a tap hovers before it presses: the buttons wait for the focus it leaves, or it would press the one that appears under it */
 @media (hover: none) {
+  .dentry:not(:focus-within) > .prints-chip,
   .dentry:hover:not(:focus-within) > .deck-card-buttons {
     opacity: 0;
     pointer-events: none;
@@ -247,14 +252,14 @@
 .dpile-card:first-child {
   margin-top: 0;
 }
-.dpile-card:hover {
+.dpile-card:is(:hover, :focus-within) {
   z-index: 5;
 }
 /* the card under the pointer shows whole and the next one half, the cards below make room instead of being covered */
-.dpile-card:hover + .dpile-card {
+.dpile-card:is(:hover, :focus-within) + .dpile-card {
   margin-top: 0;
 }
-.dpile-card:hover + .dpile-card + .dpile-card {
+.dpile-card:is(:hover, :focus-within) + .dpile-card + .dpile-card {
   margin-top: calc(var(--card) * -0.7);
 }
 /* under the name, small enough to show whole on a covered card */
@@ -539,4 +544,13 @@
 }
 .deck-start span {
   color: #a9a69e;
+}
+
+/* one row on a phone too */
+.filter-row.mana-row {
+  gap: 4px;
+}
+.filter-row.mana-row .tog {
+  min-width: 28px;
+  padding: 2px 7px;
 }

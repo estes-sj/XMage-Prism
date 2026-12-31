@@ -128,7 +128,7 @@ final class CardSearch {
             }
         }
         try {
-            List<CardInfo> filtered = text.isEmpty() ? null : byName(q, text.toLowerCase(Locale.ENGLISH), inNames, inRules, inTypes, offset + limit);
+            List<CardInfo> filtered = text.isEmpty() && q.manaValueMin() == null && q.manaValueMax() == null && allowed(q) == null ? null : byName(q, text.toLowerCase(Locale.ENGLISH), inNames, inRules, inTypes, offset + limit);
             if (filtered == null) {
                 filtered = filter(q, scan(q, text, inNames, inRules, inTypes));
             }
@@ -149,35 +149,79 @@ final class CardSearch {
     private static final int MAX_LOOKUPS = 1000;
 
     /** What a text search looks at, once for each card name and in lower case: reading it from the database takes a second. */
-    record Words(String name, String lower, String rules, String types) {
+    record Words(String name, String lower, String rules, String types, int manaValue, String identity, boolean twoFaced) {
         boolean has(String text, boolean inNames, boolean inRules, boolean inTypes) {
             return inNames && lower.contains(text) || inRules && rules.contains(text) || inTypes && types.contains(text);
         }
     }
 
-    private static List<Words> words;
+    private static Map<String, Words> words;
 
     /** Every card's words in the order of their names; empty when the database could not be read, then each search scans it. */
-    private static synchronized List<Words> words() {
+    private static synchronized Map<String, Words> words() {
         if (words == null) {
             Map<String, Words> all = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             try (Connection db = DriverManager.getConnection(DatabaseUtils.prepareH2Connection(DatabaseUtils.DB_NAME_CARDS, true));
                  Statement ask = db.createStatement();
-                 ResultSet row = ask.executeQuery("select name, rules, supertypes, types, subtypes from card")) {
+                 ResultSet row = ask.executeQuery("select name, rules, supertypes, types, subtypes, manaValue, manaCosts, white, blue, black, red, green, doubleFacedSecondSideName from card")) {
                 while (row.next()) {
                     String name = row.getString(1);
                     if (!all.containsKey(name)) {
                         all.put(name, new Words(name, name.toLowerCase(Locale.ENGLISH), row.getString(2).toLowerCase(Locale.ENGLISH),
-                                (row.getString(3) + row.getString(4) + row.getString(5)).replace("@@@", " ").toLowerCase(Locale.ENGLISH)));
+                                (row.getString(3) + row.getString(4) + row.getString(5)).replace("@@@", " ").toLowerCase(Locale.ENGLISH),
+                                row.getInt(6), identity(row), row.getString(13) != null && !row.getString(13).isEmpty()));
                     }
                 }
             } catch (SQLException e) {
                 logger.warn("the card names could not be read, searches will be slow", e);
                 all.clear();
             }
-            words = List.copyOf(all.values());
+            words = java.util.Collections.unmodifiableMap(all);
         }
         return words;
+    }
+
+    /** The colors of a card and of every symbol in its cost and text; reminder text does not count, but it is all a basic land has. */
+    private static String identity(ResultSet row) throws SQLException {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < 5; i++) {
+            if (row.getBoolean(8 + i)) out.append("WUBRG".charAt(i));
+        }
+        String rules = row.getString(4).contains("LAND") ? row.getString(2) : row.getString(2).replaceAll("<i>\\(.*?\\)</i>", "");
+        return out + symbols(row.getString(7) + rules);
+    }
+
+    private static final java.util.regex.Pattern SYMBOL = java.util.regex.Pattern.compile("\\{([^}]+)}");
+
+    static String symbols(String text) {
+        return SYMBOL.matcher(text).results().map(m -> m.group(1).replaceAll("[^WUBRG]", "")).collect(Collectors.joining());
+    }
+
+    /** Whether the card's mana value and colors are among those asked for; a name the index does not know passes. */
+    private static boolean suits(Dto.CardQuery q, Words w, String allowed) {
+        return w == null || (q.manaValueMin() == null || w.manaValue >= q.manaValueMin()) && (q.manaValueMax() == null || w.manaValue <= q.manaValueMax())
+                && (allowed == null || within(w.identity, allowed) && (!w.twoFaced || within(backs(w.name), allowed)));
+    }
+
+    private static boolean within(String identity, String allowed) {
+        return identity.chars().allMatch(c -> allowed.indexOf(c) >= 0);
+    }
+
+    private static final Map<String, String> BACKS = new ConcurrentHashMap<>();
+
+    /** The identity of a card with a back. The database does not hold backs, so the card itself is asked, once. */
+    private static String backs(String name) {
+        return BACKS.computeIfAbsent(name, n -> {
+            CardInfo info = CardRepository.instance.findCard(n);
+            mage.cards.Card card = info == null ? null : info.createCard();
+            return card == null ? "" : symbols(card.getColorIdentity().toString());
+        });
+    }
+
+    /** the colors of the commanders the cards must fit, null when none are given */
+    private static String allowed(Dto.CardQuery q) {
+        if (q.fits() == null || q.fits().isEmpty()) return null;
+        return q.fits().stream().limit(4).map(n -> words().get(n)).filter(java.util.Objects::nonNull).map(w -> w.identity + (w.twoFaced ? backs(w.name) : "")).collect(Collectors.joining());
     }
 
     static void warm() {
@@ -186,14 +230,15 @@ final class CardSearch {
 
     /** The first `wanted` cards with the text and one more, in the order of their names; null when too many would have to be read. */
     private static List<CardInfo> byName(Dto.CardQuery q, String text, boolean inNames, boolean inRules, boolean inTypes, int wanted) {
-        List<Words> all = words();
+        Map<String, Words> all = words();
+        String allowed = allowed(q);
         if (all.isEmpty() || q.prismOnly()) {
             return null;
         }
         List<CardInfo> out = new ArrayList<>();
         int lookups = 0;
-        for (Words w : all) {
-            if (!w.has(text, inNames, inRules, inTypes)) {
+        for (Words w : all.values()) {
+            if (!w.has(text, inNames, inRules, inTypes) || !suits(q, w, allowed)) {
                 continue;
             }
             if (++lookups > MAX_LOOKUPS) {
@@ -234,7 +279,11 @@ final class CardSearch {
         List<CardInfo> filtered = new ArrayList<>();
         Map<String, Boolean> seen = new LinkedHashMap<>();
         String colors = q.colors() == null ? "" : q.colors().toUpperCase(Locale.ENGLISH);
+        String allowed = allowed(q);
         for (CardInfo c : rows) {
+            if (!suits(q, words().get(c.getName()), allowed)) {
+                continue;
+            }
             if (!colors.isEmpty() && !matchesColors(c, colors)) {
                 continue;
             }

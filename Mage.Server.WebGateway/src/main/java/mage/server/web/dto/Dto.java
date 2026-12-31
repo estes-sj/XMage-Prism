@@ -378,7 +378,9 @@ public final class Dto {
             boolean unique,
             boolean prismOnly,
             int offset,
-            int limit) {
+            int limit,
+            /** names of commanders: only cards within their color identity; may be missing */
+            List<String> fits) {
     }
 
     /** The original generator dialog's choices. */

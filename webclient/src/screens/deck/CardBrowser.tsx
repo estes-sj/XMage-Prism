@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardQuery, CardResult, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { ManaCost, ManaSymbol } from '../../lib/richText'
+import { MOST, pressMana, type ManaRange } from '../../lib/manaRange'
 import { markLaunch } from '../../lib/deckFlight'
 import { toCard } from '../../lib/deckModel'
 import { useStore } from '../../state/store'
@@ -31,6 +32,8 @@ interface Props {
   sets: SetInfo[]
   /** copies of a card name already in the deck and beside it, shown beside its add buttons */
   countOf: (name: string) => Copies
+  /** names of the deck's commanders, whose colors the search can keep to */
+  commanders: string[]
 }
 
 /** A double-click that started on a button (an add button, the prints chip) already did that button's job. */
@@ -89,7 +92,7 @@ function plusOne(x: number, y: number) {
   document.body.append(chip)
 }
 
-export function CardBrowser({ onAdd, second, onFold, onPreview, sets, countOf }: Props) {
+export function CardBrowser({ onAdd, second, onFold, onPreview, sets, countOf, commanders }: Props) {
   const add = (c: CardResult, side: boolean, e: React.MouseEvent) => {
     markLaunch(c.name, (e.currentTarget as HTMLElement).closest('.result'))
     onAdd(c, side)
@@ -105,6 +108,9 @@ export function CardBrowser({ onAdd, second, onFold, onPreview, sets, countOf }:
   const [rarities, setRarities] = useState<string[]>([])
   const [set, setSet] = useState('')
   const [prismOnly, setPrismOnly] = useState(false)
+  const [mana, setMana] = useState<ManaRange>(null)
+  const [fitting, setFitting] = useState(false)
+  const fits = fitting ? commanders.join('|') : ''
   const [unique, setUnique] = useState(true)
   const [picking, setPicking] = useState<CardResult | null>(null)
   const [images, setImages] = useState(true)
@@ -125,13 +131,14 @@ export function CardBrowser({ onAdd, second, onFold, onPreview, sets, countOf }:
       types: types.map((t) => t.toUpperCase()),
       rarities: rarities.map((r) => r.toUpperCase()),
       sets: set ? [set] : [],
-      manaValueMin: null as unknown as number,
-      manaValueMax: null as unknown as number,
+      manaValueMin: (mana?.[0] ?? null) as number,
+      manaValueMax: (mana && mana[1] < MOST ? mana[1] : null) as number,
+      fits: fits ? fits.split('|') : [],
       unique,
       prismOnly,
       limit: PAGE,
     }),
-    [text, fields, colors, types, rarities, set, unique, prismOnly],
+    [text, fields, colors, types, rarities, set, unique, prismOnly, mana, fits],
   )
 
   const run = async (offset: number) => {
@@ -164,6 +171,8 @@ export function CardBrowser({ onAdd, second, onFold, onPreview, sets, countOf }:
     setRarities([])
     setSet('')
     setPrismOnly(false)
+    setMana(null)
+    setFitting(false)
   }
 
   return (
@@ -218,6 +227,13 @@ export function CardBrowser({ onAdd, second, onFold, onPreview, sets, countOf }:
         {TYPES.map((t) => (
           <Toggle key={t} on={types.includes(t)} label={<><svg className="type-glyph" viewBox="0 0 16 16" aria-hidden="true"><path d={TYPE_GLYPH[t]} /></svg>{t}</>} title={`${t}. Alt-click keeps only this, ctrl-click keeps all the others.`} onClick={(e) => setTypes(flip(types, TYPES, t, e))} />
         ))}
+      </div>
+      <div className="filter-row mana-row" role="group" aria-label="Mana value">
+        <span className="muted small-text">Mana value</span>
+        {Array.from({ length: MOST + 1 }, (_, n) => (
+          <Toggle key={n} on={!!mana && n >= mana[0] && n <= mana[1]} label={n === MOST ? `${n}+` : n} title={`Mana value ${n}${n === MOST ? ' or more' : ''}. Press a second one for a range`} onClick={() => setMana(pressMana(mana, n))} />
+        ))}
+        {commanders.length > 0 && <Toggle on={fitting} label="Fits my commander" title={`Only cards in the colors of ${commanders.join(' and ')}`} onClick={() => setFitting(!fitting)} />}
       </div>
       <div className="filter-row">
         <Toggle label="◆ Prism cards" title="Only cards implemented by Prism" on={prismOnly} onClick={() => setPrismOnly(!prismOnly)} />

@@ -65,6 +65,8 @@ export interface CardQuery {
     prismOnly?: boolean;
     offset: number;
     limit: number;
+    /** names of commanders: only cards within their color identity; may be missing */
+    fits?: string[];
 }
 
 export interface CardResult {

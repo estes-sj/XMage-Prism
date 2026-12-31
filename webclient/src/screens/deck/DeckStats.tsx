@@ -1,8 +1,9 @@
 import { FlashNum } from '../../components/FlashNum'
 import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Stats } from '../../lib/deckModel'
 import { COLOR_NAMES } from '../../lib/deckModel'
+import { landOdds } from '../../lib/landOdds'
 
 /** One colour per mana type, light enough to read on the dark panels. */
 const PIP: Record<string, string> = { W: '#f8f3d6', U: '#5aa6dc', B: '#9a8f94', R: '#e3573b', G: '#3f9a5a', C: '#b9b3a8' }
@@ -44,6 +45,35 @@ function Pie({ slices, title }: { slices: Slice[]; title: string }) {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+/** How likely the lands come in time, to weigh one land more or less while building. */
+function LandOdds({ total, lands }: { total: number; lands: number }) {
+  // by turn 5 twelve cards are seen
+  if (total < 12) return null
+  const more = lands + 3
+  return (
+    <div className="land-odds" data-testid="land-odds">
+      <h4>
+        Chance of enough lands, {lands} in {total} cards
+      </h4>
+      {[2, 3, 4, 5].map((n) => {
+        const p = landOdds(total, lands, 7 + n, n)
+        return (
+          <p key={n}>
+            <span>
+              {n} lands on turn {n}
+            </span>
+            <i style={{ '--w': p / 100 } as CSSProperties} />
+            <b>{p}%</b>
+          </p>
+        )
+      })}
+      <small className="muted">
+        {more <= total && `With ${more} lands: ${landOdds(total, more, 11, 4)}% for four on turn 4. `}Counts a draw on turn 1 and no mulligans.
+      </small>
     </div>
   )
 }
@@ -103,6 +133,7 @@ export function DeckStats({ stats }: { stats: Stats }) {
                 </li>
               ))}
           </ul>
+          <LandOdds total={stats.total} lands={stats.lands} />
         </>
       )}
       {tab === 'colors' && (

@@ -239,7 +239,11 @@ button.small.on {
 }
 .deck-stats {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+}
+.deck-stats .tabs button {
+  padding-inline: clamp(6px, 3vw, 14px);
 }
 .curve {
   display: flex;
@@ -765,4 +769,27 @@ ul.legality {
     order: 5;
     max-width: 150px;
   }
+}
+
+.land-odds {
+  margin-top: 14px;
+}
+.land-odds h4 {
+  margin: 0 0 8px;
+}
+.land-odds p {
+  display: grid;
+  grid-template-columns: 9.4em minmax(0, 1fr) 3em;
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0;
+}
+.land-odds i {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--acc-hi) calc(var(--w) * 100%), #ffffff14 0);
+}
+.land-odds b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
