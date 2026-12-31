@@ -45,15 +45,24 @@ async function solve(page: Page, id: string) {
       switch (p.type) {
         case 'GAME_TARGET':
           if (/scry/i.test(p.event.message ?? '')) return void s.answerBoolean(false)
+          // what triggered together goes on the stack in any order here
+          if (/triggered ability/i.test(p.event.message ?? '')) return void s.answerUuid(p.event.cards[0].id)
+          // Fireblast wants two Mountains
+          if (/sacrifice/i.test(p.event.message ?? '') && id === 'fire') return void s.answerUuid(mine('Mountain').find((c: any) => !(p.event.options?.chosenTargets ?? []).includes(c.id))?.id)
           // Blood Artist and Fling ask for the player first or as well
-          return void s.answerUuid(/player|any target/i.test(p.event.message ?? '') ? foe.id : target)
+          return void s.answerUuid(/player|opponent|any target/i.test(p.event.message ?? '') ? foe.id : target)
         case 'GAME_PLAY_MANA': {
           const cost = String(p.event.message ?? '')
+          if (id === 'storm') return void s.payMana('RED')
           const land = me.battlefield.filter((c: any) => c.types.includes('Land') && !c.permanent.tapped)
           // the coloured symbol first: Forest is for green, the rest pays the generic part
-          const wants: [string, string][] = [['G', 'Forest'], ['R', 'Mountain'], ['B', 'Swamp']]
+          const wants: [string, string][] = [['G', 'Forest'], ['R', 'Mountain'], ['B', 'Swamp'], ['W', 'Plains']]
           const want = wants.find(([c]) => cost.includes(`{${c}}`))
-          return void s.answerUuid((land.find((c: any) => c.name === want?.[1]) ?? land.find((c: any) => c.name !== 'Forest') ?? land[0]).id)
+          return void s.answerUuid((land.find((c: any) => c.name === want?.[1]) ?? land.find((c: any) => !['Forest', 'Plains'].includes(c.name)) ?? land[0]).id)
+        }
+        // Fireblast may be paid with two Mountains instead
+        case 'GAME_CHOOSE_CHOICE': {
+          return void s.answerString(Object.entries(p.event.choice.options).find(([, text]) => /sacrifice/i.test(String(text)))![0])
         }
         // a creature's sacrifice ability, or its attack
         case 'GAME_CHOOSE_ABILITY':
@@ -76,7 +85,30 @@ async function solve(page: Page, id: string) {
             if (!bears.length && seer && use(seer, seer.id, 'seer')) return
             if (!seer && use(hand('Village Rites'), mine('Blood Artist')[0]?.id)) return
           }
+          if (st.step === 'PRECOMBAT_MAIN') {
+            const mountain = mine('Mountain').find((c: any) => !c.permanent.tapped)
+            if (id === 'storm' && mountain) return void s.answerUuid(mountain.id)
+            if (id === 'fire' && quiet && (use(hand('Lightning Bolt'), foe.id) || use(hand('Lava Spike'), foe.id) || use(hand('Fireblast'), foe.id))) return
+            if (id === 'storm' && quiet) {
+              const rites = st.hand.filter((c: any) => c.name === 'Rite of Flame')
+              if (rites.length && use(rites[0], null, `rite${rites.length}`)) return
+              if (use(hand('Lava Spike'), foe.id) || use(hand('Lightning Bolt'), foe.id) || use(hand('Grapeshot'), foe.id)) return
+            }
+            if (id === 'clear' && quiet && use(hand('Vapor Snag'), foe.battlefield[0]?.id)) return
+            if (id === 'poison' && quiet && use(hand('Might of Old Krosa'), mine('Glistener Elf')[0].id)) return
+            if (id === 'borrow' && quiet && use(hand('Act of Treason'), foe.battlefield.find((c: any) => c.name === 'Colossal Dreadmaw')?.id)) return
+            if (id === 'undying' && quiet) {
+              if (use(hand("Geralf's Messenger"), null)) return
+              const [seer, messenger] = [mine('Viscera Seer')[0], mine("Geralf's Messenger")[0]]
+              const again = messenger?.counters.length ? 'twice' : 'once'
+              if (messenger && use(seer, messenger.id, again)) return
+              if (!messenger && seer && use(seer, seer.id, 'seer')) return
+            }
+          }
+          if (id === 'borrow' && quiet && st.step === 'POSTCOMBAT_MAIN' && use(hand('Fling'), mine('Colossal Dreadmaw')[0]?.id)) return
+          if (id === 'door' && quiet && st.step === 'POSTCOMBAT_MAIN' && (use(hand('Gray Merchant of Asphodel'), null) || use(hand('Cloudshift'), mine('Gray Merchant of Asphodel')[0]?.id))) return
           if (st.step === 'DECLARE_BLOCKERS' && quiet) {
+            if (id === 'poison' && use(hand('Berserk'), mine('Glistener Elf')[0].id)) return
             if (id === 'wait' && (use(hand('Giant Growth'), free) || use(hand('Lightning Bolt'), foe.id))) return
             if (id === 'twice' && use(hand('Giant Growth'), free)) return
             if (id === 'order' && (use(hand('Giant Growth'), caught ?? free) || use(hand('Temur Battle Rage'), caught ?? free))) return
@@ -92,7 +124,7 @@ async function solve(page: Page, id: string) {
   await expect(page.getByTestId('puzzle')).toHaveAttribute('data-at', 'solved', { timeout: 40_000 })
 }
 
-for (const id of ['wait', 'collar', 'twice', 'order', 'last'])
+for (const id of ['wait', 'clear', 'fire', 'collar', 'twice', 'order', 'poison', 'borrow', 'last', 'undying', 'door', 'storm'])
   test(`the puzzle "${id}" can be won this turn`, async ({ page }) => {
     await login(page, uniqueName('pzl'))
     await page.getByTestId('puzzles-open').click()

@@ -50,6 +50,22 @@ final class Puzzles {
                     hand Lightning Bolt
                     foe Runeclaw Bear
                     """),
+            new Puzzle("clear", "Out of the way", "Your opponent is at 5 life behind an Angel. Win this turn.",
+                    "Read all of Vapor Snag.",
+                    "A card can do two things at once: it removed the only blocker and took the last point.", 5, """
+                    you Savannah Lions x2
+                    you Island
+                    hand Vapor Snag
+                    foe Serra Angel
+                    """),
+            new Puzzle("fire", "Burn it all", "Your opponent is at 10 life. You have two Mountains. Win this turn.",
+                    "A tapped Mountain can still be sacrificed.",
+                    "Use the lands for mana first, then pay with the lands themselves.", 10, """
+                    you Mountain x2
+                    hand Lightning Bolt
+                    hand Lava Spike
+                    hand Fireblast
+                    """),
             new Puzzle("collar", "One is enough", "Your opponent is at 5 life behind a wall with toughness 8. Win this turn.",
                     "How much damage is lethal to a wall when the attacker has deathtouch?",
                     "With deathtouch one point is lethal damage, so trample carries all the rest over.", 5, """
@@ -78,6 +94,24 @@ final class Puzzles {
                     hand Temur Battle Rage
                     foe Runeclaw Bear
                     """),
+            new Puzzle("poison", "Ten is enough", "Your opponent is at 20 life. Win this turn.",
+                    "Twenty life is too much. Count something else, and read when Might of Old Krosa is at its best.",
+                    "Infect needs only ten poison counters. Add before you double, and add in the main phase.", 20, """
+                    you Glistener Elf
+                    you Forest x2
+                    hand Might of Old Krosa
+                    hand Berserk
+                    """),
+            new Puzzle("borrow", "On loan", "Your opponent is at 12 life. Win this turn.",
+                    "You must give the Dreadmaw back at the end of the turn. Must you?",
+                    "What you borrow is yours to sacrifice, and it has already dealt its damage.", 12, """
+                    you Grizzly Bears
+                    you Mountain x5
+                    hand Act of Treason
+                    hand Fling
+                    foe Colossal Dreadmaw
+                    foe Runeclaw Bear
+                    """),
             new Puzzle("last", "Who goes last", "Your opponent is at 4 life, and nobody without flying can attack. Win this turn.",
                     "Viscera Seer can sacrifice itself. Then who sacrifices Blood Artist?",
                     "Count the sacrifices from the last one back: Blood Artist sees its own death too.", 4, """
@@ -87,6 +121,34 @@ final class Puzzles {
                     you Swamp
                     hand Village Rites
                     foe Moat
+                    """),
+            new Puzzle("undying", "It comes back", "Your opponent is at 7 life, and nobody without flying can attack. Win this turn.",
+                    "How often can Geralf's Messenger enter this turn?",
+                    "Undying brings a creature back once, and every coming and going counted.", 7, """
+                    you Blood Artist
+                    you Viscera Seer
+                    you Swamp x3
+                    hand Geralf's Messenger
+                    foe Moat
+                    """),
+            new Puzzle("door", "Through the door twice", "Your opponent is at 10 life. Win this turn.",
+                    "Who can fly? And what happens if Gray Merchant leaves and comes back?",
+                    "A creature that returns enters again, with everything that happens when it does.", 10, """
+                    you Vampire Nighthawk
+                    you Swamp x5
+                    you Plains
+                    hand Gray Merchant of Asphodel
+                    hand Cloudshift
+                    foe Runeclaw Bear x2
+                    """),
+            new Puzzle("storm", "Count the spells", "Your opponent is at 11 life. Win this turn.",
+                    "The second Rite of Flame is better than the first. Which spell wants to be last?",
+                    "Storm counts every spell before it, those that only made mana too.", 11, """
+                    you Mountain x2
+                    hand Rite of Flame x2
+                    hand Lava Spike
+                    hand Lightning Bolt
+                    hand Grapeshot
                     """));
 
     private Puzzles() {
