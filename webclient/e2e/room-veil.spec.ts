@@ -4,7 +4,7 @@ test('a loading screen covers the table until another room stands', async ({ pag
   test.skip(browserName === 'firefox', 'headless Firefox cannot draw 3D')
   await page.goto('/#/demo/board?noprompt&trial')
   await page.locator('[data-arena=manor]').click()
-  await expect(page.getByTestId('live-arena').locator('canvas')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByTestId('live-arena').locator('canvas:not(.room-pets)')).toBeVisible({ timeout: 30000 })
   await expect(page.getByTestId('room-veil')).toHaveCount(0, { timeout: 15000 })
   let send = () => {}
   const held = new Promise<void>((r) => (send = r))
