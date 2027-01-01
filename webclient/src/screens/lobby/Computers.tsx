@@ -108,6 +108,18 @@ interface RowsProps {
   onGenerate: (row: number) => void
 }
 
+/** As many of these decks as asked for, drawn by chance: only legal ones, and none twice while there are others left. */
+export async function drawDecks(decks: SavedDeck[], n: number, legal: (text: string) => Promise<boolean>): Promise<string[]> {
+  const pool = decks.map((d) => ({ text: d.text, at: Math.random() })).sort((a, b) => a.at - b.at)
+  const drawn: string[] = []
+  for (const { text } of pool) {
+    if (drawn.length === n) break
+    if (await legal(text)) drawn.push(text)
+  }
+  if (!drawn.length) throw new Error('None of your saved decks is legal for this game. Pick another deck for the computer.')
+  return Array.from({ length: n }, (_, i) => drawn[i % drawn.length])
+}
+
 /** One line per computer: its kind, skill, deck, bracket and colours, and a look at the deck it gets. */
 export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved, minSkill, onProblem, onGenerate }: RowsProps) {
   const [viewing, setViewing] = useState<Deck | null>(null)
@@ -148,8 +160,7 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
             value={r.deck}
             onChange={(e) => {
               const deck = e.target.value as BotSetup['deck']
-              const first = saved[0]
-              rule(i, deck === 'saved' && first ? { deck, text: first.text, summary: first.name } : { deck })
+              rule(i, { deck })
             }}
           >
             <option value="precon">{commander ? 'A precon' : 'A ready-made deck'}</option>
@@ -160,6 +171,8 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
           </select>
           {r.deck === 'saved' && (
             <select aria-label={`Computer ${i + 1} saved deck`} value={r.summary} onChange={(e) => change(i, { text: saved.find((d) => d.name === e.target.value)?.text ?? '', summary: e.target.value })}>
+              <option value="">Random saved deck</option>
+              {r.summary && !saved.some((d) => d.name === r.summary) && <option>{r.summary}</option>}
               {saved.map((d) => (
                 <option key={d.name}>{d.name}</option>
               ))}

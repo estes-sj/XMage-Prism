@@ -42,7 +42,7 @@ import { Friends, InviteBar } from './lobby/Friends'
 import { LegalNotice } from './lobby/LegalNotice'
 import { AnswerDialog, InboxBar, InboxDialog, useNewAnswers } from './lobby/Inbox'
 import { keepSetup, readSetups, setupLabel } from '../lib/setups'
-import { ColorPips, aiLabel, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, makeReady, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
+import { ColorPips, aiLabel, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, drawDecks, makeBotDeck, makeReady, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
 import { askText, confirmBox } from '../lib/ask'
 import { deckTypesFor } from '../lib/deckRules'
@@ -518,7 +518,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   }
   const pickSaved = (name: string) => {
     const d = saved.find((x) => x.name === name)
-    if (!d) return
+    if (!d) {
+      setAiText('')
+      setAiSummary('')
+      return setAiShown(null)
+    }
     setAiText(d.text)
     setAiSummary(name)
     void rpc<{ deck: { main: Deck['main']; sideboard: Deck['side'] } }>('deckPreview', { text: d.text, deckType: '' }).then(
@@ -551,8 +555,13 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     void confirmDeck(over.deckType ?? deckType, () => make(over), options.brackets[0]).finally(() => setCreating(false))
   }
   /** each computer's seat: its own settings, or the shared ones; a plain kind keeps the server's older rules for a random deck */
-  const computerSeats = () => {
-    if (each) return each.slice(0, computers).map(seatOptions)
+  const computerSeats = async () => {
+    if (each || (aiDeck === 'saved' && !aiText)) {
+      const rows = each?.slice(0, computers) ?? sharedRows()
+      const open = rows.filter((b) => b.deck === 'saved' && !b.text)
+      const texts = open.length ? await drawDecks(saved, open.length, async (text) => (await rpc<{ deck: DeckPreview }>('deckPreview', { text, deckType })).deck.valid) : []
+      return rows.map((b) => seatOptions(open.includes(b) ? { ...b, text: texts[open.indexOf(b)] } : b))
+    }
     const shared = !aiText && (aiDeck === 'precon' || (isCommander(gameType) && aiDeck === 'random' && bracket !== 0))
     return Array.from({ length: computers }, () =>
       shared ? seatOptions({ ...newBot(aiKind, Math.max(options.skill, minSkill)), deck: aiDeck === 'precon' ? 'precon' : 'random', bracket }) : aiKind,
@@ -593,16 +602,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setAiShown(null)
   }
   /** the shared settings as each computer's own, to change one of them */
-  const splitComputers = () =>
-    setEach(
-      Array.from({ length: computers }, () => ({
-        ...newBot(aiKind, Math.max(options.skill, minSkill)),
-        deck: aiDeck === 'same' ? 'same' : aiDeck === 'saved' || aiDeck === 'generated' ? aiDeck : aiDeck === 'precon' ? 'precon' : 'random',
-        bracket,
-        text: aiText,
-        summary: aiSummary,
-      })),
-    )
+  const sharedRows = () =>
+    Array.from({ length: computers }, () => ({ ...newBot(aiKind, Math.max(options.skill, minSkill)), deck: aiDeck, bracket, text: aiText, summary: aiSummary }))
   const usualName = `${username}'s game`
   const make = async (over: Partial<Parameters<typeof createTable>[0]>) => {
     setCreating(true)
@@ -614,7 +615,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         deckType,
         // read now: the deck may have been swapped in the question
         deckText: useStore.getState().deckText,
-        seats: [...computerSeats(), ...Array<string>(humans).fill('HUMAN')],
+        seats: over.seats ?? [...(await computerSeats()), ...Array<string>(humans).fill('HUMAN')],
         aiDeckText: vsAi && (aiDeck === 'generated' || aiDeck === 'saved' || (aiDeck === 'random' && aiText)) ? aiText : undefined,
         aiRandom: vsAi && (aiDeck === 'random' || aiDeck === 'precon') && !aiText,
         ...options,
@@ -729,7 +730,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const summary = vsAi
     ? `${modeName} vs ${computers} computer${computers > 1 ? 's' : ''}${humans ? ` and ${humans} open seat${humans > 1 ? 's' : ''}` : ''}`
     : `${modeName}, ${humans} open seat${humans === 1 ? '' : 's'}`
-  const deckless = vsAi && (each ? each.some((b) => b.deck === 'generated' && !b.text) : (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)
+  const deckless = vsAi && (each ? each.some((b) => b.deck === 'generated' && !b.text) : (aiDeck === 'generated' || (aiDeck === 'saved' && !saved.length)) && !aiText)
   // one table waits for people at a time, the server refuses a second
   const tableOpen = useStore((s) => humans > 0 && s.tables.some((t) => t.owned && isWaiting(t)))
   // what Play waits for, shown on it in place of the summary
@@ -923,7 +924,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </label>
           )}
           {vsAi && (
-            <button className="link" onClick={() => (each ? setEach(null) : splitComputers())} data-testid="each-computer">
+            <button className="link" onClick={() => (each ? setEach(null) : setEach(sharedRows()))} data-testid="each-computer">
               {each ? 'Same settings for every computer' : computers > 1 ? 'Set each computer…' : 'More computer settings…'}
             </button>
           )}
@@ -959,8 +960,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                 )}
                 {aiShown && aiText && <button className="small" onClick={() => setExporting(true)}>View or export the deck</button>}
                 {aiDeck === 'saved' && (
-                  <select value="" aria-label="The computer's saved deck" onChange={(e) => pickSaved(e.target.value)}>
-                    <option value="">{aiSummary || 'Pick a saved deck…'}</option>
+                  <select value={aiSummary} aria-label="The computer's saved deck" onChange={(e) => pickSaved(e.target.value)}>
+                    <option value="">Random saved deck</option>
+                    {aiSummary && !saved.some((d) => d.name === aiSummary) && <option>{aiSummary}</option>}
                     {saved.map((d) => (
                       <option key={d.name}>{d.name}</option>
                     ))}

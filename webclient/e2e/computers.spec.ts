@@ -287,3 +287,25 @@ test('a format button gives a new player a legal deck in the colors picked, and 
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
 })
+
+for (const own of [false, true]) {
+  test(`the computer plays a random saved deck, a legal one${own ? ', also with its own settings' : ''}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const deck = (name: string, text: string, cards: number) => ({ name, text, cards, updated: 1 })
+      localStorage.setItem('xmage.decks.v2', JSON.stringify([deck('Too small', '4 Mountain', 4), deck('Ninety', '90 Mountain', 90)]))
+    })
+    await login(page, uniqueName('rsd'))
+    await page.getByRole('button', { name: /Load: Mono red/ }).click()
+    await page.getByRole('button', { name: 'Duel', exact: true }).click()
+    await page.getByLabel('The computer plays').selectOption('saved')
+    await expect(page.getByLabel("The computer's saved deck")).toHaveValue('')
+    if (own) {
+      await page.getByTestId('each-computer').click()
+      await expect(page.getByLabel('Computer 1 saved deck')).toHaveValue('')
+    }
+    await page.getByTestId('create-table').click()
+    await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
+    // only the deck of ninety leaves it a library that large
+    await expect.poll(() => page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.players.find((p: any) => !p.you).libraryCount)).toBeGreaterThan(75) // eslint-disable-line @typescript-eslint/no-explicit-any
+  })
+}

@@ -12,7 +12,7 @@ export interface BotSetup {
   bracket: number
   /** colour identity letters for a random deck or precon, empty for any */
   colors: string
-  /** a deck made ahead (Look, or the generator) or a saved deck's list, sent as the seat's deck */
+  /** a deck made ahead (Look, or the generator) or a saved deck's list, sent as the seat's deck; empty for a saved deck means a random one of them */
   text: string
   summary: string
 }

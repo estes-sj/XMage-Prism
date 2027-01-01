@@ -31,6 +31,7 @@ export const CHANGES: Version[] = [
     version: '0.10.4',
     date: '2026-12-31',
     items: [
+      feature('The computer can play a random one of your saved decks: choose your saved decks as its deck and leave it on “Random saved deck”. Only decks that are legal for the game are drawn'),
       fix('On other XMage servers, a table that got stuck while starting no longer keeps you from opening or joining another one'),
     ],
   },
