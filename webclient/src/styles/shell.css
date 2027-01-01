@@ -1474,6 +1474,7 @@
 }
 .game-sum dd {
   margin: 0;
+  overflow-wrap: anywhere;
   color: #e8dcc0;
 }
 
@@ -2149,9 +2150,6 @@
 .game-drawer > header > div {
   flex: 1;
   min-width: 0;
-}
-.game-drawer > header h2 {
-  white-space: nowrap;
 }
 .game-drawer > header .icon-btn {
   width: 32px;

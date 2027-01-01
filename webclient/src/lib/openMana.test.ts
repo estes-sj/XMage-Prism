@@ -7,6 +7,10 @@ const card = (types: string[], rules: string[], permanent = {}) => ({ types, rul
 it('reads what permanents can make now', () => {
   expect(manaOf(card(['Artifact'], ['{T}: Add {C}{C}.']))).toEqual(['C'])
   expect(manaOf(card(['Land'], ['<i>({T}: Add {U} or {B}.)</i>']))).toEqual(['U', 'B'])
+  for (const add of ['one mana of the chosen color', 'two mana in any combination of colors', 'three mana of any one color']) {
+    expect(manaOf(card(['Land'], [`{T}: Add ${add}.`]))).toEqual(['any'])
+  }
+  expect(manaOf(card(['Land'], ['{1}, {T}: Add two mana in any combination of {R} and/or {G}.']))).toEqual(['R', 'G'])
   expect(manaOf(card(['Enchantment'], ['Whenever you attack, draw a card.']))).toBeNull()
   const mana = availableMana([
     card(['Land'], ['{T}: Add {W}.']),

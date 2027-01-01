@@ -717,8 +717,25 @@
   border-radius: 10px;
   font-size: 12px;
 }
-.stack-item .stack-targets b {
+.stack-item .stack-target,
+.stack-item .stack-target:hover {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
   color: var(--seat);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: inherit;
+  text-transform: none;
+  text-align: left;
+  white-space: inherit;
+  cursor: pointer;
+}
+.stack-item .stack-target:hover {
+  text-decoration: underline;
 }
 .stack-next {
   color: var(--acc-hi);

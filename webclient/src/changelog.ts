@@ -33,6 +33,12 @@ export const CHANGES: Version[] = [
     items: [
       feature('The computer can play a random one of your saved decks: choose your saved decks as its deck and leave it on “Random saved deck”. Only decks that are legal for the game are drawn'),
       fix('On other XMage servers, a table that got stuck while starting no longer keeps you from opening or joining another one'),
+      feature('Press the name of a target on the stack to see where it is on the table'),
+      feature('Ctrl+Z takes back your last action in a game, as U does'),
+      fix('The card search finds names typed with accents or with the curly quotes of a phone, such as Jötun Grunt or Bolas’s Citadel'),
+      fix('Letters with accents show in the chat as you typed them, such as café or für'),
+      fix('Lands that add a chosen color, or a combination of colors, count for the colors an opponent can still make'),
+      fix('On very small phones with the largest text, the game settings fit the screen, and a long table name stays in its place'),
     ],
   },
   {

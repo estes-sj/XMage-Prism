@@ -971,10 +971,11 @@ test('H2: release notes open short, expand per release, and keep the chosen page
   const panel = page.locator('.lp-new').getByTestId('whats-changed')
   const older = panel.locator('.wc-foot').getByRole('button', { name: 'Older changes' })
   const pager = panel.locator('.wc-head .wc-pager')
-  // a release opens on its three pictures and its summary, with the first five lines under them
+  // a release opens on its pictures and its summary, with the first five lines under them; a small release has neither
   const top = panel.locator('.wc-day').first()
-  await expect(top.locator('figure')).toHaveCount(3)
-  await expect(top.locator('.wc-summary dt').first()).toBeVisible()
+  await expect(top.locator('li').first()).toBeVisible()
+  await expect(top.locator('figure')).toHaveCount(CHANGES[0].highlights?.length ?? 0)
+  await expect(top.locator('.wc-summary dt')).toHaveCount(CHANGES[0].summary?.length ?? 0)
   const lines = CHANGES[0].items.length
   await expect(top.locator('li')).toHaveCount(Math.min(5, lines))
   if (lines > 5) {

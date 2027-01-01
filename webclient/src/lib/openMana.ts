@@ -7,7 +7,7 @@ export function manaOf(c: Pick<Card, 'rules'>): string[] | null {
     const text = rule.replace(/<[^>]*>/g, '')
     if (!/\{T\}[^:]*:\s*Add/i.test(text) && !/^\s*Add /i.test(text)) continue
     const add = /Add\s+([^.]*)/i.exec(text)?.[1] ?? ''
-    if (/any color|any type/i.test(add)) out.push('any')
+    if (/any (one )?(color|type)|combination of colors|chosen color/i.test(add)) out.push('any')
     else out.push(...new Set([...add.matchAll(/\{([WUBRGC])\}/g)].map((m) => m[1])))
   }
   return out.length ? out : null

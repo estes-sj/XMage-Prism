@@ -1,5 +1,6 @@
 package mage.server.web;
 
+import mage.cards.decks.CardNameUtil;
 import mage.cards.repository.CardCriteria;
 import mage.cards.repository.CardInfo;
 import mage.cards.repository.CardRepository;
@@ -111,7 +112,8 @@ final class CardSearch {
         }
         int limit = Math.max(1, Math.min(q.limit() <= 0 ? 60 : q.limit(), MAX_PAGE));
         int offset = Math.max(0, q.offset());
-        String text = q.text() == null ? "" : q.text().trim();
+        // a phone's keyboard writes curly quotes, and the engine's names have neither those nor accents
+        String text = q.text() == null ? "" : CardNameUtil.normalizeCardName(q.text()).trim();
         boolean anyField = !q.inNames() && !q.inTypes() && !q.inRules();
         boolean inNames = q.inNames() || anyField;
         boolean inRules = q.inRules() || anyField;

@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useFlip } from '../../lib/useFlip'
 import { useGrow } from '../../lib/useGrow'
+import { useHover } from '../../lib/hover'
 import type { Card } from '../../protocol/messages'
 import { RulesLine } from '../../lib/richText'
 import { useStore } from '../../state/store'
@@ -11,8 +12,10 @@ import { stackKind, stackOwner } from '../../lib/stackOwner'
 import { useAsking } from '../../lib/seatLook'
 import { useUi } from '../../lib/useUi'
 import { cardInteraction } from './interaction'
+import { cardAt, cardEl } from './fx/where'
 
 interface Target {
+  id: string
   name: string
   color: string
 }
@@ -25,12 +28,42 @@ interface ItemProps {
   color: string
   face: string | null
   targets: Target[]
+  onShow?: () => void
   /** set when the pending prompt lets you pick this entry, like Strionic Resonator's target */
   pick: { highlight: Highlight; onClick: () => void } | null
 }
 
+/** Shows where a target is, only to you: the rings of a card pointed at. In Focus and on a phone its board comes to the front first. */
+function showTarget(id: string) {
+  const { game, username } = useStore.getState()
+  if (!game?.state) return
+  // the large picture of the spell would lie over the board
+  useHover.getState().setHover(null)
+  const owner = game.state.players.find((p) => !p.you && p.battlefield.some((c) => c.id === id))
+  if (owner && !cardAt(id)) useUi.getState().setFocusPick({ id: owner.id, turn: game.state.turn })
+  cardEl(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  useStore.setState({ game: { ...game, pointed: { key: Date.now(), id, name: username } } })
+}
+
+/** The name of a target: press it to see where it is. */
+const TargetName = ({ target, onShow }: { target: Target; onShow?: () => void }) => (
+  <button
+    className="stack-target"
+    style={{ '--seat': target.color } as CSSProperties}
+    title={`Show ${target.name}`}
+    data-testid="stack-target"
+    onClick={(e) => {
+      e.stopPropagation()
+      onShow?.()
+      showTarget(target.id)
+    }}
+  >
+    {target.name}
+  </button>
+)
+
 /** One entry: the one that resolves next large with its text, the others as a row. Pointing at one lights its arrows. */
-const Item = memo(function Item({ card, at, owner, color, face, targets, pick }: ItemProps) {
+const Item = memo(function Item({ card, at, owner, color, face, targets, onShow, pick }: ItemProps) {
   const first = at === 1
   const name = card.source?.name ?? (card.name || 'Ability')
   // abilities show the rule that is on the stack, spells their text
@@ -69,7 +102,7 @@ const Item = memo(function Item({ card, at, owner, color, face, targets, pick }:
           </div>
           {targets.map((t, i) => (
             <div key={i} className="stack-targets" style={{ '--seat': t.color } as CSSProperties}>
-              → <b>{t.name}</b>
+              → <TargetName target={t} onShow={onShow} />
             </div>
           ))}
           <div className="stack-next">Resolves next</div>
@@ -80,7 +113,12 @@ const Item = memo(function Item({ card, at, owner, color, face, targets, pick }:
           <span className="stack-who">{owner}</span>
           <span className="stack-kind">
             {stackKind(card)}
-            {targets.length > 0 && ` → ${targets.map((t) => t.name).join(', ')}`}
+            {targets.map((t, i) => (
+              <span key={t.id}>
+                {i ? ', ' : ' → '}
+                <TargetName target={t} onShow={onShow} />
+              </span>
+            ))}
           </span>
         </>
       )}
@@ -89,7 +127,7 @@ const Item = memo(function Item({ card, at, owner, color, face, targets, pick }:
 })
 
 /** The stack, the item that resolves next on top, with what each item targets. */
-export function StackPanel() {
+export function StackPanel({ onShow }: { /** a target is being shown: on a phone this box folds away from over the board */ onShow?: () => void }) {
   const stack = useStore((s) => s.game?.state?.stack)
   const players = useStore((s) => s.game?.state?.players)
   const board = useStore((s) => s.game?.state)
@@ -118,11 +156,11 @@ export function StackPanel() {
 
   const targets = new Map<string, Target>()
   for (const p of players) {
-    targets.set(p.id, { name: p.name, color: color(p.id) })
-    p.battlefield.forEach((c) => targets.set(c.id, { name: c.name, color: color(p.id) }))
+    targets.set(p.id, { id: p.id, name: p.name, color: color(p.id) })
+    p.battlefield.forEach((c) => targets.set(c.id, { id: c.id, name: c.name, color: color(p.id) }))
   }
-  board.hand.forEach((c) => targets.set(c.id, { name: c.name, color: color(board.myPlayerId) }))
-  stack.forEach((c) => targets.set(c.id, { name: c.name, color: color(stackOwner(board, c, seen)?.id) }))
+  board.hand.forEach((c) => targets.set(c.id, { id: c.id, name: c.name, color: color(board.myPlayerId) }))
+  stack.forEach((c) => targets.set(c.id, { id: c.id, name: c.name, color: color(stackOwner(board, c, seen)?.id) }))
 
   return (
     <section ref={panel} className={`stack-panel ${stack.length > 0 ? 'has-items' : ''}`} aria-label="stack" data-testid="stack">
@@ -179,6 +217,7 @@ export function StackPanel() {
                 color={color(owner?.id)}
                 face={owner ? avatarOf(owner) : null}
                 targets={[...new Set(card.targets)].flatMap((t) => targets.get(t) ?? [])}
+                onShow={onShow}
                 pick={pickIt ? { highlight: pickIt.highlight, onClick: () => void answerUuid(pickIt.uuid) } : null}
               />
             )

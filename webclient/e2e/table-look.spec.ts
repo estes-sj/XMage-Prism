@@ -231,3 +231,58 @@ for (const height of [768, 1080])
     await expect.poll(gap, { timeout: 45_000 }).toBeGreaterThan(height * 0.04)
     await expect(page.getByTestId('stack-item').first().locator('.stack-name')).toBeInViewport()
   })
+
+for (const animations of [true, false])
+  test(`the name of a target on the stack shows where it is, animations ${animations ? 'on' : 'off'}`, async ({ page }) => {
+    await open(page, 'board', '?noprompt&players=4', { animations })
+    const target = await page.evaluate(() => {
+      const store = (globalThis as any).__xmageStore
+      const g = store.getState().game
+      const theirs = g.state.players.find((p: any) => !p.you && p.battlefield.length).battlefield[0]
+      const spell = { ...g.state.players.find((p: any) => p.you).battlefield[0], id: 'st-0', targets: [theirs.id] }
+      store.setState({ game: { ...g, state: { ...g.state, stack: [spell, { ...spell, id: 'st-1' }] } } })
+      return theirs as { id: string; name: string }
+    })
+    const names = page.getByTestId('stack-target')
+    await expect(names).toHaveCount(2)
+    await expect(names.first()).toHaveText(target.name)
+    for (const i of [0, 1]) {
+      await names.nth(i).click()
+      await expect.poll(() => page.evaluate(() => (globalThis as any).__xmageStore.getState().game.pointed?.id)).toBe(target.id)
+    }
+    await expect(page.locator(`.bf-canvas [data-card-id="${target.id}"]`).first()).toBeInViewport()
+    await page.waitForTimeout(250)
+    await page.screenshot({ path: test.info().outputPath('target.png') })
+  })
+
+test('Ctrl+Z presses Undo in a game, and only when there is something to take back', async ({ page }) => {
+  await open(page, 'board')
+  const presses = await page.evaluate(() => {
+    document.querySelectorAll('[data-testid=undo]').forEach((b) => b.remove())
+    const undo = Object.assign(document.createElement('button'), { disabled: true })
+    undo.dataset.testid = 'undo'
+    undo.onclick = () => (undo.dataset.n = String(Number(undo.dataset.n ?? 0) + 1))
+    document.body.append(undo)
+    const press = (init: KeyboardEventInit) => (window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, ...init })), Number(undo.dataset.n ?? 0))
+    const off = press({ ctrlKey: true })
+    undo.disabled = false
+    return [off, press({ ctrlKey: true }), press({ metaKey: true }), press({ ctrlKey: true, shiftKey: true }), press({ ctrlKey: true, altKey: true })]
+  })
+  expect(presses).toEqual([0, 1, 2, 2, 2])
+})
+
+test('in Focus a target on a board further back brings that board to the front', async ({ page }) => {
+  await open(page, 'board', '?noprompt&players=4', { boardLayout: 'focus', followActive: false })
+  const id = await page.evaluate(() => {
+    const store = (globalThis as any).__xmageStore
+    const g = store.getState().game
+    const theirs = g.state.players.filter((p: any) => !p.you).at(-1).battlefield[0]
+    const spell = { ...g.state.players.find((p: any) => p.you).battlefield[0], id: 'st-0', targets: [theirs.id] }
+    store.setState({ game: { ...g, state: { ...g.state, stack: [spell] } } })
+    return theirs.id as string
+  })
+  const card = page.locator(`.bf-canvas [data-card-id="${id}"]`)
+  await expect(card).toHaveCount(0)
+  await page.getByTestId('stack-target').click()
+  await expect(card).toBeVisible()
+})

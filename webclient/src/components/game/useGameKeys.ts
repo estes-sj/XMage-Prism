@@ -22,7 +22,15 @@ export function useGameKeys() {
     const setZoom = useHover.getState().setZoom
 
     const onDown = (e: KeyboardEvent) => {
-      if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+      if (typing(e.target)) return
+      // Ctrl+Z (Cmd+Z on a Mac) presses Undo, as U does below
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        const undo = document.querySelector<HTMLButtonElement>('[data-testid=undo]')
+        if (undo) e.preventDefault()
+        if (undo && !undo.disabled && !e.repeat && !document.querySelector('.game-load, [data-testid="deal-dialog"]')) undo.click()
+        return
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       // a button or card reached with Tab does what Enter or Space says. The shortcut that passes priority is for when
       // no such control has the keyboard focus, and a control clicked with the mouse does not count as having it
       if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof HTMLElement && e.target.matches(':focus-visible') && e.target.closest('button, a, [role=button]')) return

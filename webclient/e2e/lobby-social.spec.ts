@@ -147,3 +147,14 @@ test('the lobby chat is an edge while nobody spoke, and stays open once opened',
   await page.getByTestId('social-fold').click()
   await expect(page.getByTestId('room-chat')).toHaveCount(0)
 })
+
+test('the lobby chat shows accented letters as typed', async ({ page, browser }) => {
+  const other = await (await browser.newContext()).newPage()
+  const [me, you] = [uniqueName('acca'), uniqueName('accb')]
+  await login(page, me)
+  await login(other, you)
+  for (const p of [page, other]) await p.getByTestId('all-options').getByRole('button', { name: 'Done' }).click()
+  await page.getByPlaceholder('Say something to the lobby').fill('café für Jötun & <b>')
+  await page.keyboard.press('Enter')
+  await expect(other.locator('.chat-line', { hasText: me }).filter({ hasText: 'für' })).toContainText('café für Jötun & <b>')
+})

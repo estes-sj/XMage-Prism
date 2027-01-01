@@ -279,7 +279,7 @@ export function FloatingStack() {
           onPointerCancel={() => (stackDrag.current = null)}
         >
           {!asked && <button className="ph-stack-fold" aria-label="Fold the stack" onClick={() => setStackOpen(false)} data-testid="ph-stack-fold" />}
-          <StackPanel />
+          <StackPanel onShow={() => setStackOpen(false)} />
         </div>
       )}
     </>

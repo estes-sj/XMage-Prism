@@ -6,7 +6,7 @@ import { Modal } from './Modal'
 
 /** the keys by what they are for */
 const GROUPS: [string, [string, string][]][] = [
-  ['Answer', [['Enter · Space', 'Done / pass priority'], ['Esc', 'Cancel, or close a window or menu'], ['W', 'Tap lands to pay the cost asked for'], ['U', 'Undo your last action'], ['Z (hold)', 'Enlarge the card under the pointer, also in the deck editor']]],
+  ['Answer', [['Enter · Space', 'Done / pass priority'], ['Esc', 'Cancel, or close a window or menu'], ['W', 'Tap lands to pay the cost asked for'], ['U · Ctrl+Z', 'Undo your last action'], ['Z (hold)', 'Enlarge the card under the pointer, also in the deck editor']]],
   [
     'Skip ahead',
     [
