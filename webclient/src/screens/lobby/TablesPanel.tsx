@@ -56,8 +56,8 @@ export const artFor = (id: string) => TABLE_ART[[...id].reduce((h, c) => (h * 31
 const STATES = ['Waiting', 'Active', 'Finished'] as const
 const SKILLS = ['BEGINNER', 'CASUAL', 'SERIOUS'] as const
 const WAITING = ['WAITING', 'READY_TO_START', 'STARTING']
-/** a table that fills or is about to start */
-export const isWaiting = (t: Table) => !t.tournament && WAITING.includes(t.state)
+/** a table that fills. Not STARTING: when a start fails on another server, its table can stay like that for good, and nobody can leave it */
+export const isWaiting = (t: Pick<Table, 'tournament' | 'state'>) => !t.tournament && t.state !== 'STARTING' && WAITING.includes(t.state)
 
 function stateGroup(state: string): (typeof STATES)[number] {
   if (WAITING.includes(state)) return 'Waiting'

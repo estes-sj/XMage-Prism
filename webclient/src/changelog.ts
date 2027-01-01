@@ -28,6 +28,13 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.10.4',
+    date: '2026-12-31',
+    items: [
+      fix('On other XMage servers, a table that got stuck while starting no longer keeps you from opening or joining another one'),
+    ],
+  },
+  {
     version: '0.10.3',
     date: '2026-12-31',
     highlights: [

@@ -1433,7 +1433,7 @@ export function Lobby() {
   }, [page])
   const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to), 'page')
   const remote = useStore((s) => s.remote)
-  const mine = tables.find((t) => !t.tournament && ['WAITING', 'READY_TO_START', 'STARTING'].includes(t.state) && t.seats.some((s) => s.name === username))
+  const mine = tables.find((t) => isWaiting(t) && t.seats.some((s) => s.name === username))
   const waiting = tables.filter((t) => !t.tournament && seatOpen(t) && !t.seats.some((s) => s.name === username)).length
 
   // bullets added since What's new was last opened: a count on its star
