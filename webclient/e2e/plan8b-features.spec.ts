@@ -380,6 +380,8 @@ test('the text of an ability still fits its tile when the page\'s font comes lat
     await new Promise((r) => setTimeout(r, 2500))
     await route.continue()
   })
+  // only the size of the mana symbols matters here, and Scryfall does not always answer GitHub's machines
+  await page.route(/card-symbols/, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"/></svg>' }))
   await page.goto('/#/demo/swarm')
   const texts = page.getByTestId('card-list-dialog').locator('.ability-text')
   await expect(texts).toHaveCount(2)
